@@ -57,9 +57,9 @@ Offline decay/daily rules require trusted time. Configure the fixed UTC offset (
 63a6b0d98aeff752ed6f9f6cd6e527c9163f2c75981e5a8cc98b58d2d75accbb  echo_35c_core_preview_core.bin
 ```
 
-# 3.5C Full-screen preview (touch, layout, font) — v0v9v test
+# 3.5C Full-screen preview (touch, layout, font) — v0v9x test
 
-**Waveshare ESP32-S3-Touch-LCD-3.5-C only.** Firmware `0325aef` (SD music; v0v9v test: with a FAT32 microSD card (exFAT not supported) that has /ECHO/card.json at its root, the device plays title music, home loops by family, day or twilight, and glow level, and all 15 game themes from the card; music crossfades over about 4 seconds between tracks; quiet mode halves card sounds instead of muting them; care, game and button sound effects, Echo-in-a-Box and Jam Pad notes, the home-look and goodbye sounds, and the pet hum while stroking also play from the card. With no card or a broken card file, the title is silent (same as the phone), and sound effects and notes play chiptune blips; quiet mode mutes the chiptune. Download [echo-card-2026.11.23-1.zip](https://github.com/dgnm82/echo-app/releases/download/echo-card-2026.11.23-1/echo-card-2026.11.23-1.zip) (SHA256 `1324847047a52dc8d62cc59eccdcb99cfb87061de11b9d87598ccfc4ca7ad5aa`) and unzip it onto the card so the card has `/ECHO/card.json`. Do not rename files. A brand-name 16 or 32 GB FAT32 microSDHC is recommended; 64 GB+ cards often ship exFAT, which is not supported. USB serial `ECHO-CARD?` replies absent, ok, or bad; it never shows on a child screen. This build also starts the card on the 3.5C board, which earlier builds did not. Home fix is unchanged: long chat lines show whole in one bubble; the Echo stands on the grass, branch and room floor; food appears when you feed the Echo. Intro and chat fix is unchanged: intro screens no longer show the home scene underneath; chat text wraps and opens on its first page. All sounds go through 32 kHz output. Also unchanged: the name-keyboard letters and end-card extra lines are full size. Includes Games 2: the family lines game replaces the old Dig runner: Den Dig, Nest Weave or Yarn Tumble by family, with the same rules, tuning, art and words; the Play list fits all six games on one screen; the first two Dig games are warm-ups, then the child's music-level dial sets Dig's difficulty, and the short-run easier rule applies to every game; a v1 save's progress is kept on an app-only update. Still open: no Echo in the game at 320; plain backdrop instead of a scene; no in-game talk bubbles; the dial only drives Dig; the first dial value is the band's starting value; hotspot glow may sit slightly off; no decline stamp; no Book icon; Home bubble flush under the header; touch lag, run legs and finger offset, title animation, and Echo It Back look; phone eb22ab01). DIO / 80 MHz / 16 MB, unchanged W4/care-home-preview partition bytes. Replaces v0v9t as the Full-screen preview installer option; the care/home preview, bench, and other existing entries are unchanged.
+**Waveshare ESP32-S3-Touch-LCD-3.5-C only.** Firmware `dd9fca3` (Catch and Run; v0v9x test: in Catch, Echo follows with a spring, gold items zig-zag, the same column never comes three times in a row, and catches line up with Echo's head. In Run, gold sits on the jump peak, Meadow Dash obstacles land on the music's beat with or without the card, and talents unlock like on the phone. Moonlight Glide stays off the beat, same as the phone. SD music is unchanged: with a FAT32 microSD card (exFAT not supported) that has /ECHO/card.json at its root, the device plays title music, home loops by family, day or twilight, and glow level, and all 15 game themes from the card; music crossfades over about 4 seconds between tracks; quiet mode halves card sounds instead of muting them; care, game and button sound effects, Echo-in-a-Box and Jam Pad notes, the home-look and goodbye sounds, and the pet hum while stroking also play from the card. With no card or a broken card file, the title is silent (same as the phone), and sound effects and notes play chiptune blips; quiet mode mutes the chiptune. Download [echo-card-2026.11.23-1.zip](https://github.com/dgnm82/echo-app/releases/download/echo-card-2026.11.23-1/echo-card-2026.11.23-1.zip) (SHA256 `1324847047a52dc8d62cc59eccdcb99cfb87061de11b9d87598ccfc4ca7ad5aa`) and unzip it onto the card so the card has `/ECHO/card.json`. Do not rename files. A brand-name 16 or 32 GB FAT32 microSDHC is recommended; 64 GB+ cards often ship exFAT, which is not supported. USB serial `ECHO-CARD?` replies absent, ok, or bad; it never shows on a child screen. This build also starts the card on the 3.5C board, which earlier builds did not. Home fix is unchanged: long chat lines show whole in one bubble; the Echo stands on the grass, branch and room floor; food appears when you feed the Echo. Intro and chat fix is unchanged: intro screens no longer show the home scene underneath; chat text wraps and opens on its first page. All sounds go through 32 kHz output. Also unchanged: the name-keyboard letters and end-card extra lines are full size. Includes Games 2: the family lines game replaces the old Dig runner: Den Dig, Nest Weave or Yarn Tumble by family, with the same rules, tuning, art and words; the Play list fits all six games on one screen; the first two Dig games are warm-ups, then the child's music-level dial sets Dig's difficulty, and the short-run easier rule applies to every game; a v1 save's progress is kept on an app-only update. Still open: no Echo in the game at 320; plain backdrop instead of a scene; no in-game talk bubbles; the dial only drives Dig; the first dial value is the band's starting value; hotspot glow may sit slightly off; no decline stamp; no Book icon; Home bubble flush under the header; touch lag, run legs and finger offset, title animation, and Echo It Back look; phone eb22ab01). DIO / 80 MHz / 16 MB, unchanged W4/care-home-preview partition bytes. Replaces v0v9v as the Full-screen preview installer option; the care/home preview, bench, and other existing entries are unchanged.
 
 **NOT verified on the board.**
 
@@ -69,35 +69,35 @@ Use **UPDATE — Full-screen preview (touch, layout, font)** in `flash/index.htm
 
 | Offset | Part | Bytes | SHA256 |
 |---|---|---:|---|
-| `0x0` | `echo_35c_visual_v0v9v_bootloader.bin` | 22320 | `84db85da12b3f5f11c3ac47634a71a4b9a6a7cf295116bc622cfedab73950cab` |
-| `0x8000` | `echo_35c_visual_v0v9v_partitions.bin` | 3072 | `3d99bd6ff8f3e1f2fcc437f788f6a38da209864e0cc1dca10180b99c18fabb3c` |
-| `0x20000` | `echo_35c_visual_v0v9v_app.bin` | 948240 | `e6aba7e202d3464f5a9af9f9fa942afcb78a5ebc471c4b6a9ee236467efc2518` |
-| `0x330000` | `echo_35c_visual_v0v9v_core.bin` | 6291456 | `53bd5be02862c13a71d91a0efdd8d7a57251cdd04b040f2f3529d43779238faa` |
+| `0x0` | `echo_35c_visual_v0v9x_bootloader.bin` | 22320 | `84db85da12b3f5f11c3ac47634a71a4b9a6a7cf295116bc622cfedab73950cab` |
+| `0x8000` | `echo_35c_visual_v0v9x_partitions.bin` | 3072 | `3d99bd6ff8f3e1f2fcc437f788f6a38da209864e0cc1dca10180b99c18fabb3c` |
+| `0x20000` | `echo_35c_visual_v0v9x_app.bin` | 949056 | `54883b21c9e27f921889af5bad97df2568c06cf1f8e4399def93d6e402544eb2` |
+| `0x330000` | `echo_35c_visual_v0v9x_core.bin` | 6291456 | `53bd5be02862c13a71d91a0efdd8d7a57251cdd04b040f2f3529d43779238faa` |
 
-`flash/manifest_35c_visual_v0v9v.json` has these four parts; `flash/SHA256SUMS_visual_v0v9v` authenticates them. None of their 4 KiB erase/write-sector ranges touches **NVS `[0x9000,0x19000)`** or **saves `[0xF80000,0x1000000)`**. No global erase.
+`flash/manifest_35c_visual_v0v9x.json` has these four parts; `flash/SHA256SUMS_visual_v0v9x` authenticates them. None of their 4 KiB erase/write-sector ranges touches **NVS `[0x9000,0x19000)`** or **saves `[0xF80000,0x1000000)`**. No global erase.
 
 SD card: download [echo-card-2026.11.23-1.zip](https://github.com/dgnm82/echo-app/releases/download/echo-card-2026.11.23-1/echo-card-2026.11.23-1.zip) (SHA256 `1324847047a52dc8d62cc59eccdcb99cfb87061de11b9d87598ccfc4ca7ad5aa`). Unzip onto a FAT32 microSD card so the card has `/ECHO/card.json` at its root. Do not rename files. exFAT is not supported.
 
 Manual four-part update from `flash/` (port selection omitted):
 
 ```sh
-esptool.py --chip esp32s3 write_flash 0x0 echo_35c_visual_v0v9v_bootloader.bin 0x8000 echo_35c_visual_v0v9v_partitions.bin 0x20000 echo_35c_visual_v0v9v_app.bin 0x330000 echo_35c_visual_v0v9v_core.bin
+esptool.py --chip esp32s3 write_flash 0x0 echo_35c_visual_v0v9x_bootloader.bin 0x8000 echo_35c_visual_v0v9x_partitions.bin 0x20000 echo_35c_visual_v0v9x_app.bin 0x330000 echo_35c_visual_v0v9x_core.bin
 ```
 
 ## Destructive alternatives — NOT UPDATE
 
-- **Start fresh — Full-screen preview (erases all saves)** adds `echo_35c_blank_saves.bin` at `0xF80000`: irreversibly erases **ALL child/Echo/music/book/progress saves**, unlike firmware Echo-only delete. NVS remains. `manifest_35c_visual_v0v9v_fresh.json` labels this erasure.
-- `/workspace/echo/firmware_35c_test/parts_sd1b_0325aef/echo_35c_sd1b_0325aef_merged.bin` is a **16 MiB FACTORY image** with blank NVS/saves. It is **not staged in `flash/`**. **Never use it to update a device that should keep saves.** UPDATE does not reference it. Full-image SHA256: `dc02ef63215d536a9386ba407434b5a3e9f2f5b0ce402456c7095cf3c053a622`.
+- **Start fresh — Full-screen preview (erases all saves)** adds `echo_35c_blank_saves.bin` at `0xF80000`: irreversibly erases **ALL child/Echo/music/book/progress saves**, unlike firmware Echo-only delete. NVS remains. `manifest_35c_visual_v0v9x_fresh.json` labels this erasure.
+- `/workspace/echo/firmware_35c_test/parts_run_dd9fca3/echo_35c_run_dd9fca3_merged.bin` is a **16 MiB FACTORY image** with blank NVS/saves. It is **not staged in `flash/`**. **Never use it to update a device that should keep saves.** UPDATE does not reference it. Full-image SHA256: `59a697a0fa7be8221af4353fdb2b19555fd6dc322ad5b6cf7ed2ed415308d47a`.
 
 The care/home preview **Start fresh** button still installs the care/home preview, not this build.
 
 ## Part SHA256s
 
 ```text
-84db85da12b3f5f11c3ac47634a71a4b9a6a7cf295116bc622cfedab73950cab  echo_35c_visual_v0v9v_bootloader.bin
-3d99bd6ff8f3e1f2fcc437f788f6a38da209864e0cc1dca10180b99c18fabb3c  echo_35c_visual_v0v9v_partitions.bin
-e6aba7e202d3464f5a9af9f9fa942afcb78a5ebc471c4b6a9ee236467efc2518  echo_35c_visual_v0v9v_app.bin
-53bd5be02862c13a71d91a0efdd8d7a57251cdd04b040f2f3529d43779238faa  echo_35c_visual_v0v9v_core.bin
+84db85da12b3f5f11c3ac47634a71a4b9a6a7cf295116bc622cfedab73950cab  echo_35c_visual_v0v9x_bootloader.bin
+3d99bd6ff8f3e1f2fcc437f788f6a38da209864e0cc1dca10180b99c18fabb3c  echo_35c_visual_v0v9x_partitions.bin
+54883b21c9e27f921889af5bad97df2568c06cf1f8e4399def93d6e402544eb2  echo_35c_visual_v0v9x_app.bin
+53bd5be02862c13a71d91a0efdd8d7a57251cdd04b040f2f3529d43779238faa  echo_35c_visual_v0v9x_core.bin
 043e238a765f7cfbc62596a50e53c8ffb6b188a99357b0ebede251725d67589f  echo_35c_blank_saves.bin
 1324847047a52dc8d62cc59eccdcb99cfb87061de11b9d87598ccfc4ca7ad5aa  echo-card-2026.11.23-1.zip
 ```
