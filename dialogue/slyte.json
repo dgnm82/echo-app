@@ -26606,7 +26606,7 @@
           ]
         },
         "b1": {
-          "say": "Who has floppy ears and loves the daisy? It's me, Thrumble!",
+          "say": "Who has floppy ears and loves the daisy? It's me, {name}!",
           "expr": "delighted",
           "choices": [
             {

@@ -28994,7 +28994,7 @@
           ]
         },
         "b1": {
-          "say": "Who has duck wings and keeps a river stone? Me… Quackaby.",
+          "say": "Who has duck wings and keeps a river stone? Me… {name}.",
           "expr": "delighted",
           "choices": [
             {

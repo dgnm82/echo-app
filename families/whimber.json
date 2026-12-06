@@ -41,7 +41,7 @@
    "label": "Duck",
    "word": "duck",
    "member": "duck",
-   "default_name": "Quackaby",
+   "default_name": "Waddle",
    "look": "duck"
   },
   "dove": {
@@ -258,7 +258,7 @@
   "Nimbus",
   "Dewdrop",
   "Pippin",
-  "Marigold",
+  "Blossom",
   "Cocoa",
   "Puffin",
   "Thimble",

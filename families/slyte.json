@@ -23,7 +23,7 @@
    "label": "Dog",
    "word": "dog",
    "member": "dog",
-   "default_name": "Thrumble",
+   "default_name": "Thunder",
    "look": "dog"
   },
   "fox": {
@@ -190,7 +190,7 @@
   "Ziggy",
   "Clover",
   "Waffle",
-  "Sprocket",
+  "Rocket",
   "Juniper",
   "Fennel",
   "Scamper",
