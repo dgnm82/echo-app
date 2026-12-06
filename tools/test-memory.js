@@ -23,8 +23,10 @@ T('i) handheld cursor: ◀ ▶ wrap in reading order and skip paired cards; B ju
 T('j) slow board = more than 2x as many turns as pairs (auto Easy rule)',()=>{const g=M.create({seed:7});solve(g);assert(!M.slow(g));g.turns=21;assert(M.slow(g))});
 T('riddle) every DECK.slyte item has one pairs_riddle line keyed by cond.var.riddle (Riddle Solver hints)',()=>{const L=require('../dialogue/slyte.json').barks.pairs_riddle;
   for(const it of M.DECK.slyte){const ls=L.filter(l=>l.cond&&l.cond.var&&l.cond.var.riddle===it);assert.ok(ls.length>=1,it);for(const l of ls)assert.ok(l.text.length<=42,'fits 3 rows: '+l.text)}});
-T('riddle) twitchel: every pairs_riddle names a memoryDeck item, every deck item has one',()=>{const L=require('../dialogue/twitchel.json').barks.pairs_riddle,D=require('../families/twitchel.json').games.memoryDeck;
-  for(const l of L)assert.ok(D.includes(l.cond.var.riddle),'not in deck: '+l.cond.var.riddle);for(const it of D)assert.ok(L.some(l=>l.cond.var.riddle===it),it)});
+T('riddle) twitchel: no Riddle Solver talent, so no pairs_riddle lines (dropped on purpose in fbdf53d); any that return must name a memoryDeck item and cover the deck',()=>{const fam=require('../families/twitchel.json'),L=require('../dialogue/twitchel.json').barks.pairs_riddle||[],D=fam.games.memoryDeck;
+  const solver=JSON.stringify(fam).includes('Riddle Solver');
+  if(!solver)assert.strictEqual(L.length,0,'twitchel has no Riddle Solver talent: its pairs_riddle lines could never fire');
+  else{for(const l of L)assert.ok(D.includes(l.cond.var.riddle),'not in deck: '+l.cond.var.riddle);for(const it of D)assert.ok(L.some(l=>l.cond.var.riddle===it),it)}});
 // LIST2 #5: Pairs morphs into matching by sound (pictures + sound -> fading / alike pictures -> sound only), hints fade, real notes only
 const TUNES=require('../music/tunes.json'),fs=require('fs'),path=require('path');
 const realNote=(f,n)=>fs.existsSync(path.join(__dirname,'..','music','notes',f+'_'+n.replace('#','s')+'.ogg'));
