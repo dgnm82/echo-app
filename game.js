@@ -2,12 +2,12 @@
 const C=window.CONFIG, CR=window.CREATURES, $=s=>document.querySelector(s);
 const app=$('#app'), ov=$('#overlay');
 const KEY='echo-proto-v1';
+const TW_RETIRED=['clearing','twitchel_clearing'],TW_WILD_LOOKS=['lion','tiger','leopard','cheetah','snowleopard','lynx'];
 let S=load(), sess={feeds:0,games:0,naps:0,chats:0};
 const rnd=(seed)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
 function migrateEchoG(s){if(!s||!s.g||!window.PIXEL)return;const f=FAMD(s.kind),sp=f?f.sprite:(s.kind==='owl'?'whimber':'slyte'),v=PIXEL.variant(s.g.seed,sp,s.g.pal,s.g.fluff);if(!s.g.pal)s.g.pal=v.pal;if(s.g.fluff==null)s.g.fluff=v.fluff;if(!Array.isArray(s.chatHistory))s.chatHistory=[];if(!s.g.look&&(!localStorage.getItem('echo-nosetup')||(s.origin&&s.origin.animal))){const A=(window.FAMILIES||{}).animals||{};s.g.look=(s.origin&&s.origin.animal&&A[s.origin.animal]&&A[s.origin.animal].look)||(f&&f.look_default)||null}}
 // Pixal follow-up 2: twitchel_clearing is retired. Old cat saves that point at it ('clearing' / 'twitchel_clearing', or the old
 // S.h4Homes===false opt-out) move to the wild den clearing (lion, tiger, leopard, cheetah, snowleopard, lynx) or the sunbeam room (house cat).
-const TW_RETIRED=['clearing','twitchel_clearing'],TW_WILD_LOOKS=['lion','tiger','leopard','cheetah','snowleopard','lynx'];
 function twClearingMigrate(s){if(!s||s.kind!=='cat')return s;const lk=String((s.origin&&s.origin.animal)||(s.g&&s.g.look)||'').toLowerCase(),to=TW_WILD_LOOKS.includes(lk)?'wild_clearing':'sunbeam_room';
   if(TW_RETIRED.includes(s.scene))s.scene=to;if(Array.isArray(s.scenesSeen))s.scenesSeen=[...new Set(s.scenesSeen.map(x=>TW_RETIRED.includes(x)?to:x))];delete s.h4Homes;return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){twClearingMigrate(s);purgeFeelings(s);onlyBirdsCanines(s);migrateEchoG(s);c6Names(s);w1Names(s)}return s}catch(e){return null}}
