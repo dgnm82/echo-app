@@ -10,7 +10,7 @@ async def newecho(b,p,kind,errs):
   c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(3000)
   await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;"+CLEAN);return pg
 async def reopen(pg,mins=30,extra=''):
-  await pg.evaluate("__echo.state.last=Date.now()+(__echo.state.clockOffset||0)-%d*6e4;__echo.state.napUntil=0;%slocalStorage.setItem('echo-proto-v1',JSON.stringify(__echo.state));window.__wiped=1"%(mins,extra))
+  await pg.evaluate("%s__echo.state.last=Date.now()+(__echo.state.clockOffset||0)-%d*6e4;__echo.state.napUntil=0;localStorage.setItem('echo-proto-v1',JSON.stringify(__echo.state));window.__wiped=1"%(extra,mins))
   await pg.reload();await pg.wait_for_timeout(1200)
 def hour_offset(h):return "(()=>{const d=new Date();return (( %d - d.getHours()+24)%%24)*36e5-d.getMinutes()*6e4})()"%h
 async def main():
