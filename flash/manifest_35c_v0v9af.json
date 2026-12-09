@@ -1,6 +1,6 @@
 {
-  "name": "Echo handheld \u2014 v0v9ae \u2014 UPDATE (keeps saves/NVS)",
-  "version": "3.5C v0v9ae 9b6eaa7",
+  "name": "Echo handheld \u2014 v0v9af \u2014 UPDATE",
+  "version": "3.5C v0v9af 5fd5bf5",
   "home_assistant_domain": "",
   "new_install_prompt_erase": false,
   "builds": [
@@ -8,19 +8,19 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "echo_35c_visual_v0v9ae_bootloader.bin",
+          "path": "echo_35c_v0v9af_5fd5bf5_bootloader.bin",
           "offset": 0
         },
         {
-          "path": "echo_35c_visual_v0v9ae_partitions.bin",
+          "path": "echo_35c_v0v9af_5fd5bf5_partitions.bin",
           "offset": 32768
         },
         {
-          "path": "echo_35c_visual_v0v9ae_app.bin",
+          "path": "echo_35c_v0v9af_5fd5bf5_app.bin",
           "offset": 131072
         },
         {
-          "path": "echo_35c_visual_v0v9ae_core.bin",
+          "path": "echo_35c_v0v9af_5fd5bf5_core.bin",
           "offset": 3342336
         }
       ]
