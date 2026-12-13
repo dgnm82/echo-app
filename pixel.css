@@ -12,7 +12,9 @@ html,body{background:#2E2452}
 #app{top:var(--px-off,0px);bottom:auto}
 #screen.stretch #app{top:0;height:calc(320px + var(--px-ext,0px))}
 #screen.stretch #app>#sc,#screen.stretch #app>#gs{margin-top:var(--px-ext,0px)}
-#screen canvas.bondup{top:auto;bottom:0}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
+#screen canvas.bondup{top:auto;bottom:0}
+#pxdim{position:fixed;display:none;pointer-events:none;z-index:5;box-shadow:0 0 0 100vmax rgba(30,22,56,var(--bu-dim,0))}   /* same NIGHT dim as bondup.js, over everything outside the 180x320 celebration canvas */
+html.bu-on #pxdim{display:block}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
 #screen *{border-radius:0!important;font-family:PS2P,monospace}
 #screen img,.px-echo,.pxbg,#screen .ic{image-rendering:pixelated;image-rendering:crisp-edges}
 #app{position:absolute;inset:0;max-width:none;width:180px;height:320px}
@@ -289,7 +291,7 @@ canvas.bondup{position:absolute;left:0;top:0;width:180px;height:320px;z-index:60
 
 /* ===== Runners (spec v0.6 §3): world 360x640 at x1 under the x2 UI ===== */
 .rungame{position:relative;overflow:visible;touch-action:none;user-select:none;-webkit-user-select:none}
-.rungame #rc{position:absolute;left:0;top:-21px;width:180px;height:320px;image-rendering:pixelated;z-index:0}
+.rungame #rc{position:absolute;left:0;top:-20px;width:180px;height:320px;image-rendering:pixelated;z-index:0}
 .top{position:relative;z-index:5}
 .rungame .bubble{top:6px!important;left:8px!important;right:8px!important;width:auto!important;max-width:none;transform:none!important;white-space:normal!important;z-index:3}
 .rungame .runhint{position:absolute;left:0;right:0;top:200px;text-align:center;color:#3B2A5C;font-size:8px;z-index:2;transition:opacity .3s}.rungame .runhint.off{opacity:0}

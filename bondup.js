@@ -49,6 +49,7 @@ function play(o){
     wx.clearRect(0,0,180,320);wx.drawImage(bg,0,0);
     let dim=0;if(lowfx||short)dim=f<2?.18*(f+1):.36;else dim=f<2?0:f<4?.18:f<5?.36:f<52?.5:Math.max(0,.5-(f-52)*.05);
     if(dim){wx.fillStyle=`rgba(${NIGHT},${dim})`;wx.fillRect(0,0,180,320)}
+    document.documentElement.style.setProperty('--bu-dim',dim)   /* pixel.js paints the same dim over the rest of a tall screen */
     let img,dy=0,sx=1,sy=1;
     if(lowfx||short){   // reduced: 4-frame dither cross-fade, 8 sparkles, banner
       const p=Math.max(0,Math.min(1,(f-4)/4));img=echoImg(p<=0?'old':p>=1?'new':'xfade',p);
@@ -80,7 +81,7 @@ function play(o){
     ui.innerHTML=`<div class="bubanner"><b>${word}</b><span>${NAMES[o.to]||''}</span></div><div class="bubble buline">${o.line.text}</div>`;
     if(!t.text&&o.chirp)o.chirp();o.onTitle&&o.onTitle(t);o.onLine&&o.onLine(o.line)}
   function tick(){if(done)return;drawFrame();f++;if(f<END)timer=setTimeout(tick,83);else{timer=setTimeout(finish,4000)}}
-  function finish(){if(done)return;done=true;clearTimeout(timer);cv.remove();ui.remove();scr.removeEventListener('pointerdown',skip,true);document.removeEventListener('keydown',skip,true);o.onDone&&o.onDone()}
+  function finish(){if(done)return;done=true;clearTimeout(timer);cv.remove();ui.remove();document.documentElement.style.removeProperty('--bu-dim');scr.removeEventListener('pointerdown',skip,true);document.removeEventListener('keydown',skip,true);o.onDone&&o.onDone()}
   function skip(e){if(performance.now()-started<1000){e.stopPropagation();return}   // the tap that ended a game can't skip it
     e.stopPropagation();e.preventDefault&&e.preventDefault();
     if(f<END){f=END-1;clearTimeout(timer);if(!ui.innerHTML)showBanner();drawFrame();f=END;timer=setTimeout(finish,4000)}else finish()}
