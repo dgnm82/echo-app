@@ -77,7 +77,8 @@ function ctxHeard(f){try{return (MFX.ctx.heard&&MFX.ctx.heard(f))||[]}catch(e){r
 function ctxLevel(){try{return (MFX.ctx.level&&MFX.ctx.level())||1}catch(e){return 1}}
 function sbOrder(f){return catchOrder(sbList(f),ctxHeard(f),ctxLevel())}
 function playSeq(f,n,bpm,o){const E=EBW();if(!E||!n||!n.length)return 0;o=o||{};const k=60000/(bpm||96)/TPB,mn=o.minMs||110;let t=o.delay||0;   // through EchoBack's sampler (3-voice cap, half-step samples)
-  n.forEach(x=>{const d=Math.max(mn,x[2]*k);if(x[0]){const m=E.midiOfNote(f,x),id=setTimeout(()=>{try{E.playNote(f,0,{midi:m,vol:o.vol||.8})}catch(e){}},t);if(o.timers)o.timers.push(id)}t+=d});return t}
+  const ev=[];n.forEach(x=>{const d=Math.max(mn,x[2]*k);if(x[0]){const m=E.midiOfNote(f,x);ev.push({t:t/1000,fn:w=>{try{return E.playNote(f,0,{midi:m,vol:o.vol||.8,when:w})}catch(e){}}})}t+=d});
+  const h=aseq(ev);if(o.timers&&h)o.timers.push({stop:()=>h.stop()});return t}   // Dec 13: audio clock; o.timers gets a {stop} handle (motifStop)
 MFX.playSeq=playSeq;
 let CT=catchState(),CS=null;   // CS: {order, k, tune, n, hum} when the family has shipped songbook tunes; null = today's family tune
 MFX.catchStart=f=>{CT=catchState();CS=null;const L=f?sbOrder(f):[];if(L.length){const t=L[0];CS={f,order:L,k:0,tune:t,c:cutAtPhrase(t),hum:0};CS.n=CS.c.n.filter(x=>x[0])}return CS&&CS.tune.id};
@@ -91,15 +92,15 @@ MFX.catchHit=function(f){
 MFX.catchTune=()=>CS&&{id:CS.tune.id,i:CT.i,len:CS.n.length,humming:performance.now()<CS.hum};
 let LD={i:0};MFX.digStart=()=>{LD={i:0}};
 MFX.digClear=function(f,rows){const F=fam(f);if(!F)return null;const L=F.dig_ladder,r=ladderStep(LD,L.length,rows||1);
-  r.steps.forEach((s,k)=>setTimeout(()=>note(f,L[s],{vol:.5}),k*95));if(r.top)setTimeout(()=>note(f,L[L.length-1],{vol:.4,rate:2}),r.steps.length*95+60);return r};   // top: an octave sparkle
+  const ev=[];r.steps.forEach((s,k)=>ev.push({t:k*.095,fn:w=>note(f,L[s],{vol:.5,when:w})}));if(r.top)ev.push({t:(r.steps.length*95+60)/1000,fn:w=>note(f,L[L.length-1],{vol:.4,rate:2,when:w})});aseq(ev);return r};   // top: an octave sparkle
 let DF=0;MFX.digFloor=function(f,delay){const L=sbOrder(f);if(!L.length)return null;const t=L[DF++%L.length],n=openingNotes(t);if(!n.length)return null;   // a floor (3 rows): the opening of a family tune
   return {id:t.id,ms:playSeq(f,n,t.echo.bpm,{delay:delay||0,vol:.7})}};
 // Stack (step 3): each layer = the next note up the family ladder; a trimmed layer slides one ladder step down; the end card plays the tower back
 const SV=[];function capNote(f,n,o){const p=note(f,n,o);if(p&&p.then)p.then(src=>{if(!src)return;SV.push(src);while(SV.length>3){const v=SV.shift();try{v.stop()}catch(e){}}});return p}   // <= 3 voices
 MFX.stackLadder=f=>{const F=fam(f);return F&&F.dig_ladder||null};
 MFX.stackNote=function(f,k){const L=MFX.stackLadder(f);if(!L)return null;const r=stackStep(k,L.length),n=L[r.i];capNote(f,n,{vol:.45});return {i:r.i,note:n,col:noteCol(n),top:r.top}};
-MFX.stackSlide=function(f,k){const L=MFX.stackLadder(f);if(!L)return null;const r=stackStep(k,L.length),lo=L[Math.max(0,r.i-1)];if(r.i===0)return null;setTimeout(()=>capNote(f,lo,{vol:.3}),90);return {note:lo}};   // real notes only: the step below, softly
-MFX.stackPlay=function(f,h,gap){const L=MFX.stackLadder(f);if(!L||!(h>0))return 0;const n=Math.min(h,24),g=gap||150;for(let k=0;k<n;k++)setTimeout(()=>capNote(f,L[stackStep(k,L.length).i],{vol:.42}),k*g);return n*g};
+MFX.stackSlide=function(f,k){const L=MFX.stackLadder(f);if(!L)return null;const r=stackStep(k,L.length),lo=L[Math.max(0,r.i-1)];if(r.i===0)return null;aseq([{t:.09,fn:w=>capNote(f,lo,{vol:.3,when:w})}]);return {note:lo}};   // real notes only: the step below, softly
+MFX.stackPlay=function(f,h,gap){const L=MFX.stackLadder(f);if(!L||!(h>0))return 0;const n=Math.min(h,24),g=gap||150;const ev=[];for(let k=0;k<n;k++)ev.push({t:k*g/1000,fn:w=>capNote(f,L[stackStep(k,L.length).i],{vol:.42,when:w})});aseq(ev);return n*g};
 // Our song grew! (step 3): after the sting, the Echo plays its growing song: stage 2 = 1 phrase ... the last stage = the whole hook
 MFX.growTune=f=>{const L=sbList(f);const B=W.EchoBack&&W.EchoBack.songbook&&W.EchoBack.songbook();return growChoice(L,ctxHeard(f),B&&B.grow&&B.grow[f])};
 MFX.growSong=function(f,stage,o){const t=MFX.growTune(f),p=growPlan(t,stage,(o&&o.top)||5);if(!p||!p.n.length)return null;return {id:t.id,full:p.full,phrases:p.phrases||0,ms:playSeq(f,p.n,p.bpm,{delay:(o&&o.delay)||0,vol:.8,timers:MT})}};
@@ -117,11 +118,11 @@ MFX.preroll=function(f,name,o,play){const J=(MOT&&MOT.jingles)||{},sting=/^bondu
   if(sting)ms=motifPlay(f,'sting','full_do',1,.7);else if(jin)ms=motifPlay(f,'jingle','full',J.ticks_mult||.5,twilight()?.35:.7);   // twilight: -6 dB
   const d=ms>0?ms+(J.gap_ms||60):0;if(d)MT.push(setTimeout(()=>play(name,o),d));else play(name,o);return d};
 // the motif belongs to its moment: a game opening (game.js gameShell) stops any motif notes, a pre-rolled sfx and the growing song still pending
-MFX.motifStop=function(){MT.splice(0).forEach(clearTimeout)};
+MFX.motifStop=function(){MT.splice(0).forEach(x=>x&&x.stop?x.stop():clearTimeout(x))};
 MFX.pairsFlip=function(f,item,second){const F=fam(f);const d=F&&F.pairs[item];if(!d)return null;return note(f,d[second?1:0],{vol:.4})};
 // LIST2 #5: a card's own sound (both cards of a pair sound the same): a tune = its notes one after another, a pitch = one note
 MFX.pairsData=f=>{const F=fam(f);return F&&F.pairs||null};
-MFX.pairsSound=function(f,snd,o){if(!fam(f)||!snd||!snd.length)return null;o=o||{};const gap=o.gap||170;snd.forEach((n,k)=>setTimeout(()=>note(f,n,{vol:o.vol||.42}),k*gap));return snd.length*gap};
+MFX.pairsSound=function(f,snd,o){if(!fam(f)||!snd||!snd.length)return null;o=o||{};const gap=o.gap||170;aseq(snd.map((n,k)=>({t:k*gap/1000,fn:w=>note(f,n,{vol:o.vol||.42,when:w})})));return snd.length*gap};
 MFX.pairsMatch=function(f,item){const F=fam(f);const d=F&&F.pairs[item];if(!d)return null;note(f,d[0],{vol:.42});note(f,d[1],{vol:.42});return true};   // 2 voices: the chime rings together
 // Cushion Tower beat sparkle: px/stack/beat_sparkle.png, 5 frames of 24x24, 2 ticks each; reduced motion: frame 2 held, no growth
 const SPK=new Image();if(D)SPK.src='px/stack/beat_sparkle.png';
@@ -162,7 +163,7 @@ MFX.petMove=function(ev,f){const now=performance.now();if(hum.t){const dt=Math.m
 // ---------------- A5 the real animal's home sound (invite + first hello of the session)
 let homeSaid=false;MFX.homeSound=function(animal,o){if(!TUNES){READY.then(()=>{if(TUNES)MFX.homeSound(animal,o)});return}if(!animal||!(TUNES.home_sounds||[]).includes(animal))return;   // home() can run before tunes.json lands
  if(o&&o.once){if(homeSaid)return;homeSaid=true}const M=W.Music;if(!M||!M.oneShot)return;
-  const play=()=>M.oneShot('home_'+animal,{vol:.55,duck:.4});if(play()===null&&o&&o.once&&D){const t0=Date.now();   // audio not unlocked yet (a fresh app open): the hello cue waits for the first tap, up to 20 s
+  const play=()=>M.oneShot('home_'+animal,{vol:.55,duck:.4,when:o&&o.when});if(play()===null&&o&&o.once&&D){const t0=Date.now();   // audio not unlocked yet (a fresh app open): the hello cue waits for the first tap, up to 20 s
     D.addEventListener('pointerdown',()=>setTimeout(()=>{if(Date.now()-t0<20000)play()},120),{capture:true,once:true,passive:true})}};
 // ---------------- A9 farewell play-off: one tap = one note = one step; untouched, each note plays by itself after 1.6 s
 MFX.playoff=function(o){PLAYOFF=1;return new Promise(res=>{const F=fam(o.fam);if(!F)return res(false);const P=F.playoff,el=o.tapEl||D.body;let i=0,t=null,done=false;
@@ -175,9 +176,11 @@ MFX.playoff=function(o){PLAYOFF=1;return new Promise(res=>{const F=fam(o.fam);if
   el.addEventListener('pointerdown',next);t=setTimeout(next,(P.autoplay_after_s||1.6)*1000)}).then(v=>{PLAYOFF=0;return v})};
 // ---------------- A10 postcard tune stamps (+ A8 Memory Book sounds): event delegation, works on every screen that shows them
 MFX.stampHTML=function(f,scene){const F=fam(f);if(!F||!F.postcards[scene])return '';return `<i class="pctune mfxsnd" role="button" aria-label="Play the postcard tune" data-tune="${f}:${scene}" style="background-image:url(px/pc_tune/${f}_${scene}.png)"></i>`};
-MFX.sing=function(f){const F=fam(f),T=F&&F.catch;if(!T)return 0;let t=0;const spb=60/(T.bpm||100);T.notes.forEach((n,k)=>{setTimeout(()=>note(f,n,{vol:.5}),t*1000);t+=T.beats[k]*spb});return t};   // E5 'Can you sing me your song?': the family tune
+MFX.sing=function(f){const F=fam(f),T=F&&F.catch;if(!T)return 0;let t=0;const spb=60/(T.bpm||100),ev=[];T.notes.forEach((n,k)=>{ev.push({t,fn:w=>note(f,n,{vol:.5,when:w})});t+=T.beats[k]*spb});aseq(ev);return t};
+// Dec 13: tune notes on the audio clock (Music.seq), plain timers only without one
+function aseq(ev){const M=W.Music;if(M&&M.seq)return M.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}   // E5 'Can you sing me your song?': the family tune
 MFX.playTune=function(f,scene,el){const F=fam(f),T=F&&F.postcards[scene];if(!T)return;let t=0;const spb=60/(T.bpm||96);
-  T.notes.forEach((n,k)=>{setTimeout(()=>note(f,n,{vol:.5}),t*1000);t+=T.beats[k]*spb*.9});if(el&&!RM()){el.classList.add('playing');setTimeout(()=>el.classList.remove('playing'),t*1000)}};
+  const ev=[];T.notes.forEach((n,k)=>{ev.push({t,fn:w=>note(f,n,{vol:.5,when:w})});t+=T.beats[k]*spb*.9});aseq(ev);if(el&&!RM()){el.classList.add('playing');setTimeout(()=>el.classList.remove('playing'),t*1000)}};
 if(D)D.addEventListener('click',ev=>{const s=ev.target.closest&&ev.target.closest('[data-tune],[data-snd]');if(!s)return;
   if(s.dataset.tune){const [f,sc]=s.dataset.tune.split(':');MFX.playTune(f,sc,s);ev.stopPropagation();return}
   const v=s.dataset.snd;if(v&&W.Sound){if(v.startsWith('tune:')){const [_,f,sc]=v.split(':');MFX.playTune(f,sc,s)}else W.Sound.play(v,{vol:.6,gap:300})}},true);

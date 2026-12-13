@@ -41,7 +41,8 @@ M.data=()=>DATA;M.session=SES;
 M.init=h=>{host=h};
 const img=(src,x,y,cls)=>`<img src="${src}" class="${cls||''}" style="left:${x}px;top:${y}px" alt="" draggable="false">`;
 function playAnswer(a){if(!a||!a.snd)return;const f=host.fam(),MF=W.MusicFX;if(!MF)return;
-  M.plan(a.snd,MF.stackLadder&&MF.stackLadder(f),DATA.bpm).forEach(e=>setTimeout(()=>{if(e.kind==='home')MF.homeSound(e.animal);else MF.note(f,e.n,{vol:e.vol})},e.at))}
+  const P=M.plan(a.snd,MF.stackLadder&&MF.stackLadder(f),DATA.bpm),one=(e,w)=>{if(e.kind==='home')MF.homeSound(e.animal,{when:w});else MF.note(f,e.n,{vol:e.vol,when:w})};
+  if(W.Music&&W.Music.seq)W.Music.seq(P.map(e=>({t:e.at/1000,fn:w=>one(e,w)})));else P.forEach(e=>setTimeout(()=>one(e,null),e.at))}   // Dec 13: audio clock
 function close(){const o=document.querySelector('.msn');if(o)o.remove()}
 M.offer=function(){if(!DATA||!host||document.querySelector('.msn'))return false;const sc=host.sc();if(!sc)return false;
   let m=null;host.state(st=>{m=M.canOffer(DATA,st,host.level(),{now:Date.now(),sessions:host.sessions(),care:host.care(),offered:SES.offered})});if(!m)return false;

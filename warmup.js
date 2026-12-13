@@ -54,6 +54,9 @@ function frame(e,i,row,w,h){e.style.backgroundPosition=(-i*w)+'px '+(-(row||0)*h
 //       speed (tests), seed, onResult(res) (before the ending lines), onDone(res)}
 function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api.speed||1),EB=W.EchoBack,LV=ML.data.warmup,mode=api.mode==='copy'?'copy':'full';
   const tok={},later=(ms,f)=>setTimeout(()=>{if(cur&&cur.tok===tok)f()},ms/sp);
+  // Dec 13: notes on the audio clock (Music.seq: exact start times) and their visual cues when the audio clock gets there (Music.cue)
+  const aseq=ev=>{const L=ev.map(e=>({t:e.t/sp/1000,fn:w=>{if(cur&&cur.tok===tok)e.fn(w)}})),M=W.Music;if(M&&M.seq)return M.seq(L);L.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000))},
+    acue=(w,f)=>{const g=()=>{if(cur&&cur.tok===tok)f()};if(W.Music&&Music.cue)Music.cue(w,g);else g()};
   const man=api.manifest||{},LY=man.layout||{},P=(k,d)=>LY[k]||d,TAP=LY.tap||{};
   const root=document.createElement('div');root.className='wu'+(RM?' rm':'');root.id='wu';
   const cv=document.createElement('div');cv.className='wucv';if(api.bg)cv.style.backgroundImage='url('+api.bg+')';root.appendChild(cv);
@@ -78,11 +81,11 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
   const pip=i=>pips.forEach((e,j)=>frame(e,j,j===i?1:0,16,16));
   function talk(k,ms){const l=api.line&&api.line(k);if(!l||!l.text){bub.hidden=true;return null}bub.textContent=l.text;bub.hidden=false;if(api.say)try{api.say(l.text,l.expr)}catch(e){}
     clearTimeout(talk.t);talk.t=later(ms||2600,()=>{bub.hidden=true});return l}
-  const note=(s,v)=>{try{if(EB&&EB.playNote)EB.playNote(fam,s,{vol:v==null?1:v})}catch(e){}};
+  const note=(s,v,w)=>{try{if(EB&&EB.playNote)EB.playNote(fam,s,{vol:v==null?1:v,when:w})}catch(e){}};
   const colOf=s=>EB&&EB.colOf&&EB.nameOf?EB.colOf(EB.nameOf(fam,s)):0;   // notes_shaped.png (10 cols, C5 own column)
   const colOf9=s=>EB&&EB.colOf9&&EB.nameOf?EB.colOf9(EB.nameOf(fam,s)):0;   // copy_pads.png is still 9 cols (no C5)
   // a motif / song: [[degree, octave, ticks]...] at bpm; each(i, step) on every note; returns its length (ms)
-  function sing(seq,bpm,each,gains){let t=0;seq.forEach((x,i)=>{const s=stepOf(x);later(t,()=>{note(s,gains?gains[i%gains.length]:1);if(each)each(i,s)});t+=x[2]*60000/bpm/TPB});return t}
+  function sing(seq,bpm,each,gains){let t=0;const ev=[];seq.forEach((x,i)=>{const s=stepOf(x);ev.push({t,fn:w=>{note(s,gains?gains[i%gains.length]:1,w);if(each)acue(w,()=>each(i,s))}});t+=x[2]*60000/bpm/TPB});aseq(ev);return t}
   const yay=()=>{const d=sing(M().yay.by_family[fam]||M().yay.by_family.slyte,M().yay.bpm,null,[.8]);API.yayUntil=performance.now()+d;return d};   // yayUntil: musicfx.js keeps the Purrlings motif off right after it
   let tapH=null;const input=W.Press.on(cv,{down(e,info){if(tapH)tapH(e.getAttribute('data-press'),info.t,e)}},{sel:'[data-press]'});
   const res={r:{copy:0,beat:0,pitch:0,rhythm:0},notes:null,ticks:null,beatTaps:[],mode,taps:0};
@@ -111,10 +114,12 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     hitBox(TAP.beat_pad||[58,238,64,64],'beat','Tap with the heartbeat');hitBox(TAP.heartbeat_echo||[50,146,80,70],'beat','Tap with the heartbeat');
     glow.hidden=false;heart.hidden=false;glow.classList.toggle('static',RM);heart.classList.toggle('static',RM);if(!RM){frame(glow,0,0,80,80);frame(heart,0,0,13,13)}
     setCue('ear');talk('wu_beat_show',T.say);const beats=[],taps=[];
-    tapH=(k,tt)=>{if(k!=='beat')return;taps.push(tt);res.taps++;frame(pad,0,1,48,48);setTimeout(()=>frame(pad,0,0,48,48),120/sp)};
-    later(T.say,()=>{seq.forEach((x,i)=>later(i*ms,()=>{beats.push(W.Press.now());note(stepOf(x),mo.gain[i%mo.gain.length]*.7);if(i===mo.skip){setCue('turn');talk('wu_beat_turn',2400)}
-        if(!RM){frame(glow,1,0,80,80);frame(heart,1,0,13,13);setTimeout(()=>frame(glow,2,0,80,80),120/sp);setTimeout(()=>frame(glow,0,0,80,80),320/sp);setTimeout(()=>frame(heart,0,0,13,13),150/sp)}}));
-      later(seq.length*ms,()=>{tapH=null;setCue(null);const sc=ML.scoreBeat(taps.map(x=>x*sp),beats.map(x=>x*sp),{bpm:mo.bpm,beats:mo.beats,skip:mo.skip});res.r.beat=sc;res.beatTaps=taps.map(x=>x*sp);
+    const tapsA=[];tapH=(k,tt)=>{if(k!=='beat')return;taps.push(tt);tapsA.push(W.Music&&Music.audioAt?Music.audioAt(tt):null);res.taps++;frame(pad,0,1,48,48);setTimeout(()=>frame(pad,0,0,48,48),120/sp)};
+    // beats and taps are compared on the audio clock: a beat is its scheduled start time, a tap is when it happened in heard-audio
+    // time (Music.audioAt, minus the Music.latency calibration offset, default 0). No audio clock: both stay performance.now().
+    later(T.say,()=>{aseq(seq.map((x,i)=>({t:i*ms,fn:w=>{if(w!=null){beats.push(w*1000);beats.ac=1}else beats.push(W.Press.now());note(stepOf(x),mo.gain[i%mo.gain.length]*.7,w);acue(w,()=>{if(i===mo.skip){setCue('turn');talk('wu_beat_turn',2400)}
+        if(!RM){frame(glow,1,0,80,80);frame(heart,1,0,13,13);setTimeout(()=>frame(glow,2,0,80,80),120/sp);setTimeout(()=>frame(glow,0,0,80,80),320/sp);setTimeout(()=>frame(heart,0,0,13,13),150/sp)}})}})));
+      later(seq.length*ms+60*sp,()=>{tapH=null;setCue(null);if(beats.ac)tapsA.forEach((a,j)=>{if(a!=null)taps[j]=a*1000});const sc=ML.scoreBeat(taps.map(x=>x*sp),beats.map(x=>x*sp),{bpm:mo.bpm,beats:mo.beats,skip:mo.skip});res.r.beat=sc;res.beatTaps=taps.map(x=>x*sp);
         talk(!taps.length?'wu_beat_wait':sc>=.7?'wu_beat_with':'wu_beat_own',T.outcome+600);
         later(T.outcome,()=>{const y=yay();later(y,()=>{glow.hidden=true;heart.hidden=true;next()})})})})}
   // ---- 3. which little note goes up high (listen only, Pixal's change: both on the same perch, same look, idle until tapped;
@@ -130,7 +135,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     const look=(j,f,img)=>{const e=ch[j];e.style.backgroundImage='url('+(img||same(j)+'.png')+')';e.classList.remove('hop');frame(e,f,0,28,28)};
     const pipMs=60000/mo.bpm/TPB;
     // one chirp sounds: f1 while it sings (reduced motion: the _static frame), back to f0 (or to `after`) when it ends
-    function side1(j,stepv,after){mo.pip.forEach(pp=>later(pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,()=>note(stepv,.9)));if(RM)look(j,0,same(j)+'_static.png');else look(j,1);
+    function side1(j,stepv,after){aseq(mo.pip.map(pp=>({t:pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,fn:w=>note(stepv,.9,w)})));if(RM)look(j,0,same(j)+'_static.png');else look(j,1);
       const d=mo.pip.reduce((a,pp)=>a+pp[1],0)*pipMs;later(d,after||(()=>look(j,0)));return d}
     function trial(){const tr=trials[i],lo=stepOf(tr.low),hi=stepOf(tr.high),hiSide=api.seed!=null?((api.seed>>i)&1):(Math.random()<.5?1:0),pit=[hiSide?lo:hi,hiSide?hi:lo];
       look(0,0);look(1,0);setCue('ear');talk(i===0?'wu_high_show':'wu_high_more',T.say+1200);
@@ -163,7 +168,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     song.notes.forEach((s,j)=>{const n=el('i','wunote',j?77:53,13,12,12);n.style.setProperty('--c',colOf(s));card.appendChild(n)});
     const stp=song.ticks.length>4?11:15;song.ticks.forEach((tk,j)=>{const b=el('i','wusp wumark',50+j*stp,44,14,6);frame(b,tk>=12?1:0,0,14,6);card.appendChild(b)});
     const hb=(M().beat.by_family[fam]||M().beat.by_family.slyte)[0];
-    const play=()=>{card.classList.add('lit');const d=sing(song.n,song.bpm);const bms=60000/song.bpm;for(let k=0;k*bms<d-10;k++)later(k*bms,()=>note(stepOf(hb),.5));later(d,()=>card.classList.remove('lit'));return d};
+    const play=()=>{card.classList.add('lit');const d=sing(song.n,song.bpm);const bms=60000/song.bpm;const ev=[];for(let k=0;k*bms<d-10;k++)ev.push({t:k*bms,fn:w=>note(stepOf(hb),.5,w)});aseq(ev);later(d,()=>card.classList.remove('lit'));return d};
     talk('wu_song_make',T.say+1000);let busy=true;tapH=k=>{if(k==='card'&&!busy){busy=true;later(play(),()=>{busy=false})}};
     later(T.say,()=>{const d=play();later(d,()=>{busy=false;talk('wu_song_done',T.songTail+400);later(T.songTail,()=>{talk('wu_song_keep',T.keep+400);later(T.keep,next)})})})}
   // ---- run

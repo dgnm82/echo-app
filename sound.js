@@ -17,7 +17,18 @@ const MOOD={happy:'happy',delighted:'happy',proud:'happy',love:'happy',eating:'h
 const lastVar={};
 let ctx=null,buf={},loading={},unlocked=false,last={},voiceNode=null;
 function on(){try{const S=W.__echo&&W.__echo.state;if(S&&S.voice===false)return false;const v=document.getElementById('voice');if(v&&!S)return v.checked}catch(e){}return true}
-function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;ctx=new C()}return ctx}
+function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}
+  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}}return ctx}
+// Audio comes back after an interruption (iOS 'interrupted' by a call / Siri / lock screen; 'suspended' after a background tab on
+// iOS + Android). Tried on statechange, visibilitychange (shown) and focus; some browsers only allow resume() inside a user gesture,
+// so every tap tries again too (gesture fallback). The app never suspends the context on purpose; if it ever does, set Sound.hold(true).
+let held=false,revs=0;
+function revive(gesture){const c=ctx;if(!c||!unlocked||held||c.state==='running'||c.state==='closed')return;if(!gesture&&document.hidden)return;
+  revs++;try{if(gesture){const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}}catch(e){}
+  try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)revive()});
+W.addEventListener('focus',()=>revive());W.addEventListener('pageshow',()=>revive());
+['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,()=>revive(true),{capture:true,passive:true}));
 function load(n){if(buf[n]||loading[n]||!ac())return loading[n];
   loading[n]=fetch(BASE+n+'.mp3').then(r=>{if(!r.ok)throw new Error('sfx '+n+' '+r.status);return r.arrayBuffer()})
     .then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))).then(b=>{buf[n]=b;return b}).catch(e=>{console.warn(e.message||e);loading[n]=null});return loading[n]}
@@ -37,15 +48,34 @@ function chirp(text,kind,expr){
   let i=1+Math.floor(Math.random()*3);if(i===lastVar[m])i=i%3+1;lastVar[m]=i;
   let lk=null;try{const F=W.FAMILIES,S=W.__echo&&W.__echo.state,c=F&&S&&S.g&&((F.of(kind).sound||{}).lookChirps||{})[S.g.look];if(c&&!pet&&c.moods.includes(m)&&Math.random()<c.chance&&buf[c.sample])lk=c.sample}catch(e){}   // e.g. the lion's silly little roar (lion look only)
   const nm=lk||(pet?sp+'_pet_motif':sp+'_'+m+'_'+i),ok=play(nm,{voice:true,vol:.7,gap:120});if(ok&&W.Music)Music.talk(buf[nm]?buf[nm].duration:.6);return ok}
-W.Sound={get ctx(){return ctx},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
+// Dec 13: dev-only sound timing bench (Playtest tools > Sound timing). One tap = one short click started at once (start(0), like a
+// live pad tap). Per tap: event -> handler delay, the audio queue to the start (getOutputTimestamp), baseLatency + outputLatency.
+const pct=(a,q)=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(q*(b.length-1)+.5))]};
+function bench(){const rows=[];return {rows,
+  tap(evT){const c=ac();if(!c)return null;if(c.state!=='running'){revive(true);return null}const h=performance.now(),t=c.currentTime;
+    const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(c.destination);o.start(0);o.stop(t+.08);
+    let ts=null;try{ts=c.getOutputTimestamp&&c.getOutputTimestamp()}catch(e){}
+    const input=evT!=null&&evT>0?Math.max(0,h-evT):0,heard=ts&&ts.performanceTime>0?ts.contextTime+(h-ts.performanceTime)/1000:null;
+    const queue=heard!=null?Math.max(0,(t-heard)*1000):null,base=(c.baseLatency||0)*1000,out=(c.outputLatency||0)*1000,q=128/c.sampleRate*1000;
+    const r={input,queue,base,out,est:input+q+Math.max(queue||0,base+out)};rows.push(r);return r},
+  stats(){const k=['est','input','queue','base','out'],o={n:rows.length};k.forEach(x=>{const a=rows.map(r=>r[x]).filter(v=>v!=null);o[x]={p50:pct(a,.5),p95:pct(a,.95)}});return o}}}
+const BENCH_NOTES='What this measures: the time from the tap event to the click starting in the browser (event delay + one audio block + the audio queue) plus the output delay the browser reports (baseLatency + outputLatency). '+
+  'What it cannot measure: the touch screen delay before the browser gets the tap, and the real speaker / Bluetooth / audio hardware delay when the browser reports it wrong (many report 0 or a guess). '+
+  'For a true tap-to-sound number, record the tap and the click with an outside mic (or a loopback cable into another device) and measure the gap between the two peaks.';
+W.Sound={get ctx(){return ctx},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
-const Music=(function(){let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
+const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
   const enabled=()=>{try{const S=W.__echo&&W.__echo.state;return on()&&!(S&&S.music===false)}catch(e){return on()}};
   const vf=()=>{try{const S=W.__echo&&W.__echo.state;return S&&S.musicQuiet?.5:1}catch(e){return 1}};   // Batch D A11: Grown-ups corner "Quieter music" (loops + tune notes at half level)
-  function get(n){if(mbuf[n])return Promise.resolve(mbuf[n]);if(mload[n])return mload[n];
+  function get(n){if(mbuf[n]){if(LOOP(n))keep(n);return Promise.resolve(mbuf[n])}if(mload[n])return mload[n];
     const dec=ext=>fetch('music/'+n+'.'+ext).then(r=>{if(!r.ok)throw new Error('music '+n+' '+r.status);return r.arrayBuffer()}).then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej)));
-    return mload[n]=dec('ogg').catch(()=>dec('wav')).then(b=>{mbuf[n]=b;return b}).catch(e=>{console.warn(e.message||e);mload[n]=null})}
+    return mload[n]=dec('ogg').catch(()=>dec('wav')).then(b=>{mbuf[n]=b;if(LOOP(n))keep(n);return b}).catch(e=>{console.warn(e.message||e);mload[n]=null})}
+  // Dec 13: decoded loops are big (~1-7 MB each, 40 of them); keep the playing + wanted loop and the KEEP most recently used ones,
+  // drop the rest (fetched + decoded again on demand). A playing source holds its own buffer, so the current song never gaps.
+  const KEEP=3,LOOP=n=>/_loop$/.test(n);let lru=[];
+  function keep(n){lru=lru.filter(x=>x!==n);lru.push(n);const pin=new Set([cur&&cur.n,want]);let extra=lru.filter(x=>!pin.has(x));
+    while(extra.length>KEEP){const x=extra.shift();lru=lru.filter(y=>y!==x);delete mbuf[x];delete mload[x]}}
   function bus(){if(!master){master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination)}return master}
   function set(n){want=n;if(!unlocked||!ctx||!enabled()){stopAll();return}if(cur&&cur.n===n)return;
     get(n).then(b=>{if(!b||want!==n||(cur&&cur.n===n))return;const t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration;
@@ -68,9 +98,25 @@ const Music=(function(){let cur=null,want=null,mbuf={},mload={},master=null,duck
     refresh(){if(!enabled())stopAll();else{if(cur){const t=ctx.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.32*vf(),t+.3)}if(want)set(want)}},
     clock(){if(!cur||!ctx||cur.t0==null)return null;const L=cur.s.buffer.duration;return {name:cur.n,t:((ctx.currentTime-cur.t0)%L+L)%L}},   // Batch D: position in the playing loop (s)
     oneShot(n,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;return get(n).then(b=>{if(!b)return null;const s=ctx.createBufferSource(),g=ctx.createGain();   // Batch D: tune notes, hums, home sounds
-      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+.01);
+      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(ctx.destination);s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
+      
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
     stop(){want=null;stopAll()},
+    // Dec 13: tunes are timed on the audio clock, not setTimeout. seq([{t:sec,fn(when)}]) calls fn ~LOOK s ahead of each note
+    // with its exact start time (pass it as o.when); a busy main thread only shifts a note if it blocks longer than LOOK.
+    // cue(when,fn): a visual cue fired when the audio clock reaches 'when'. No context yet (locked): plain timers, fn(null).
+    seq(evs,o){o=o||{};const L=evs.slice().sort((a,b)=>a.t-b.t),c=ctx;
+      if(!c||!unlocked||c.state==='closed'){const ts=L.map(e=>setTimeout(()=>{try{e.fn(null)}catch(_){}},e.t*1000));return {t0:null,srcs:[],stop(){ts.forEach(clearTimeout)}}}
+      const t0=c.currentTime+(o.lead==null?LEAD:o.lead),srcs=[];let i=0,tm=null,off=false;
+      const tick=()=>{if(off)return;const hz=c.currentTime+LOOK;while(i<L.length&&t0+L[i].t<hz){const e=L[i++];try{const p=e.fn(t0+e.t);if(p&&p.then)p.then(x=>{if(x){if(off){try{x.stop()}catch(_){}}else srcs.push(x)}}).catch(()=>{})}catch(_){}}if(i<L.length)tm=setTimeout(tick,TICK)};
+      tick();return {t0,srcs,stop(){off=true;clearTimeout(tm);srcs.splice(0).forEach(x=>{try{x.stop()}catch(_){}})}}},
+    cue(when,fn){if(when==null||!ctx)return fn();const go=()=>{const d=(when-ctx.currentTime)*1000;if(d>4&&ctx.state==='running')setTimeout(go,Math.min(d,250));else fn()};go()},
+    get now(){return ctx?ctx.currentTime:null},
+    // a performance.now() timestamp (a tap) on the audio clock, minus the calibration offset Music.latency (s, default 0):
+    // getOutputTimestamp pairs the time being heard with performance time; without it, currentTime is the fallback.
+    audioAt(ms){if(!ctx)return null;let ts=null;try{ts=ctx.getOutputTimestamp&&ctx.getOutputTimestamp()}catch(e){}
+      const a=ts&&ts.performanceTime>0?ts.contextTime+(ms-ts.performanceTime)/1000:ctx.currentTime-(performance.now()-ms)/1000;return a-(Music.latency||0)},
+    latency:0,
     prime(L){if(!unlocked||!ctx||!enabled())return Promise.resolve([]);return Promise.all([...new Set(L||[])].map(n=>get(n)))},   // Nov 3 (LIST #11): fetch + decode one-shots before a tune is scheduled
     get playing(){return cur&&cur.n},get buffers(){return mbuf}}})();
 W.Music=Music;W.addEventListener('pointerdown',()=>setTimeout(()=>{if(want_())Music.refresh()},50),{capture:true,passive:true});
