@@ -6,6 +6,13 @@ html,body{background:#2E2452}
 /* Phone graphics (Dec 13): the bleed canvas fills the bars around the core with the scene's own background art (pixel.js bleedFit) */
 #pxbleed{position:fixed;left:0;top:0;transform-origin:0 0;image-rendering:pixelated;pointer-events:none;background:#2E2452}
 .top{margin-top:var(--px-safe-t,0px)}
+/* Step 3 (Dec 13): #screen is the whole safe rect (180 x 320+ext virtual px). Plain screens (title, onboarding) keep their 180x320 art centred (--px-off);
+   stretch screens (with a .top header): header on the real top edge, dock / controls on the real bottom edge, scene between (ext rows of scene art above it, drawn by the bleed). */
+#screen{background:transparent!important}
+#app{top:var(--px-off,0px);bottom:auto}
+#screen.stretch #app{top:0;height:calc(320px + var(--px-ext,0px))}
+#screen.stretch #app>#sc,#screen.stretch #app>#gs{margin-top:var(--px-ext,0px)}
+#screen canvas.bondup{top:auto;bottom:0}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
 #screen *{border-radius:0!important;font-family:PS2P,monospace}
 #screen img,.px-echo,.pxbg,#screen .ic{image-rendering:pixelated;image-rendering:crisp-edges}
 #app{position:absolute;inset:0;max-width:none;width:180px;height:320px}

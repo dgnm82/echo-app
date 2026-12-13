@@ -194,23 +194,30 @@ setInterval(()=>document.querySelectorAll('.px-echo').forEach(step),TICK);
 // filled by the BLEED: the same scene background layers drawn at the same whole-number scale, real overhang art first, then mirrored
 // outward (sky up, ground down, sides out). The bleed is decoration only (pointer-events:none, behind the core).
 const VW=180,VH=320;
-function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1,R=document.documentElement.style;
-  const k=Math.max(1,Math.floor(Math.min(innerWidth*d/VW,innerHeight*d/VH)));const s=k/d,cw=VW*s,ch=VH*s,ins=safeInsets();
-  const cx=(lo,hi,size,full)=>{const c=lo+(full-lo-hi-size)/2;return Math.min(full-size,Math.max(0,c))};   // centre in the safe rect, never off screen
-  const x=Math.round(cx(ins.l,ins.r,cw,innerWidth)*d)/d,y=Math.round(cx(ins.t,ins.b,ch,innerHeight)*d)/d;
-  sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;R.setProperty('--px-k',k);
-  // the part of each safe-area inset that still falls inside the core, in virtual px (0 unless the core fills that whole side)
+function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1,R=document.documentElement.style,ins=safeInsets();
+  // the screen is the whole SAFE rect: k = largest whole device-pixel multiple at which the 180x320 core fits it; any rows left over (tall phones, iPads)
+  // become EXT extra virtual rows. In stretch mode (screens with a header) the header sits on the real top edge, the dock / controls on the real bottom edge,
+  // and the scene (kept at its designed size, so every tap target keeps its size) sits between them; the EXT rows between header and scene are scene art (the bleed).
+  const aw=innerWidth-ins.l-ins.r,ah=innerHeight-ins.t-ins.b,k=Math.max(1,Math.floor(Math.min(aw*d/VW,ah*d/VH)));
+  const E=Math.max(0,Math.min(EXT_MAX,Math.floor(ah*d/k)-VH)),s=k/d,cw=VW*s,ch=(VH+E)*s;
+  const x=Math.round((ins.l+(aw-cw)/2)*d)/d,y=Math.round((ins.t+(ah-ch)/2)*d)/d;
+  sc.style.height=(VH+E)+'px';sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;R.setProperty('--px-k',k);R.setProperty('--px-ext',E+'px');R.setProperty('--px-off',(E>>1)+'px');BL.e=E;stretchSet();
+  // the part of each safe-area inset that still falls inside the screen, in virtual px (0 unless the core could not fit the safe rect)
   const o=(v,g)=>Math.max(0,Math.ceil((v-g)/s))+'px';
   R.setProperty('--px-safe-t',o(ins.t,y));R.setProperty('--px-safe-b',o(ins.b,innerHeight-y-ch));R.setProperty('--px-safe-l',o(ins.l,x));R.setProperty('--px-safe-r',o(ins.r,innerWidth-x-cw));
   bleedFit(x,y,s,d,k)}
+const EXT_MAX=120;
+// stretch mode: the screen has a header (.top) -> header pinned top, dock/controls pinned bottom, scene between. Others (title, onboarding panels): the 180x320 art is centred.
+function stretchSet(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return;
+  const on=BL.e>0&&[].some.call(app.children,c=>c.classList&&c.classList.contains('top'));if(sc.classList.contains('stretch')!==on){sc.classList.toggle('stretch',on);bleedSoon(0)}}
 function safeInsets(){try{let p=document.getElementById('pxsafe');if(!p){p=document.createElement('div');p.id='pxsafe';
   p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(p)}
   const c=getComputedStyle(p),f=v=>parseFloat(v)||0;return {t:f(c.paddingTop),r:f(c.paddingRight),b:f(c.paddingBottom),l:f(c.paddingLeft)}}catch(e){return {t:0,r:0,b:0,l:0}}}
 function safeBottom(){return safeInsets().b}
 // ---- the bleed: an extended virtual screen (EW x EH >= 180x320) on one pixel canvas, same k, same pixel grid as the core
-const BL={x:0,y:0,s:1,ox:0,oy:0,ew:VW,eh:VH,img:{},t:0,sig:''};
+const BL={x:0,y:0,s:1,ox:0,oy:0,ew:VW,eh:VH,e:0,img:{},t:0,sig:''};
 function bleedFit(x,y,s,d,k){let c=document.getElementById('pxbleed');if(!c){c=document.createElement('canvas');c.id='pxbleed';c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.body.firstChild)}
-  const ox=Math.ceil(x/s),oy=Math.ceil(y/s),ew=ox+VW+Math.ceil((innerWidth-x-VW*s)/s),eh=oy+VH+Math.ceil((innerHeight-y-VH*s)/s);
+  const ox=Math.ceil(x/s),oy=Math.ceil(y/s),ew=ox+VW+Math.ceil((innerWidth-x-VW*s)/s),eh=oy+VH+BL.e+Math.ceil((innerHeight-y-(VH+BL.e)*s)/s);
   Object.assign(BL,{x,y,s,ox,oy,ew,eh});c.width=ew;c.height=eh;c.style.width=ew+'px';c.style.height=eh+'px';
   c.style.transform=`translate(${x-ox*s}px,${y-oy*s}px) scale(${s})`;document.documentElement.style.setProperty('--px-vw',ew);document.documentElement.style.setProperty('--px-vh',eh);
   BL.sig='';bleedSoon(0)}
@@ -237,25 +244,43 @@ function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
     const pos=(v,free)=>/%$/.test(v||'0%')?free*parseFloat(v||'0')/100:parseFloat(v)||0;
     g.drawImage(im,Math.round(X+pos(P[0],l.w-w)),Math.round(Y+pos(P[1]||'50%',l.h-h)),Math.round(w),Math.round(h))});
   g.globalAlpha=1;return ok}
-function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]));
+function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh;
   if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;L.forEach(l=>{if(!bleedPaint(g,l))ok=false});if(ok)BL.sig=sig;
   if(!L.length)return;
-  // content box: first/last painted row & column through the core's middle, then mirror outward to the canvas edges
-  const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+(VH>>1);
+  // content box: first/last painted row & column through the screen's middle, then extend outward to the canvas edges
+  const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+((VH+E.e)>>1);
   let T=0,B=E.eh-1,Lf=0,Rt=E.ew-1;while(T<E.eh-1&&!A(mx,T))T++;while(B>T&&!A(mx,B))B--;while(Lf<E.ew-1&&!A(Lf,my))Lf++;while(Rt>Lf&&!A(Rt,my))Rt--;
-  const dp=L.some(l=>l.cv)?8:1e4;   // game canvases: mirror only a thin edge strip so the Echo sprite (drawn on that canvas) is never copied into the bars
-  const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');
+  const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');tg.drawImage(c,0,0);
+  const flat=L.some(l=>l.cv||/^linear-gradient/.test(l.bi));
+  if(flat){
+    // Game canvases / gradient skies: the bars follow the scene's own vertical gradient. Above the picture: its top row repeated upward; below: its bottom row downward
+    // (inside the core columns). The side bars take each row's MEDIAN colour over the middle of the picture (so a prop or the Echo sprite is never copied into a bar), and
+    // a dark band that sits between two stretches of sky (a treeline row) is bridged, so the bars read sky above and ground below with no band in the middle.
+    const cvs=L.filter(l=>l.cv);if(cvs.length){T=Math.max(0,Math.round(E.oy+Math.min(...cvs.map(l=>l.y))));B=Math.min(E.eh-1,Math.round(E.oy+Math.max(...cvs.map(l=>l.y+l.h)))-1)}
+    const x0=E.ox,x1=E.ox+VW,H=B-T+1,at=(x,y)=>(y*E.ew+x)*4,lum=c=>(c[0]*3+c[1]*6+c[2])/10,M=[];
+    for(let y=T;y<=B;y++){const c=[0,1,2].map(j=>{const a=[];for(let x=x0+20;x<x1-20;x++)if(D[at(x,y)+3])a.push(D[at(x,y)+j]);a.sort((p,q)=>p-q);return a.length?a[a.length>>1]:0});M.push(c)}
+    const L0=lum(M[Math.min(2,H-1)]);
+    for(let y=0;y<H;){if(lum(M[y])<L0*.7){let z=y;while(z<H&&lum(M[z])<L0*.7)z++;
+        if(y>0&&z<H&&lum(M[y-1])>=L0*.88&&lum(M[z])>=L0*.88){for(let q=y;q<z;q++){const f=(q-y+1)/(z-y+1);M[q]=[0,1,2].map(j=>Math.round(M[y-1][j]*(1-f)+M[z][j]*f))}}y=z}else y++}
+    const G=M.map(c=>`rgb(${c[0]},${c[1]},${c[2]})`);
+    if(T>0)g.drawImage(t,x0,T,VW,1,x0,0,VW,T);if(B<E.eh-1){g.fillStyle=G[H-1];g.fillRect(x0,B+1,VW,E.eh-1-B)}   // below the picture: its ground colour (a replicated flower row would streak)
+    for(let y=0;y<E.eh;y++){g.fillStyle=G[Math.min(H-1,Math.max(0,y-T))];g.fillRect(0,y,x0,1);g.fillRect(x1,y,E.ew-x1,1)}
+    return}
+  // art scenes: mirror outward (sky up, ground down, sides out)
   const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
-    // game canvases: each band row takes the MEDIAN colour of its source row (sky / ground colour; a sprite on that row never wins)
-    const med={},row=(sy,y)=>{if(dp>8)return g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1);if(!med[sy]){const r=tg.getImageData(E.ox,sy,VW,1).data,a=[];for(let i=0;i<r.length;i+=4)if(r[i+3])a.push([r[i]*3+r[i+1]*6+r[i+2],r[i],r[i+1],r[i+2]]);
-        a.sort((p,q)=>p[0]-q[0]);const m=a[a.length>>1];med[sy]=m?`rgb(${m[1]},${m[2]},${m[3]})`:'#2E2452'}g.fillStyle=med[sy];g.fillRect(0,y,E.ew,1)};
-    if(vert){for(let y=T-1,i=0;y>=0;y--,i++)row(T+(dp>8?i%(B-T+1):0),y);   // canvas: the sky band is the top row's colour (no strobing stripes)
-      for(let y=B+1,i=0;y<E.eh;y++,i++)row(B-(i%Math.min(dp,B-T+1)),y)}
-    else if(dp<=8){for(let y=0;y<E.eh;y++){const sy=Math.min(B,Math.max(T,y));row(sy,-1);g.fillStyle=med[sy];g.fillRect(0,y,Lf,1);g.fillRect(Rt+1,y,E.ew-Rt-1,1)}}   // canvas: side bands = each row's median colour (a sprite at the edge is never copied)
-    else{for(let x=Lf-1,i=0;x>=0;x--,i++){const sx=Lf+(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}
-      for(let x=Rt+1,i=0;x<E.ew;x++,i++){const sx=Rt-(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}}};
+    if(vert){for(let y=T-1,i=0;y>=0;y--,i++)g.drawImage(t,0,T+(i%(B-T+1)),E.ew,1,0,y,E.ew,1);
+      for(let y=B+1,i=0;y<E.eh;y++,i++)g.drawImage(t,0,B-(i%(B-T+1)),E.ew,1,0,y,E.ew,1)}
+    else{for(let x=Lf-1,i=0;x>=0;x--,i++)g.drawImage(t,Lf+(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh);
+      for(let x=Rt+1,i=0;x<E.ew;x++,i++)g.drawImage(t,Rt-(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh)}};
   if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false)}
-function bleedWatch(){const app=document.getElementById('app');if(!app||app._bleedMo)return;app._bleedMo=new MutationObserver(()=>bleedSoon());
+// the safe-area strips: where the screen has a header / dock, its colour continues into the notch / home-indicator inset (no scene art above the header or below the buttons)
+function bleedStrips(){const sc=document.getElementById('screen');if(!sc)return;const mk=id=>{let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');
+    e.style.cssText='position:fixed;pointer-events:none;display:none';const cv=document.getElementById('pxbleed');cv.parentNode.insertBefore(e,cv.nextSibling)}return e},T=mk('pxst'),Bm=mk('pxsb');
+  const stretch=sc.classList.contains('stretch'),s=BL.s,cw=VW*s,ch=(VH+BL.e)*s,cx=BL.x+cw/2;
+  const col=y=>{try{for(const e of document.elementsFromPoint(cx,y)){const h=e.closest&&e.closest('.top,.dock,.choices');if(h){const b=getComputedStyle(h).backgroundColor;if(b&&!/rgba\(.*, 0\)|transparent/.test(b))return b}}}catch(_){}return null};
+  const put=(e,c,top,h)=>{if(c&&h>.5){e.style.cssText=`position:fixed;pointer-events:none;left:${BL.x}px;width:${cw}px;top:${top}px;height:${h}px;background:${c}`}else e.style.display='none'};
+  put(T,stretch&&col(BL.y+s*.5),0,BL.y);put(Bm,stretch&&col(BL.y+ch-s*.5),BL.y+ch,innerHeight-BL.y-ch)}
+function bleedWatch(){const app=document.getElementById('app');if(!app||app._bleedMo)return;new MutationObserver(stretchSet).observe(app,{childList:true});app._bleedMo=new MutationObserver(()=>bleedSoon());
   app._bleedMo.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});setInterval(()=>bleedSoon(0),2000)}   // den/title layers shift slowly: re-check now and then (redraws only when a layer changed)
 function wrap(){if(document.getElementById('screen')||!document.getElementById('app'))return;const sc=document.createElement('div');sc.id='screen';
   ['app','overlay','toast'].forEach(id=>{const e=document.getElementById(id);if(e)sc.appendChild(e)});document.body.appendChild(sc);fit();bleedWatch()}
