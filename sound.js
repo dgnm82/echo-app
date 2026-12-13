@@ -17,7 +17,18 @@ const MOOD={happy:'happy',delighted:'happy',proud:'happy',love:'happy',eating:'h
 const lastVar={};
 let ctx=null,buf={},loading={},unlocked=false,last={},voiceNode=null;
 function on(){try{const S=W.__echo&&W.__echo.state;if(S&&S.voice===false)return false;const v=document.getElementById('voice');if(v&&!S)return v.checked}catch(e){}return true}
-function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;ctx=new C()}return ctx}
+function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}
+  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}}return ctx}
+// Audio comes back after an interruption (iOS 'interrupted' by a call / Siri / lock screen; 'suspended' after a background tab on
+// iOS + Android). Tried on statechange, visibilitychange (shown) and focus; some browsers only allow resume() inside a user gesture,
+// so every tap tries again too (gesture fallback). The app never suspends the context on purpose; if it ever does, set Sound.hold(true).
+let held=false,revs=0;
+function revive(gesture){const c=ctx;if(!c||!unlocked||held||c.state==='running'||c.state==='closed')return;if(!gesture&&document.hidden)return;
+  revs++;try{if(gesture){const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}}catch(e){}
+  try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+if(typeof document!=='undefined')document.addEventListener('visibilitychange',()=>{if(!document.hidden)revive()});
+W.addEventListener('focus',()=>revive());W.addEventListener('pageshow',()=>revive());
+['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,()=>revive(true),{capture:true,passive:true}));
 function load(n){if(buf[n]||loading[n]||!ac())return loading[n];
   loading[n]=fetch(BASE+n+'.mp3').then(r=>{if(!r.ok)throw new Error('sfx '+n+' '+r.status);return r.arrayBuffer()})
     .then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej))).then(b=>{buf[n]=b;return b}).catch(e=>{console.warn(e.message||e);loading[n]=null});return loading[n]}
@@ -37,7 +48,7 @@ function chirp(text,kind,expr){
   let i=1+Math.floor(Math.random()*3);if(i===lastVar[m])i=i%3+1;lastVar[m]=i;
   let lk=null;try{const F=W.FAMILIES,S=W.__echo&&W.__echo.state,c=F&&S&&S.g&&((F.of(kind).sound||{}).lookChirps||{})[S.g.look];if(c&&!pet&&c.moods.includes(m)&&Math.random()<c.chance&&buf[c.sample])lk=c.sample}catch(e){}   // e.g. the lion's silly little roar (lion look only)
   const nm=lk||(pet?sp+'_pet_motif':sp+'_'+m+'_'+i),ok=play(nm,{voice:true,vol:.7,gap:120});if(ok&&W.Music)Music.talk(buf[nm]?buf[nm].duration:.6);return ok}
-W.Sound={get ctx(){return ctx},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
+W.Sound={get ctx(){return ctx},hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
 const Music=(function(){let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;

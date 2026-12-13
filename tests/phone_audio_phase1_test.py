@@ -1,0 +1,35 @@
+# Phone audio phase 1 (Dec 13): 1 audio comes back after an interruption (statechange / visibility / focus + tap fallback).
+# Usage: python3 tests/phone_audio_phase1_test.py [base-url]
+import asyncio,sys
+from playwright.async_api import async_playwright
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
+fails=[]
+def check(c,m):
+  print(('ok   ' if c else 'FAIL ')+m)
+  if not c:fails.append(m)
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--autoplay-policy=user-gesture-required']);errs=[]
+    pg=await b.new_page(**p.devices['iPhone 13']);pg.on('pageerror',lambda e:errs.append(str(e)))
+    await pg.goto(URL);await pg.evaluate("localStorage.clear();localStorage.setItem('echo-nosetup','1')");await pg.reload();await pg.wait_for_timeout(500)
+    await pg.mouse.click(5,5);await pg.wait_for_timeout(400)
+    check(await pg.evaluate("Sound.unlocked&&Sound.ctx.state==='running'"),'1: unlocked + running after the first tap')
+    # an interruption: the context is suspended from outside (iOS 'interrupted' / background) -> statechange brings it back
+    await pg.evaluate("Sound.ctx.suspend()");await pg.wait_for_timeout(600)
+    check(await pg.evaluate("Sound.ctx.state")=='running','1: resumes by itself after an outside suspend (statechange)')
+    # the app holding the context on purpose: no auto-resume, not even on focus / a tap
+    await pg.evaluate("Sound.hold(true);Sound.ctx.suspend()");await pg.wait_for_timeout(300)
+    await pg.evaluate("window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))");await pg.mouse.click(5,5);await pg.wait_for_timeout(300)
+    check(await pg.evaluate("Sound.ctx.state")=='suspended','1: stays suspended while held on purpose')
+    await pg.evaluate("Sound.hold(false)");await pg.wait_for_timeout(400)
+    check(await pg.evaluate("Sound.ctx.state")=='running','1: resumes when the hold ends')
+    # focus / visibility / tap paths each call resume (counted), resume rejected or not
+    n0=await pg.evaluate("Sound.revives");await pg.evaluate("Sound.hold(true);Sound.ctx.suspend()");await pg.wait_for_timeout(200)
+    await pg.evaluate("Sound.hold(false)");await pg.wait_for_timeout(300)
+    await pg.evaluate("Sound.hold(true);Sound.ctx.suspend().then(()=>{Sound.hold(false)})");await pg.wait_for_timeout(100)
+    await pg.evaluate("Sound.ctx.suspend()");await pg.wait_for_timeout(50);await pg.evaluate("window.dispatchEvent(new Event('focus'))");await pg.mouse.click(5,5);await pg.wait_for_timeout(400)
+    check(await pg.evaluate(f"Sound.revives>{n0}+1&&Sound.ctx.state==='running'"),'1: focus / tap paths resume too')
+    check(not errs,'no page errors '+str(errs[:2]))
+    await b.close()
+  print('PASS' if not fails else 'FAIL '+str(len(fails)));sys.exit(1 if fails else 0)
+asyncio.run(main())
