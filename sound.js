@@ -54,9 +54,14 @@ W.Sound={get ctx(){return ctx},hold(v){held=!!v;if(!held)revive()},get revives()
 const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
   const enabled=()=>{try{const S=W.__echo&&W.__echo.state;return on()&&!(S&&S.music===false)}catch(e){return on()}};
   const vf=()=>{try{const S=W.__echo&&W.__echo.state;return S&&S.musicQuiet?.5:1}catch(e){return 1}};   // Batch D A11: Grown-ups corner "Quieter music" (loops + tune notes at half level)
-  function get(n){if(mbuf[n])return Promise.resolve(mbuf[n]);if(mload[n])return mload[n];
+  function get(n){if(mbuf[n]){if(LOOP(n))keep(n);return Promise.resolve(mbuf[n])}if(mload[n])return mload[n];
     const dec=ext=>fetch('music/'+n+'.'+ext).then(r=>{if(!r.ok)throw new Error('music '+n+' '+r.status);return r.arrayBuffer()}).then(a=>new Promise((res,rej)=>ctx.decodeAudioData(a,res,rej)));
-    return mload[n]=dec('ogg').catch(()=>dec('wav')).then(b=>{mbuf[n]=b;return b}).catch(e=>{console.warn(e.message||e);mload[n]=null})}
+    return mload[n]=dec('ogg').catch(()=>dec('wav')).then(b=>{mbuf[n]=b;if(LOOP(n))keep(n);return b}).catch(e=>{console.warn(e.message||e);mload[n]=null})}
+  // Dec 13: decoded loops are big (~1-7 MB each, 40 of them); keep the playing + wanted loop and the KEEP most recently used ones,
+  // drop the rest (fetched + decoded again on demand). A playing source holds its own buffer, so the current song never gaps.
+  const KEEP=3,LOOP=n=>/_loop$/.test(n);let lru=[];
+  function keep(n){lru=lru.filter(x=>x!==n);lru.push(n);const pin=new Set([cur&&cur.n,want]);let extra=lru.filter(x=>!pin.has(x));
+    while(extra.length>KEEP){const x=extra.shift();lru=lru.filter(y=>y!==x);delete mbuf[x];delete mload[x]}}
   function bus(){if(!master){master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination)}return master}
   function set(n){want=n;if(!unlocked||!ctx||!enabled()){stopAll();return}if(cur&&cur.n===n)return;
     get(n).then(b=>{if(!b||want!==n||(cur&&cur.n===n))return;const t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration;

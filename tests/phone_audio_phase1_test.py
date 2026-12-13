@@ -1,5 +1,6 @@
 # Phone audio phase 1 (Dec 13): 1 audio comes back after an interruption (statechange / visibility / focus + tap fallback);
-# 2 tunes on the audio clock (Music.seq) + taps mapped to audio time (Music.audioAt, Music.latency hook).
+# 2 tunes on the audio clock (Music.seq) + taps mapped to audio time (Music.audioAt, Music.latency hook);
+# 4 decoded music loops freed (LRU).
 # Usage: python3 tests/phone_audio_phase1_test.py [base-url]
 import asyncio,sys
 from playwright.async_api import async_playwright
@@ -38,6 +39,14 @@ async def main():
       let t=0;const want=T.beats.map(b=>{const x=t;t+=b*spb;return x});return {n:want.length,got:st.length,err:Math.max(...want.map((w,i)=>Math.abs((st[i]-st[0])-w)*1000))}})()""")
     check(r['got']>=r['n'] and r['err']<2,f"2: tune notes on the audio clock under a busy main thread (max error {r['err']:.2f} ms, {r['got']}/{r['n']} notes)")
     check(await pg.evaluate("Music.latency===0&&typeof Music.audioAt(performance.now())==='number'"),'2: tap -> audio-clock mapping with a latency offset hook (default 0)')
+    # 4: decoded loops are freed (LRU of 3 + the playing one); the playing loop is never dropped and keeps running
+    r=await pg.evaluate("""(async()=>{Music.title();for(let i=0;i<40&&Music.playing!=='title_welcome_loop';i++)await new Promise(r=>setTimeout(r,100));
+      const c0=Music.clock().t,L=['day','day_t1','day_t2','day_t3','twilight','twilight_t1'].map(x=>'bg_slyte_'+x+'_loop');
+      for(const n of L)await Music.prime([n]);const loops=Object.keys(Music.buffers).filter(n=>/_loop$/.test(n));
+      const back=await Music.prime([L[0]]);return {playing:Music.playing,loops,cur:loops.includes('title_welcome_loop'),moved:Music.clock().t!==c0,reload:!!(back[0]&&back[0].duration)}})()""")
+    check(r['playing']=='title_welcome_loop' and r['cur'] and r['moved'],'4: the playing loop stays decoded and keeps playing')
+    check(len(r['loops'])<=4,f"4: at most 3 other loops stay decoded ({len(r['loops'])}: {r['loops']})")
+    check(r['reload'],'4: a dropped loop is fetched + decoded again on demand')
     check(not errs,'no page errors '+str(errs[:2]))
     await b.close()
   print('PASS' if not fails else 'FAIL '+str(len(fails)));sys.exit(1 if fails else 0)
