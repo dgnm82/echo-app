@@ -121,7 +121,7 @@ ok(/const go=\(\)=>\{if\(\(sess\.wxReact\|\|0\)>=WX_REACT_MAX\|\|!window\.WEATHE
   const mid=n=>{const B={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[n[0]]+(n[1]==='#'?1:n[1]==='b'&&n.length===3?-1:0);return B+12*(+n[n.length-1]+1)};
   ok(Object.values(T).every(f=>f.catch&&f.catch.notes.length>=8&&f.catch.notes.every((n,i)=>NOTE.test(n)&&(!f.catch.midi||f.catch.midi[i]===mid(n)))),'H17: every family song is real note names (midi agrees)');
   {const miss=[];for(const [k,f] of Object.entries(T))for(const n of f.catch.notes)if(!fs.existsSync(path.join(R,'music/notes',`${k}_${n.replace('#','s')}.ogg`)))miss.push(k+'_'+n);ok(!miss.length,'H17: every family-song note has its own family sample '+miss.join(' '))}
-  ok(/MFX\.sing=function\(f\)\{const F=fam\(f\),T=F&&F\.catch;[\s\S]{0,80}T\.notes\.forEach\(\(n,k\)=>\{setTimeout\(\(\)=>note\(f,n/.test(rd('musicfx.js')),'H17: MusicFX.sing plays the family catch tune note by note')}
+  ok(/MFX\.sing=function\(f\)\{const F=fam\(f\),T=F&&F\.catch;[\s\S]{0,120}T\.notes\.forEach\(\(n,k\)=>\{(?:setTimeout\(\(\)=>note\(f,n|ev\.push\(\{t,fn:w=>note\(f,n)/.test(rd('musicfx.js')),'H17: MusicFX.sing plays the family catch tune note by note')}
 // ---------------- H1 camera copy keys survive a dialogue rebuild (Cole regenerates dialogue/*.json; merge_h1_camera_copy.py re-adds them)
 {const B=sh.barks||{},K=['ui_or_cam_ask','ui_or_cam_hint','ui_or_cam_found','ui_or_cam_miss','ui_or_cam_retry'];
   for(const k of K)ok(Array.isArray(B[k])&&B[k].length>0,`shared.json has ${k} (rerun tools/merge_h1_camera_copy.py if a rebuild dropped it)`);
