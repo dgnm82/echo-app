@@ -3,6 +3,9 @@
 @font-face{font-family:PS2P;src:url(px/PressStart2P.ttf) format('truetype');font-display:block}
 html,body{background:#2E2452}
 #screen{position:fixed;left:0;top:0;width:180px;height:320px;transform-origin:0 0;overflow:hidden;background:#2E2452;font-family:PS2P,monospace;font-size:8px;line-height:10px;color:#3B2A5C;-webkit-font-smoothing:none;font-smooth:never}
+/* Phone graphics (Dec 13): the bleed canvas fills the bars around the core with the scene's own background art (pixel.js bleedFit) */
+#pxbleed{position:fixed;left:0;top:0;transform-origin:0 0;image-rendering:pixelated;pointer-events:none;background:#2E2452}
+.top{margin-top:var(--px-safe-t,0px)}
 #screen *{border-radius:0!important;font-family:PS2P,monospace}
 #screen img,.px-echo,.pxbg,#screen .ic{image-rendering:pixelated;image-rendering:crisp-edges}
 #app{position:absolute;inset:0;max-width:none;width:180px;height:320px}

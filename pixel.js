@@ -189,19 +189,74 @@ function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return 
   el.style.backgroundPosition=`${-col*N}px 0px`;el._col=col;auraSync(el,col,0);if(el._pinFeet)el._pinFeet()}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a));
 setInterval(()=>document.querySelectorAll('.px-echo').forEach(step),TICK);
-// ---- integer scaling: 180x320 virtual phone screen, largest whole device-pixel multiple, letterboxed
+// ---- integer scaling: 180x320 virtual phone screen (the CORE: every tap target and UI lives here), largest whole device-pixel multiple.
+// Phone graphics (Dec 13): the core sits centred in the safe area when it fits (notch / home indicator), and the bars around it are
+// filled by the BLEED: the same scene background layers drawn at the same whole-number scale, real overhang art first, then mirrored
+// outward (sky up, ground down, sides out). The bleed is decoration only (pointer-events:none, behind the core).
 const VW=180,VH=320;
-function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1;
-  const k=Math.max(1,Math.floor(Math.min(innerWidth*d/VW,innerHeight*d/VH)));const s=k/d;
-  const x=Math.round((innerWidth*d-VW*k)/2)/d,y=Math.round((innerHeight*d-VH*k)/2)/d;
-  sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;document.documentElement.style.setProperty('--px-k',k);
-  // LIST2 #9: the part of the bottom safe area (home indicator) that falls inside the letterboxed screen, in virtual px (usually 0)
-  const sb=safeBottom(),lb=innerHeight-y-VH*s;document.documentElement.style.setProperty('--px-safe-b',Math.max(0,Math.ceil((sb-lb)/s))+'px')}
-function safeBottom(){try{let p=document.getElementById('pxsafe');if(!p){p=document.createElement('div');p.id='pxsafe';
-  p.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';document.body.appendChild(p)}
-  return parseFloat(getComputedStyle(p).paddingBottom)||0}catch(e){return 0}}
+function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1,R=document.documentElement.style;
+  const k=Math.max(1,Math.floor(Math.min(innerWidth*d/VW,innerHeight*d/VH)));const s=k/d,cw=VW*s,ch=VH*s,ins=safeInsets();
+  const cx=(lo,hi,size,full)=>{const c=lo+(full-lo-hi-size)/2;return Math.min(full-size,Math.max(0,c))};   // centre in the safe rect, never off screen
+  const x=Math.round(cx(ins.l,ins.r,cw,innerWidth)*d)/d,y=Math.round(cx(ins.t,ins.b,ch,innerHeight)*d)/d;
+  sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;R.setProperty('--px-k',k);
+  // the part of each safe-area inset that still falls inside the core, in virtual px (0 unless the core fills that whole side)
+  const o=(v,g)=>Math.max(0,Math.ceil((v-g)/s))+'px';
+  R.setProperty('--px-safe-t',o(ins.t,y));R.setProperty('--px-safe-b',o(ins.b,innerHeight-y-ch));R.setProperty('--px-safe-l',o(ins.l,x));R.setProperty('--px-safe-r',o(ins.r,innerWidth-x-cw));
+  bleedFit(x,y,s,d,k)}
+function safeInsets(){try{let p=document.getElementById('pxsafe');if(!p){p=document.createElement('div');p.id='pxsafe';
+  p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(p)}
+  const c=getComputedStyle(p),f=v=>parseFloat(v)||0;return {t:f(c.paddingTop),r:f(c.paddingRight),b:f(c.paddingBottom),l:f(c.paddingLeft)}}catch(e){return {t:0,r:0,b:0,l:0}}}
+function safeBottom(){return safeInsets().b}
+// ---- the bleed: an extended virtual screen (EW x EH >= 180x320) on one pixel canvas, same k, same pixel grid as the core
+const BL={x:0,y:0,s:1,ox:0,oy:0,ew:VW,eh:VH,img:{},t:0,sig:''};
+function bleedFit(x,y,s,d,k){let c=document.getElementById('pxbleed');if(!c){c=document.createElement('canvas');c.id='pxbleed';c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.body.firstChild)}
+  const ox=Math.ceil(x/s),oy=Math.ceil(y/s),ew=ox+VW+Math.ceil((innerWidth-x-VW*s)/s),eh=oy+VH+Math.ceil((innerHeight-y-VH*s)/s);
+  Object.assign(BL,{x,y,s,ox,oy,ew,eh});c.width=ew;c.height=eh;c.style.width=ew+'px';c.style.height=eh+'px';
+  c.style.transform=`translate(${x-ox*s}px,${y-oy*s}px) scale(${s})`;document.documentElement.style.setProperty('--px-vw',ew);document.documentElement.style.setProperty('--px-vh',eh);
+  BL.sig='';bleedSoon(0)}
+function bleedSoon(ms){if(ms==null&&BL.t)return;clearTimeout(BL.t);BL.t=setTimeout(()=>{BL.t=0;bleedDraw()},ms==null?150:ms)}   // throttled: busy games still get redrawn
+function bleedImg(u){let i=BL.img[u];if(!i){i=BL.img[u]=new Image();i.onload=()=>{BL.sig='';bleedSoon()};i.src=u}return i.complete&&i.naturalWidth?i:null}
+// full-width background layers of the current scene (not UI, not sprites, not canvases), in paint order
+function bleedLayers(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return [];const sr=sc.getBoundingClientRect(),s=BL.s,L=[];
+  app.querySelectorAll('*').forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.bondup,.den-motes,[class*=mfx]')||!e.width))return;
+    const r=e.getBoundingClientRect();if(r.width<sr.width*.9||r.height<sr.height*(cv?.5:.25))return;
+    const c=getComputedStyle(e);if(c.visibility==='hidden'||c.display==='none'||+c.opacity===0||(!cv&&c.backgroundImage==='none'))return;
+    L.push({cv:cv?e:null,x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
+  if(l.cv){try{g.drawImage(l.cv,Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}catch(e){}g.globalAlpha=1;return true}   // a game's own canvas (Catch/Run/Stack sky + ground)
+  if(l.bc&&l.bc!=='rgba(0, 0, 0, 0)'&&l.bc!=='transparent'){g.fillStyle=l.bc;g.fillRect(Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}
+  if(/^linear-gradient/.test(l.bi)){const st=[...l.bi.matchAll(/(rgba?\([^)]*\))\s*([\d.]+)(%|px)?/g)];if(st.length&&!/deg|to (left|right|top)/.test(l.bi)){
+      const gr=g.createLinearGradient(0,Y,0,Y+l.h);st.forEach(m=>{const v=m[3]==='px'?(+m[2])/l.h:(+m[2])/100;gr.addColorStop(Math.min(1,Math.max(0,v)),m[1])});g.fillStyle=gr;g.fillRect(Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}
+    g.globalAlpha=1;return true}
+  const us=[...l.bi.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse(),sz=l.bs.split(','),ps=l.bp.split(',');let ok=true;
+  us.forEach((u,i)=>{const im=bleedImg(u);if(!im){ok=false;return}const j=us.length-1-i,S=(sz[j]||sz[0]).trim(),P=(ps[j]||ps[0]).trim().split(/\s+/);
+    let w=im.naturalWidth,h=im.naturalHeight;const a=S.split(/\s+/);
+    if(S==='cover'||S==='contain'){const f=(S==='cover'?Math.max:Math.min)(l.w/w,l.h/h);w*=f;h*=f}
+    else if(S!=='auto'&&S!=='auto auto'){const dim=(v,full,nat,other)=>v==='auto'?null:/%$/.test(v)?full*parseFloat(v)/100:parseFloat(v);const W2=dim(a[0],l.w),H2=dim(a[1]||'auto',l.h);
+      if(W2!=null&&H2!=null){w=W2;h=H2}else if(W2!=null){h=h*W2/w;w=W2}else if(H2!=null){w=w*H2/h;h=H2}}
+    const pos=(v,free)=>/%$/.test(v||'0%')?free*parseFloat(v||'0')/100:parseFloat(v)||0;
+    g.drawImage(im,Math.round(X+pos(P[0],l.w-w)),Math.round(Y+pos(P[1]||'50%',l.h-h)),Math.round(w),Math.round(h))});
+  g.globalAlpha=1;return ok}
+function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]));
+  if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;L.forEach(l=>{if(!bleedPaint(g,l))ok=false});if(ok)BL.sig=sig;
+  if(!L.length)return;
+  // content box: first/last painted row & column through the core's middle, then mirror outward to the canvas edges
+  const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+(VH>>1);
+  let T=0,B=E.eh-1,Lf=0,Rt=E.ew-1;while(T<E.eh-1&&!A(mx,T))T++;while(B>T&&!A(mx,B))B--;while(Lf<E.ew-1&&!A(Lf,my))Lf++;while(Rt>Lf&&!A(Rt,my))Rt--;
+  const dp=L.some(l=>l.cv)?8:1e4;   // game canvases: mirror only a thin edge strip so the Echo sprite (drawn on that canvas) is never copied into the bars
+  const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');
+  const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
+    if(vert){for(let y=T-1,i=0;y>=0;y--,i++){const sy=T+(i%Math.min(dp,B-T+1));g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1)}
+      for(let y=B+1,i=0;y<E.eh;y++,i++){const sy=B-(i%Math.min(dp,B-T+1));g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1)}}
+    else{for(let x=Lf-1,i=0;x>=0;x--,i++){const sx=Lf+(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}
+      for(let x=Rt+1,i=0;x<E.ew;x++,i++){const sx=Rt-(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}}};
+  if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false)}
+function bleedWatch(){const app=document.getElementById('app');if(!app||app._bleedMo)return;app._bleedMo=new MutationObserver(()=>bleedSoon());
+  app._bleedMo.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});setInterval(()=>bleedSoon(0),2000)}   // den/title layers shift slowly: re-check now and then (redraws only when a layer changed)
 function wrap(){if(document.getElementById('screen')||!document.getElementById('app'))return;const sc=document.createElement('div');sc.id='screen';
-  ['app','overlay','toast'].forEach(id=>{const e=document.getElementById(id);if(e)sc.appendChild(e)});document.body.appendChild(sc);fit()}
+  ['app','overlay','toast'].forEach(id=>{const e=document.getElementById(id);if(e)sc.appendChild(e)});document.body.appendChild(sc);fit();bleedWatch()}
+// portrait lock: the installed web app asks for portrait (manifest.webmanifest); where the browser allows it, lock too (no-op elsewhere)
+try{const so=screen.orientation;if(so&&so.lock)so.lock('portrait').catch(()=>{})}catch(e){}
 addEventListener('resize',fit);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrap);else wrap();
 // ---- Echoes don't talk: they chirp. Sound comes later; this is the hook.
