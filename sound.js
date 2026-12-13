@@ -51,7 +51,7 @@ function chirp(text,kind,expr){
 W.Sound={get ctx(){return ctx},hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
-const Music=(function(){let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
+const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
   const enabled=()=>{try{const S=W.__echo&&W.__echo.state;return on()&&!(S&&S.music===false)}catch(e){return on()}};
   const vf=()=>{try{const S=W.__echo&&W.__echo.state;return S&&S.musicQuiet?.5:1}catch(e){return 1}};   // Batch D A11: Grown-ups corner "Quieter music" (loops + tune notes at half level)
   function get(n){if(mbuf[n])return Promise.resolve(mbuf[n]);if(mload[n])return mload[n];
@@ -79,9 +79,25 @@ const Music=(function(){let cur=null,want=null,mbuf={},mload={},master=null,duck
     refresh(){if(!enabled())stopAll();else{if(cur){const t=ctx.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.32*vf(),t+.3)}if(want)set(want)}},
     clock(){if(!cur||!ctx||cur.t0==null)return null;const L=cur.s.buffer.duration;return {name:cur.n,t:((ctx.currentTime-cur.t0)%L+L)%L}},   // Batch D: position in the playing loop (s)
     oneShot(n,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;return get(n).then(b=>{if(!b)return null;const s=ctx.createBufferSource(),g=ctx.createGain();   // Batch D: tune notes, hums, home sounds
-      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+.01);
+      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(ctx.destination);s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
+      
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
     stop(){want=null;stopAll()},
+    // Dec 13: tunes are timed on the audio clock, not setTimeout. seq([{t:sec,fn(when)}]) calls fn ~LOOK s ahead of each note
+    // with its exact start time (pass it as o.when); a busy main thread only shifts a note if it blocks longer than LOOK.
+    // cue(when,fn): a visual cue fired when the audio clock reaches 'when'. No context yet (locked): plain timers, fn(null).
+    seq(evs,o){o=o||{};const L=evs.slice().sort((a,b)=>a.t-b.t),c=ctx;
+      if(!c||!unlocked||c.state==='closed'){const ts=L.map(e=>setTimeout(()=>{try{e.fn(null)}catch(_){}},e.t*1000));return {t0:null,stop(){ts.forEach(clearTimeout)}}}
+      const t0=c.currentTime+(o.lead==null?LEAD:o.lead);let i=0,tm=null,off=false;
+      const tick=()=>{if(off)return;const hz=c.currentTime+LOOK;while(i<L.length&&t0+L[i].t<hz){const e=L[i++];try{e.fn(t0+e.t)}catch(_){}}if(i<L.length)tm=setTimeout(tick,TICK)};
+      tick();return {t0,stop(){off=true;clearTimeout(tm)}}},
+    cue(when,fn){if(when==null||!ctx)return fn();const go=()=>{const d=(when-ctx.currentTime)*1000;if(d>4&&ctx.state==='running')setTimeout(go,Math.min(d,250));else fn()};go()},
+    get now(){return ctx?ctx.currentTime:null},
+    // a performance.now() timestamp (a tap) on the audio clock, minus the calibration offset Music.latency (s, default 0):
+    // getOutputTimestamp pairs the time being heard with performance time; without it, currentTime is the fallback.
+    audioAt(ms){if(!ctx)return null;let ts=null;try{ts=ctx.getOutputTimestamp&&ctx.getOutputTimestamp()}catch(e){}
+      const a=ts&&ts.performanceTime>0?ts.contextTime+(ms-ts.performanceTime)/1000:ctx.currentTime-(performance.now()-ms)/1000;return a-(Music.latency||0)},
+    latency:0,
     prime(L){if(!unlocked||!ctx||!enabled())return Promise.resolve([]);return Promise.all([...new Set(L||[])].map(n=>get(n)))},   // Nov 3 (LIST #11): fetch + decode one-shots before a tune is scheduled
     get playing(){return cur&&cur.n},get buffers(){return mbuf}}})();
 W.Music=Music;W.addEventListener('pointerdown',()=>setTimeout(()=>{if(want_())Music.refresh()},50),{capture:true,passive:true});

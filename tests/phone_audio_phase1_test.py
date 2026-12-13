@@ -1,4 +1,5 @@
-# Phone audio phase 1 (Dec 13): 1 audio comes back after an interruption (statechange / visibility / focus + tap fallback).
+# Phone audio phase 1 (Dec 13): 1 audio comes back after an interruption (statechange / visibility / focus + tap fallback);
+# 2 tunes on the audio clock (Music.seq) + taps mapped to audio time (Music.audioAt, Music.latency hook).
 # Usage: python3 tests/phone_audio_phase1_test.py [base-url]
 import asyncio,sys
 from playwright.async_api import async_playwright
@@ -29,6 +30,14 @@ async def main():
     await pg.evaluate("Sound.hold(true);Sound.ctx.suspend().then(()=>{Sound.hold(false)})");await pg.wait_for_timeout(100)
     await pg.evaluate("Sound.ctx.suspend()");await pg.wait_for_timeout(50);await pg.evaluate("window.dispatchEvent(new Event('focus'))");await pg.mouse.click(5,5);await pg.wait_for_timeout(400)
     check(await pg.evaluate(f"Sound.revives>{n0}+1&&Sound.ctx.state==='running'"),'1: focus / tap paths resume too')
+    # 2: a family tune is scheduled on the audio clock: every note starts at its intended time even with a busy main thread
+    r=await pg.evaluate("""(async()=>{const J=await (await fetch('music/tunes.json')).json(),f=Object.keys(J.families).find(k=>J.families[k].catch),T=J.families[f].catch,spb=60/(T.bpm||100);
+      MusicFX.sing(f);await new Promise(r=>setTimeout(r,T.beats.reduce((a,b)=>a+b,0)*spb*1000+800));   // samples decoded
+      const st=[],o=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w){if(!this.loop)st.push(Math.max(w||0,this.context.currentTime));return o.apply(this,arguments)};
+      const busy=setInterval(()=>{const e=performance.now()+35;while(performance.now()<e);},45);const d=MusicFX.sing(f);await new Promise(r=>setTimeout(r,d*1000+600));clearInterval(busy);AudioBufferSourceNode.prototype.start=o;
+      let t=0;const want=T.beats.map(b=>{const x=t;t+=b*spb;return x});return {n:want.length,got:st.length,err:Math.max(...want.map((w,i)=>Math.abs((st[i]-st[0])-w)*1000))}})()""")
+    check(r['got']>=r['n'] and r['err']<2,f"2: tune notes on the audio clock under a busy main thread (max error {r['err']:.2f} ms, {r['got']}/{r['n']} notes)")
+    check(await pg.evaluate("Music.latency===0&&typeof Music.audioAt(performance.now())==='number'"),'2: tap -> audio-clock mapping with a latency offset hook (default 0)')
     check(not errs,'no page errors '+str(errs[:2]))
     await b.close()
   print('PASS' if not fails else 'FAIL '+str(len(fails)));sys.exit(1 if fails else 0)

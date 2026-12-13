@@ -175,9 +175,11 @@ MFX.playoff=function(o){PLAYOFF=1;return new Promise(res=>{const F=fam(o.fam);if
   el.addEventListener('pointerdown',next);t=setTimeout(next,(P.autoplay_after_s||1.6)*1000)}).then(v=>{PLAYOFF=0;return v})};
 // ---------------- A10 postcard tune stamps (+ A8 Memory Book sounds): event delegation, works on every screen that shows them
 MFX.stampHTML=function(f,scene){const F=fam(f);if(!F||!F.postcards[scene])return '';return `<i class="pctune mfxsnd" role="button" aria-label="Play the postcard tune" data-tune="${f}:${scene}" style="background-image:url(px/pc_tune/${f}_${scene}.png)"></i>`};
-MFX.sing=function(f){const F=fam(f),T=F&&F.catch;if(!T)return 0;let t=0;const spb=60/(T.bpm||100);T.notes.forEach((n,k)=>{setTimeout(()=>note(f,n,{vol:.5}),t*1000);t+=T.beats[k]*spb});return t};   // E5 'Can you sing me your song?': the family tune
+MFX.sing=function(f){const F=fam(f),T=F&&F.catch;if(!T)return 0;let t=0;const spb=60/(T.bpm||100),ev=[];T.notes.forEach((n,k)=>{ev.push({t,fn:w=>note(f,n,{vol:.5,when:w})});t+=T.beats[k]*spb});aseq(ev);return t};
+// Dec 13: tune notes on the audio clock (Music.seq), plain timers only without one
+function aseq(ev){const M=W.Music;if(M&&M.seq)return M.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}   // E5 'Can you sing me your song?': the family tune
 MFX.playTune=function(f,scene,el){const F=fam(f),T=F&&F.postcards[scene];if(!T)return;let t=0;const spb=60/(T.bpm||96);
-  T.notes.forEach((n,k)=>{setTimeout(()=>note(f,n,{vol:.5}),t*1000);t+=T.beats[k]*spb*.9});if(el&&!RM()){el.classList.add('playing');setTimeout(()=>el.classList.remove('playing'),t*1000)}};
+  const ev=[];T.notes.forEach((n,k)=>{ev.push({t,fn:w=>note(f,n,{vol:.5,when:w})});t+=T.beats[k]*spb*.9});aseq(ev);if(el&&!RM()){el.classList.add('playing');setTimeout(()=>el.classList.remove('playing'),t*1000)}};
 if(D)D.addEventListener('click',ev=>{const s=ev.target.closest&&ev.target.closest('[data-tune],[data-snd]');if(!s)return;
   if(s.dataset.tune){const [f,sc]=s.dataset.tune.split(':');MFX.playTune(f,sc,s);ev.stopPropagation();return}
   const v=s.dataset.snd;if(v&&W.Sound){if(v.startsWith('tune:')){const [_,f,sc]=v.split(':');MFX.playTune(f,sc,s)}else W.Sound.play(v,{vol:.6,gap:300})}},true);

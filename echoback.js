@@ -199,7 +199,7 @@ const instOf=o=>(INST&&INST.instruments&&INST.instruments[(o&&o.inst)||INST.defa
 const sampleOf=(fam,s,o)=>{const I=instOf(o);return I.sample?I.sample.replace('{fam}',fam).replace('{note}',o&&o.midi!=null?fileOfMidi(fam,o.midi):fileOf(fam,s)):null};
 function play(fam,s,o){o=o||{};if(!W.Music||!Music.oneShot)return;const I=instOf(o);
   if(!I.sample)return;const cap=(INST&&INST.voices)||3;
-  const p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5)});
+  const p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5),when:o.when});
   if(p&&p.then)p.then(src=>{if(!src)return;voices.push(src);while(voices.length>cap){const v=voices.shift();try{v.stop()}catch(e){}}
     src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}})}
 // Nov 3 (LIST #11): a tune is scheduled only once its note samples are decoded. Music.oneShot fetches a sample the first time it
@@ -396,8 +396,10 @@ EB.ancientHeard=(kid,fam)=>{const b=Songbook.load(),p=(b.progress||{})[kid];retu
 EB.ancientTunes=fam=>sbTunes(fam);
 EB.playEcho=(id,cut)=>{const t=sbById(id);if(!t)return 0;const k=msPerTick(sbBpm(t)),N=cut||sbEchoNotes(t.echo);   // cut: the Catch hum's phrase cut (musicfx cutAtPhrase)
   let ms=0;const at=[];N.forEach(x=>{at.push(ms);ms+=Math.max(V2().tempo.min_note_ms,x[2]*k)});
-  whenLoaded(echoSamples(t.fam,N)).then(()=>N.forEach((x,i)=>{if(x[0]){const m=midiOfNote(t.fam,x);setTimeout(()=>play(t.fam,0,{midi:m,vol:.8}),at[i])}}));return ms};   // Nov 3: same tempo (sbBpm) + samples first, like the intro
-EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bpm);let t=0;song.n.forEach(x=>{if(x[0]){const s=step(x);setTimeout(()=>play(fam,s,{vol:.8}),t)}t+=Math.max(DATA?V2().tempo.min_note_ms:120,x[2]*k)});return t};
+  whenLoaded(echoSamples(t.fam,N)).then(()=>audioSeq(N.map((x,i)=>x[0]&&{t:at[i]/1000,fn:w=>play(t.fam,0,{midi:midiOfNote(t.fam,x),vol:.8,when:w})})));return ms};   // Nov 3: same tempo (sbBpm) + samples first, like the intro
+EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bpm);let t=0;const ev=[];song.n.forEach(x=>{if(x[0]){const s=step(x);ev.push({t:t/1000,fn:w=>play(fam,s,{vol:.8,when:w})})}t+=Math.max(DATA?V2().tempo.min_note_ms:120,x[2]*k)});audioSeq(ev);return t};
+// Dec 13: notes on the audio clock (Music.seq), setTimeout only when there is no audio clock (tests in node, locked audio)
+function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
 function stop(){TOK++;if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
 function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.createElement('button');b.className='eibinv'+(o.lowfx?' rm':'');b.setAttribute('aria-label','Sing with me');
