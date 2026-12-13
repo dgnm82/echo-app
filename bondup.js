@@ -16,7 +16,7 @@ function heart(cx,x,y){x|=0;y|=0;cx.fillStyle='#FF8FB8';const H=['.##.##.','####
 function play(o){
   const scr=o.parent,lowfx=!!o.lowfx,short=!!o.short;
   const cv=document.createElement('canvas');cv.width=180;cv.height=320;cv.className='bondup';cv.setAttribute('aria-label','Our song grew!');scr.appendChild(cv);
-  const cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+  const cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;  const bars=document.createElement('canvas');bars.width=180;bars.height=320;const bk=bars.getContext('2d');bk.imageSmoothingEnabled=false;bars.isBars=true;cv._bars=bars;
   const world=document.createElement('canvas');world.width=180;world.height=320;const wx=world.getContext('2d');wx.imageSmoothingEnabled=false;
   const ui=document.createElement('div');ui.className='bondup-ui';scr.appendChild(ui);
   const ex=o.echo.x,ey=o.echo.y,fcx=ex+24,fcy=ey+18;   // the Echo's 48x48 box + face centre (reveal origin)
@@ -70,10 +70,11 @@ function play(o){
     // zoom: crop around the Echo, integer scale x1 -> x2 -> x3 (one snap every 4 frames), back to x1 at beat G
     let z=1;if(!lowfx&&!short){z=f<8?1:f<12?2:f<52?3:1}
     cx.clearRect(0,0,180,320);
-    if(z===1)cx.drawImage(world,0,0);else{const cw=180/z,ch=320/z,x0=Math.max(0,Math.min(180-cw,fcx-cw/2)),y0=Math.max(0,Math.min(320-ch,fcy+6-ch/2));cx.drawImage(world,x0,y0,cw,ch,0,0,180,320)}
+    {const cw=180/z,ch=320/z,x0=z===1?0:Math.max(0,Math.min(180-cw,fcx-cw/2)),y0=z===1?0:Math.max(0,Math.min(320-ch,fcy+6-ch/2));cx.drawImage(world,x0,y0,cw,ch,0,0,180,320);bk.clearRect(0,0,180,320);bk.drawImage(bg,x0,y0,cw,ch,0,0,180,320);if(dim){bk.fillStyle='rgba('+NIGHT+','+dim+')';bk.fillRect(0,0,180,320)}}   // the bars around the canvas (pixel.js) follow the same zoom and dim of the bare scene: no Echo, no sparkles
     if(!lowfx&&!short&&(f===8||f===12||f===52)){for(let i=0;i<12;i++)sparkle(cx,90+Math.cos(i/12*6.283)*50,160+Math.sin(i/12*6.283)*50,2)}
     if(!lowfx&&!short&&f>=34&&f<42){const a=FLASH_RAMP[f-34];if(a){cx.fillStyle=`rgba(${FLASH},${a})`;cx.fillRect(0,0,180,320)}}
     if(f===(lowfx||short?10:52))showBanner();
+    window.dispatchEvent(new Event('bondframe'))   // pixel.js repaints the bars around the canvas from this frame (same as for a game canvas)
   }
   function showBanner(){   // A3 (bondup_lines_v1): the family's bond_up_title line; empty text = wordless cheer (3 pixel hearts + a chirp)
     const t=o.title||{text:'Our song grew!'},word=t.text?t.text:`<span class="buhearts" aria-label="hearts">${heartsHTML(3)}</span>`;

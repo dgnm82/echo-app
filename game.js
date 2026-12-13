@@ -870,19 +870,21 @@ function maybeBondUp(){
   if(S.bondShown==null)S.bondShown=PIXEL.stageFromBond(S.bond);
   if((S.napUntil||0)>now()||bondTarget()<=S.bondShown)return false;
   playBondUp(S.bondShown,S.bondShown+1,true);return true}
+// The celebration world is 180x320 and sits on the bottom rows of the screen (the scene is bottom-aligned above the dock, the same on a plain 180x320 screen where this is 0)
+function bondOy(scr){const R=scr.getBoundingClientRect();return Math.max(0,R.height/(R.width/180)-320)}
 function bondBg(){   // freeze the Home scene (background layers + props, without the Echo) onto a 180x320 canvas
   const c=document.createElement('canvas');c.width=180;c.height=320;const k=c.getContext('2d');k.imageSmoothingEnabled=false;
-  const scr=SCR(),R=scr.getBoundingClientRect(),z=R.width/180;
+  const scr=SCR(),R=scr.getBoundingClientRect(),z=R.width/180,oy=bondOy(scr);   // the celebration world is 180x320 and starts oy rows down a taller screen
   const els=[scr.querySelector('#sc'),...scr.querySelectorAll('#sc .bg,#sc .pxpath')].filter(Boolean);
   const jobs=[];els.forEach(el=>{const r=el.getBoundingClientRect(),cs=getComputedStyle(el);if(!r.width||!r.height)return;   // hidden layers (scene art replaces .bg)
-    if(el.id==='sc'&&el.classList.contains('pxscene')){const u=(cs.backgroundImage.match(/url\("?([^")]+)"?\)/)||[])[1];if(u)jobs.push({u,x:(r.left-R.left)/z,y:(r.bottom-R.top)/z-320,w:180,h:320});return}if(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'){k.fillStyle=cs.backgroundColor;k.fillRect((r.left-R.left)/z,(r.top-R.top)/z,r.width/z,r.height/z)}
-    const urls=[...cs.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse();urls.forEach(u=>jobs.push({u,x:(r.left-R.left)/z,y:(r.top-R.top)/z,w:r.width/z,h:r.height/z}))});
+    if(el.id==='sc'&&el.classList.contains('pxscene')){const u=(cs.backgroundImage.match(/url\("?([^")]+)"?\)/)||[])[1];if(u)jobs.push({u,x:(r.left-R.left)/z,y:(r.bottom-R.top)/z-320-oy,w:180,h:320});return}if(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'){k.fillStyle=cs.backgroundColor;k.fillRect((r.left-R.left)/z,(r.top-R.top)/z-oy,r.width/z,r.height/z)}
+    const urls=[...cs.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse();urls.forEach(u=>jobs.push({u,x:(r.left-R.left)/z,y:(r.top-R.top)/z-oy,w:r.width/z,h:r.height/z}))});
   return Promise.all(jobs.map(j=>new Promise(res=>{const im=new Image();im.onload=()=>res([j,im]);im.onerror=()=>res(null);im.src=j.u}))).then(L=>{
-    if(window.DEN&&DEN.compositeBack){const w=scr.querySelector('#sc .den-wrap'),wr=w&&w.getBoundingClientRect();DEN.compositeBack(k,scr.querySelector('#sc'),wr?{x:(wr.left-R.left)/z,y:(wr.top-R.top)/z}:null)}
+    if(window.DEN&&DEN.compositeBack){const w=scr.querySelector('#sc .den-wrap'),wr=w&&w.getBoundingClientRect();DEN.compositeBack(k,scr.querySelector('#sc'),wr?{x:(wr.left-R.left)/z,y:(wr.top-R.top)/z-oy}:null)}
     L.forEach(x=>{if(!x)return;const [j,im]=x;k.drawImage(im,Math.round(j.x),Math.round(j.y),Math.min(im.width,Math.round(j.w))||im.width,Math.min(im.height,Math.round(j.h))||im.height)});return c})}
 function playBondUp(from,to,live,done){
   const scr=SCR(),cr=document.querySelector('#cr .px-echo')||document.querySelector('.px-echo');if(!cr){done&&done();return}
-  const R=scr.getBoundingClientRect(),z=R.width/180,r=cr.getBoundingClientRect(),echo={x:Math.round((r.left-R.left)/z),y:Math.round((r.top-R.top)/z)};
+  const R=scr.getBoundingClientRect(),z=R.width/180,r=cr.getBoundingClientRect(),echo={x:Math.round((r.left-R.left)/z),y:Math.round((r.top-R.top)/z-bondOy(scr))};   // relative to the celebration world
   const sheet=new Image();sheet.src=PIXEL.sheet(SPR(),S.g);
   const line=B('bond_up_'+to)||{text:'…'};const lineObj=typeof line==='string'?{text:line}:line;
   const tt=B('bond_up_title'),titleObj=typeof tt==='string'?{text:tt}:(tt||{text:'Our song grew!'});   // A3: Cole's bond_up_title lines (empty text = wordless cheer)

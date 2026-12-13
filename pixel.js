@@ -189,19 +189,121 @@ function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return 
   el.style.backgroundPosition=`${-col*N}px 0px`;el._col=col;auraSync(el,col,0);if(el._pinFeet)el._pinFeet()}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a));
 setInterval(()=>document.querySelectorAll('.px-echo').forEach(step),TICK);
-// ---- integer scaling: 180x320 virtual phone screen, largest whole device-pixel multiple, letterboxed
+// ---- integer scaling: 180x320 virtual phone screen (the CORE: every tap target and UI lives here), largest whole device-pixel multiple.
+// Phone graphics (Dec 13): the core sits centred in the safe area when it fits (notch / home indicator), and the bars around it are
+// filled by the BLEED: the same scene background layers drawn at the same whole-number scale, real overhang art first, then mirrored
+// outward (sky up, ground down, sides out). The bleed is decoration only (pointer-events:none, behind the core).
 const VW=180,VH=320;
-function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1;
-  const k=Math.max(1,Math.floor(Math.min(innerWidth*d/VW,innerHeight*d/VH)));const s=k/d;
-  const x=Math.round((innerWidth*d-VW*k)/2)/d,y=Math.round((innerHeight*d-VH*k)/2)/d;
-  sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;document.documentElement.style.setProperty('--px-k',k);
-  // LIST2 #9: the part of the bottom safe area (home indicator) that falls inside the letterboxed screen, in virtual px (usually 0)
-  const sb=safeBottom(),lb=innerHeight-y-VH*s;document.documentElement.style.setProperty('--px-safe-b',Math.max(0,Math.ceil((sb-lb)/s))+'px')}
-function safeBottom(){try{let p=document.getElementById('pxsafe');if(!p){p=document.createElement('div');p.id='pxsafe';
-  p.style.cssText='position:fixed;left:0;bottom:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';document.body.appendChild(p)}
-  return parseFloat(getComputedStyle(p).paddingBottom)||0}catch(e){return 0}}
+function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=W.devicePixelRatio||1,R=document.documentElement.style,ins=safeInsets();
+  // the screen is the whole SAFE rect: k = largest whole device-pixel multiple at which the 180x320 core fits it; any rows left over (tall phones, iPads)
+  // become EXT extra virtual rows. In stretch mode (screens with a header) the header sits on the real top edge, the dock / controls on the real bottom edge,
+  // and the scene (kept at its designed size, so every tap target keeps its size) sits between them; the EXT rows between header and scene are scene art (the bleed).
+  const aw=innerWidth-ins.l-ins.r,ah=innerHeight-ins.t-ins.b,k=Math.max(1,Math.floor(Math.min(aw*d/VW,ah*d/VH)));
+  const E=Math.max(0,Math.min(EXT_MAX,Math.floor(ah*d/k)-VH)),s=k/d,cw=VW*s,ch=(VH+E)*s;
+  const x=Math.round((ins.l+(aw-cw)/2)*d)/d,y=Math.round((ins.t+(ah-ch)/2)*d)/d;
+  sc.style.height=(VH+E)+'px';sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;R.setProperty('--px-k',k);R.setProperty('--px-ext',E+'px');R.setProperty('--px-off',(E>>1)+'px');BL.e=E;stretchSet();
+  // the part of each safe-area inset that still falls inside the screen, in virtual px (0 unless the core could not fit the safe rect)
+  const o=(v,g)=>Math.max(0,Math.ceil((v-g)/s))+'px';
+  R.setProperty('--px-safe-t',o(ins.t,y));R.setProperty('--px-safe-b',o(ins.b,innerHeight-y-ch));R.setProperty('--px-safe-l',o(ins.l,x));R.setProperty('--px-safe-r',o(ins.r,innerWidth-x-cw));
+  bleedFit(x,y,s,d,k)}
+const EXT_MAX=120;
+// stretch mode: the screen has a header (.top) -> header pinned top, dock/controls pinned bottom, scene between. Others (title, onboarding panels): the 180x320 art is centred.
+function stretchSet(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return;
+  const on=BL.e>0&&[].some.call(app.children,c=>c.classList&&c.classList.contains('top'));if(sc.classList.contains('stretch')!==on){sc.classList.toggle('stretch',on);bleedSoon(0)}}
+function safeInsets(){try{let p=document.getElementById('pxsafe');if(!p){p=document.createElement('div');p.id='pxsafe';
+  p.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';document.body.appendChild(p)}
+  const c=getComputedStyle(p),f=v=>parseFloat(v)||0;return {t:f(c.paddingTop),r:f(c.paddingRight),b:f(c.paddingBottom),l:f(c.paddingLeft)}}catch(e){return {t:0,r:0,b:0,l:0}}}
+function safeBottom(){return safeInsets().b}
+// ---- the bleed: an extended virtual screen (EW x EH >= 180x320) on one pixel canvas, same k, same pixel grid as the core
+const BL={ext:null,x:0,y:0,s:1,ox:0,oy:0,ew:VW,eh:VH,e:0,img:{},t:0,sig:''};
+function bleedFit(x,y,s,d,k){let c=document.getElementById('pxbleed');if(!c){c=document.createElement('canvas');c.id='pxbleed';c.setAttribute('aria-hidden','true');document.body.insertBefore(c,document.body.firstChild)}
+  const ox=Math.ceil(x/s),oy=Math.ceil(y/s),ew=ox+VW+Math.ceil((innerWidth-x-VW*s)/s),eh=oy+VH+BL.e+Math.ceil((innerHeight-y-(VH+BL.e)*s)/s);
+  Object.assign(BL,{x,y,s,ox,oy,ew,eh});c.width=ew;c.height=eh;c.style.width=ew+'px';c.style.height=eh+'px';
+  c.style.transform=`translate(${x-ox*s}px,${y-oy*s}px) scale(${s})`;document.documentElement.style.setProperty('--px-vw',ew);document.documentElement.style.setProperty('--px-vh',eh);
+  BL.sig='';bleedSoon(0);buSync()}
+function bleedSoon(ms){if(ms==null&&BL.t)return;clearTimeout(BL.t);BL.t=setTimeout(()=>{BL.t=0;bleedDraw()},ms==null?150:ms)}   // throttled: busy games still get redrawn
+function bleedImg(u){let i=BL.img[u];if(!i){i=BL.img[u]=new Image();i.onload=()=>{BL.sig='';bleedSoon()};i.src=u}return i.complete&&i.naturalWidth?i:null}
+// full-width background layers of the current scene (not UI, not sprites, not canvases), in paint order
+function bleedLayers(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return [];const sr=sc.getBoundingClientRect(),s=BL.s,L=[];
+  [...app.querySelectorAll('*'),...sc.querySelectorAll(':scope>canvas.bondup')].forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.den-motes,.wx-layer,[class*=mfx]')||!e.width))return;   // weather particles (rain/snow/fog/storm) are an overlay, not the scene background: they must not switch the bleed to flat mode
+    const r=e.getBoundingClientRect();if(r.width<sr.width*.9||r.height<sr.height*(cv?.5:.25))return;
+    const c=getComputedStyle(e),tint=e.classList.contains('den-tint');if(c.visibility==='hidden'||c.display==='none'||+c.opacity===0||(!cv&&!tint&&c.backgroundImage==='none'))return;
+    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+// The home scene's art is cut flat at its top edge (corner canopies, the tall trunk, the sky bands). On tall phones the extra rows expose that edge, so each cut
+// column is continued upward: the sky repeats its top band, a canopy keeps its silhouette and leaf texture, a trunk keeps its bark. Procedural: the art files are not touched.
+// Per column: tile the first P opaque rows (P even, so a dither keeps its parity) that are free of a strong edge (so a cloud or a canopy edge is never repeated).
+function bleedTopExt(g,im,dx,dy,dw,dh){if(dy<=0)return;const key=im.src+'|'+dw+'x'+dh+'|'+dy,E=BL.ext||(BL.ext={});let b=E[key];
+  if(!b){const SC=Math.min(dh,64),t=document.createElement('canvas');t.width=dw;t.height=SC;const tg=t.getContext('2d');tg.imageSmoothingEnabled=false;tg.drawImage(im,0,0,dw,dh);const D=tg.getImageData(0,0,dw,SC).data;
+    const hh=dy+8,out=new ImageData(dw,hh),O=out.data,lum=i=>(D[i]*3+D[i+1]*6+D[i+2])/10;
+    for(let x=0;x<dw;x++){let r0=0;while(r0<8&&!D[(r0*dw+x)*4+3])r0++;if(r0>=8)continue;let run=0;while(r0+run<SC&&D[((r0+run)*dw+x)*4+3])run++;
+      const maxP=run>=48?24:Math.min(24,Math.floor(run*.6));let P=1,lo=1e9,hi=-1;for(let p=0;p<maxP;p++){const v=lum(((r0+p)*dw+x)*4);lo=Math.min(lo,v);hi=Math.max(hi,v);if(hi-lo>70)break;P=p+1}
+      if(P>2&&(P&1))P--;
+      for(let j=1;j<=dy+r0;j++){const sr=r0+(P-1-((j-1)%P)),si=(sr*dw+x)*4,di=((dy+r0-j)*dw+x)*4;O[di]=D[si];O[di+1]=D[si+1];O[di+2]=D[si+2];O[di+3]=D[si+3]}}
+    b=document.createElement('canvas');b.width=dw;b.height=hh;b.getContext('2d').putImageData(out,0,0);E[key]=b}
+  g.drawImage(b,dx,0)}
+function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
+  if(l.tint){g.globalAlpha=1;return true}   // the time-of-day tint is laid over the finished picture (bleedDraw), so the extra rows match the den
+  if(l.cv){try{g.drawImage(l.cv,Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}catch(e){}g.globalAlpha=1;return true}   // a game's own canvas (Catch/Run/Stack sky + ground)
+  if(l.bc&&l.bc!=='rgba(0, 0, 0, 0)'&&l.bc!=='transparent'){g.fillStyle=l.bc;g.fillRect(Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}
+  if(/^linear-gradient/.test(l.bi)){const st=[...l.bi.matchAll(/(rgba?\([^)]*\))\s*([\d.]+)(%|px)?/g)];if(st.length&&!/deg|to (left|right|top)/.test(l.bi)){
+      const gr=g.createLinearGradient(0,Y,0,Y+l.h);st.forEach(m=>{const v=m[3]==='px'?(+m[2])/l.h:(+m[2])/100;gr.addColorStop(Math.min(1,Math.max(0,v)),m[1])});g.fillStyle=gr;g.fillRect(Math.round(X),Math.round(Y),Math.round(l.w),Math.round(l.h))}
+    g.globalAlpha=1;return true}
+  const us=[...l.bi.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse(),sz=l.bs.split(','),ps=l.bp.split(',');let ok=true;
+  us.forEach((u,i)=>{const im=bleedImg(u);if(!im){ok=false;return}const j=us.length-1-i,S=(sz[j]||sz[0]).trim(),P=(ps[j]||ps[0]).trim().split(/\s+/);
+    let w=im.naturalWidth,h=im.naturalHeight;const a=S.split(/\s+/);
+    if(S==='cover'||S==='contain'){const f=(S==='cover'?Math.max:Math.min)(l.w/w,l.h/h);w*=f;h*=f}
+    else if(S!=='auto'&&S!=='auto auto'){const dim=(v,full,nat,other)=>v==='auto'?null:/%$/.test(v)?full*parseFloat(v)/100:parseFloat(v);const W2=dim(a[0],l.w),H2=dim(a[1]||'auto',l.h);
+      if(W2!=null&&H2!=null){w=W2;h=H2}else if(W2!=null){h=h*W2/w;w=W2}else if(H2!=null){w=w*H2/h;h=H2}}
+    const pos=(v,free)=>/%$/.test(v||'0%')?free*parseFloat(v||'0')/100:parseFloat(v)||0;
+    const dx=Math.round(X+pos(P[0],l.w-w)),dy=Math.round(Y+pos(P[1]||'50%',l.h-h));g.drawImage(im,dx,dy,Math.round(w),Math.round(h));if(l.ext)bleedTopExt(g,im,dx,dy,Math.round(w),Math.round(h))});
+  g.globalAlpha=1;return ok}
+function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh;
+  if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;L.forEach(l=>{if(!bleedPaint(g,l))ok=false});if(ok)BL.sig=sig;
+  if(!L.length)return;
+  // content box: first/last painted row & column through the screen's middle, then extend outward to the canvas edges
+  const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+((VH+E.e)>>1);
+  let T=0,B=E.eh-1,Lf=0,Rt=E.ew-1;while(T<E.eh-1&&!A(mx,T))T++;while(B>T&&!A(mx,B))B--;while(Lf<E.ew-1&&!A(Lf,my))Lf++;while(Rt>Lf&&!A(Rt,my))Rt--;
+  const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');tg.drawImage(c,0,0);
+  const flat=L.some(l=>l.cv||/^linear-gradient/.test(l.bi)),tint=()=>{const q=L.find(l=>l.tint);if(q&&!L.some(l=>l.cv&&l.cv.isBars)){g.globalAlpha=1;g.fillStyle=q.tint;g.fillRect(0,0,E.ew,E.eh)}};
+  if(flat){
+    // Game canvases / gradient skies: the bars follow the scene's own vertical gradient. Above the picture: its top row repeated upward; below: its bottom row downward
+    // (inside the core columns). The side bars take each row's MEDIAN colour over the middle of the picture (so a prop or the Echo sprite is never copied into a bar), and
+    // a dark band that sits between two stretches of sky (a treeline row) is bridged, so the bars read sky above and ground below with no band in the middle.
+    const cvs=L.filter(l=>l.cv);if(cvs.length){T=Math.max(0,Math.round(E.oy+Math.min(...cvs.map(l=>l.y))));B=Math.min(E.eh-1,Math.round(E.oy+Math.max(...cvs.map(l=>l.y+l.h)))-1)}
+    const x0=E.ox,x1=E.ox+VW,H=B-T+1,at=(x,y)=>(y*E.ew+x)*4,lum=c=>(c[0]*3+c[1]*6+c[2])/10,M=[];
+    for(let y=T;y<=B;y++){const c=[0,1,2].map(j=>{const a=[];for(let x=x0+20;x<x1-20;x++)if(D[at(x,y)+3])a.push(D[at(x,y)+j]);a.sort((p,q)=>p-q);return a.length?a[a.length>>1]:0});M.push(c)}
+    const L0=lum(M[Math.min(2,H-1)]);
+    for(let y=0;y<H;){if(lum(M[y])<L0*.7){let z=y;while(z<H&&lum(M[z])<L0*.7)z++;
+        if(y>0&&z<H&&lum(M[y-1])>=L0*.88&&lum(M[z])>=L0*.88){for(let q=y;q<z;q++){const f=(q-y+1)/(z-y+1);M[q]=[0,1,2].map(j=>Math.round(M[y-1][j]*(1-f)+M[z][j]*f))}}y=z}else y++}
+    const G=M.map(c=>`rgb(${c[0]},${c[1]},${c[2]})`);
+    if(T>0)g.drawImage(t,x0,T,VW,1,x0,0,VW,T);if(B<E.eh-1){g.fillStyle=G[H-1];g.fillRect(x0,B+1,VW,E.eh-1-B)}   // below the picture: its ground colour (a replicated flower row would streak)
+    for(let y=0;y<E.eh;y++){g.fillStyle=G[Math.min(H-1,Math.max(0,y-T))];g.fillRect(0,y,x0,1);g.fillRect(x1,y,E.ew-x1,1)}
+    tint();return}
+  // art scenes: mirror outward (sky up, ground down, sides out)
+  const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
+    if(vert){for(let y=T-1,i=0;y>=0;y--,i++)g.drawImage(t,0,T+(i%(B-T+1)),E.ew,1,0,y,E.ew,1);
+      for(let y=B+1,i=0;y<E.eh;y++,i++)g.drawImage(t,0,B-(i%(B-T+1)),E.ew,1,0,y,E.ew,1)}
+    else{for(let x=Lf-1,i=0;x>=0;x--,i++)g.drawImage(t,Lf+(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh);
+      for(let x=Rt+1,i=0;x<E.ew;x++,i++)g.drawImage(t,Rt-(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh)}};
+  if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false);tint()}
+// the safe-area strips: where the screen has a header / dock, its colour continues into the notch / home-indicator inset (no scene art above the header or below the buttons)
+function bleedStrips(){const sc=document.getElementById('screen');if(!sc)return;const mk=id=>{let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');
+    e.style.cssText='position:fixed;pointer-events:none;display:none';const cv=document.getElementById('pxbleed');cv.parentNode.insertBefore(e,cv.nextSibling)}return e},T=mk('pxst'),Bm=mk('pxsb');
+  const stretch=sc.classList.contains('stretch'),s=BL.s,cw=VW*s,ch=(VH+BL.e)*s,cx=BL.x+cw/2;
+  const col=y=>{try{for(const e of document.elementsFromPoint(cx,y)){const h=e.closest&&e.closest('.top,.dock,.choices');if(h){const b=getComputedStyle(h).backgroundColor;if(b&&!/rgba\(.*, 0\)|transparent/.test(b))return b}}}catch(_){}return null};
+  const put=(e,c,top,h)=>{if(c&&h>.5){e.style.cssText=`position:fixed;pointer-events:none;left:${BL.x}px;width:${cw}px;top:${top}px;height:${h}px;background:${c}`}else e.style.display='none'};
+  const q=1/(window.devicePixelRatio||1);   // each strip tucks one device pixel under the header / dock (fractional scales round the screen's edge, which would show a 1px seam of scene art)
+  put(T,stretch&&col(BL.y+s*.5),0,BL.y+q);put(Bm,stretch&&col(BL.y+ch-s*.5),BL.y+ch-q,innerHeight-BL.y-ch+q)}
+// The friendship celebration (a 180x320 canvas that dims and zooms itself) is handled like a game canvas: bleedLayers hands it to the bleed, whose bars follow its own picture
+// (top row up, ground colour down, per-row median at the sides), so dim and zoom reach the screen edges. bondup.js fires 'bondframe' after each frame to repaint the bars.
+function buSync(){const sc=document.getElementById('screen');if(!sc)return;const on=!!sc.querySelector('canvas.bondup'),R=document.documentElement;if(R.classList.contains('bu-on')!==on){R.classList.toggle('bu-on',on);bleedSoon(0)}}
+addEventListener('bondframe',()=>{BL.sig='';bleedDraw()});
+function bleedWatch(){const app=document.getElementById('app');if(!app||app._bleedMo)return;new MutationObserver(buSync).observe(document.getElementById('screen'),{childList:true});new MutationObserver(stretchSet).observe(app,{childList:true});app._bleedMo=new MutationObserver(()=>bleedSoon());
+  app._bleedMo.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});setInterval(()=>bleedSoon(0),2000)}   // den/title layers shift slowly: re-check now and then (redraws only when a layer changed)
 function wrap(){if(document.getElementById('screen')||!document.getElementById('app'))return;const sc=document.createElement('div');sc.id='screen';
-  ['app','overlay','toast'].forEach(id=>{const e=document.getElementById(id);if(e)sc.appendChild(e)});document.body.appendChild(sc);fit()}
+  ['app','overlay','toast'].forEach(id=>{const e=document.getElementById(id);if(e)sc.appendChild(e)});document.body.appendChild(sc);fit();bleedWatch()}
+// portrait lock: the installed web app asks for portrait (manifest.webmanifest); where the browser allows it, lock too (no-op elsewhere)
+try{const so=screen.orientation;if(so&&so.lock)so.lock('portrait').catch(()=>{})}catch(e){}
 addEventListener('resize',fit);
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wrap);else wrap();
 // ---- Echoes don't talk: they chirp. Sound comes later; this is the hook.

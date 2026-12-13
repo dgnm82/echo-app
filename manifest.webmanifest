@@ -1,0 +1,10 @@
+{
+  "name": "Echo",
+  "short_name": "Echo",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2E2452",
+  "theme_color": "#2E2452"
+}
