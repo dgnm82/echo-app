@@ -246,8 +246,12 @@ function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.
   const dp=L.some(l=>l.cv)?8:1e4;   // game canvases: mirror only a thin edge strip so the Echo sprite (drawn on that canvas) is never copied into the bars
   const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');
   const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
-    if(vert){for(let y=T-1,i=0;y>=0;y--,i++){const sy=T+(i%Math.min(dp,B-T+1));g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1)}
-      for(let y=B+1,i=0;y<E.eh;y++,i++){const sy=B-(i%Math.min(dp,B-T+1));g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1)}}
+    // game canvases: each band row takes the MEDIAN colour of its source row (sky / ground colour; a sprite on that row never wins)
+    const med={},row=(sy,y)=>{if(dp>8)return g.drawImage(t,0,sy,E.ew,1,0,y,E.ew,1);if(!med[sy]){const r=tg.getImageData(E.ox,sy,VW,1).data,a=[];for(let i=0;i<r.length;i+=4)if(r[i+3])a.push([r[i]*3+r[i+1]*6+r[i+2],r[i],r[i+1],r[i+2]]);
+        a.sort((p,q)=>p[0]-q[0]);const m=a[a.length>>1];med[sy]=m?`rgb(${m[1]},${m[2]},${m[3]})`:'#2E2452'}g.fillStyle=med[sy];g.fillRect(0,y,E.ew,1)};
+    if(vert){for(let y=T-1,i=0;y>=0;y--,i++)row(T+(dp>8?i%(B-T+1):0),y);   // canvas: the sky band is the top row's colour (no strobing stripes)
+      for(let y=B+1,i=0;y<E.eh;y++,i++)row(B-(i%Math.min(dp,B-T+1)),y)}
+    else if(dp<=8){for(let y=0;y<E.eh;y++){const sy=Math.min(B,Math.max(T,y));row(sy,-1);g.fillStyle=med[sy];g.fillRect(0,y,Lf,1);g.fillRect(Rt+1,y,E.ew-Rt-1,1)}}   // canvas: side bands = each row's median colour (a sprite at the edge is never copied)
     else{for(let x=Lf-1,i=0;x>=0;x--,i++){const sx=Lf+(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}
       for(let x=Rt+1,i=0;x<E.ew;x++,i++){const sx=Rt-(i%Math.min(dp,Rt-Lf+1));g.drawImage(t,sx,0,1,E.eh,x,0,1,E.eh)}}};
   if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false)}
