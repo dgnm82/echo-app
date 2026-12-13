@@ -13,8 +13,10 @@ html,body{background:#2E2452}
 #screen.stretch #app{top:0;height:calc(320px + var(--px-ext,0px))}
 #screen.stretch #app>#sc,#screen.stretch #app>#gs{margin-top:var(--px-ext,0px)}
 #screen canvas.bondup{top:auto;bottom:0}
-#pxdim{position:fixed;display:none;pointer-events:none;z-index:5;box-shadow:0 0 0 100vmax rgba(30,22,56,var(--bu-dim,0))}   /* same NIGHT dim as bondup.js, over everything outside the 180x320 celebration canvas */
-html.bu-on #pxdim{display:block}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
+/* The friendship celebration is a 180x320 canvas that dims and zooms itself; pixel.js hands it to the bleed like a game canvas, so the side / extra rows follow its picture.
+   The live scene DOM (header, dock, hud) and the notch strips step out of the way while it plays. */
+html.bu-on #app{opacity:0}
+html.bu-on #pxst,html.bu-on #pxsb{display:none!important}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
 #screen *{border-radius:0!important;font-family:PS2P,monospace}
 #screen img,.px-echo,.pxbg,#screen .ic{image-rendering:pixelated;image-rendering:crisp-edges}
 #app{position:absolute;inset:0;max-width:none;width:180px;height:320px}

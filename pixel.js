@@ -225,10 +225,10 @@ function bleedSoon(ms){if(ms==null&&BL.t)return;clearTimeout(BL.t);BL.t=setTimeo
 function bleedImg(u){let i=BL.img[u];if(!i){i=BL.img[u]=new Image();i.onload=()=>{BL.sig='';bleedSoon()};i.src=u}return i.complete&&i.naturalWidth?i:null}
 // full-width background layers of the current scene (not UI, not sprites, not canvases), in paint order
 function bleedLayers(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return [];const sr=sc.getBoundingClientRect(),s=BL.s,L=[];
-  app.querySelectorAll('*').forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.bondup,.den-motes,.wx-layer,[class*=mfx]')||!e.width))return;   // weather particles (rain/snow/fog/storm) are an overlay, not the scene background: they must not switch the bleed to flat mode
+  [...app.querySelectorAll('*'),...sc.querySelectorAll(':scope>canvas.bondup')].forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.den-motes,.wx-layer,[class*=mfx]')||!e.width))return;   // weather particles (rain/snow/fog/storm) are an overlay, not the scene background: they must not switch the bleed to flat mode
     const r=e.getBoundingClientRect();if(r.width<sr.width*.9||r.height<sr.height*(cv?.5:.25))return;
     const c=getComputedStyle(e),tint=e.classList.contains('den-tint');if(c.visibility==='hidden'||c.display==='none'||+c.opacity===0||(!cv&&!tint&&c.backgroundImage==='none'))return;
-    L.push({cv:cv?e:null,tint:tint?c.backgroundColor:null,ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
 // The home scene's art is cut flat at its top edge (corner canopies, the tall trunk, the sky bands). On tall phones the extra rows expose that edge, so each cut
 // column is continued upward: the sky repeats its top band, a canopy keeps its silhouette and leaf texture, a trunk keeps its bark. Procedural: the art files are not touched.
 // Per column: tile the first P opaque rows (P even, so a dither keeps its parity) that are free of a strong edge (so a cloud or a canopy edge is never repeated).
@@ -264,7 +264,7 @@ function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.
   const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+((VH+E.e)>>1);
   let T=0,B=E.eh-1,Lf=0,Rt=E.ew-1;while(T<E.eh-1&&!A(mx,T))T++;while(B>T&&!A(mx,B))B--;while(Lf<E.ew-1&&!A(Lf,my))Lf++;while(Rt>Lf&&!A(Rt,my))Rt--;
   const t=document.createElement('canvas');t.width=E.ew;t.height=E.eh;const tg=t.getContext('2d');tg.drawImage(c,0,0);
-  const flat=L.some(l=>l.cv||/^linear-gradient/.test(l.bi)),tint=()=>{const q=L.find(l=>l.tint);if(q){g.globalAlpha=1;g.fillStyle=q.tint;g.fillRect(0,0,E.ew,E.eh)}};
+  const flat=L.some(l=>l.cv||/^linear-gradient/.test(l.bi)),tint=()=>{const q=L.find(l=>l.tint);if(q&&!L.some(l=>l.cv&&l.cv.isBars)){g.globalAlpha=1;g.fillStyle=q.tint;g.fillRect(0,0,E.ew,E.eh)}};
   if(flat){
     // Game canvases / gradient skies: the bars follow the scene's own vertical gradient. Above the picture: its top row repeated upward; below: its bottom row downward
     // (inside the core columns). The side bars take each row's MEDIAN colour over the middle of the picture (so a prop or the Echo sprite is never copied into a bar), and
@@ -294,11 +294,10 @@ function bleedStrips(){const sc=document.getElementById('screen');if(!sc)return;
   const put=(e,c,top,h)=>{if(c&&h>.5){e.style.cssText=`position:fixed;pointer-events:none;left:${BL.x}px;width:${cw}px;top:${top}px;height:${h}px;background:${c}`}else e.style.display='none'};
   const q=1/(window.devicePixelRatio||1);   // each strip tucks one device pixel under the header / dock (fractional scales round the screen's edge, which would show a 1px seam of scene art)
   put(T,stretch&&col(BL.y+s*.5),0,BL.y+q);put(Bm,stretch&&col(BL.y+ch-s*.5),BL.y+ch-q,innerHeight-BL.y-ch+q)}
-// The friendship celebration's dimming covers the whole screen (header, notch strips, the extra rows, the side bars): bondup.js publishes its dim level as --bu-dim,
-// and this box (a hole the size of the 180x320 celebration canvas, which carries its own dim) paints the same dim everywhere else with a huge outer shadow.
-function buSync(){const sc=document.getElementById('screen');if(!sc)return;let d=document.getElementById('pxdim');if(!d){d=document.createElement('div');d.id='pxdim';d.setAttribute('aria-hidden','true');sc.parentNode.insertBefore(d,sc.nextSibling)}
-  const on=!!sc.querySelector('canvas.bondup'),R=document.documentElement;R.classList.toggle('bu-on',on);if(!on){R.style.removeProperty('--bu-dim');return}
-  const s=BL.s;d.style.cssText=`left:${BL.x}px;top:${BL.y+BL.e*s}px;width:${VW*s}px;height:${VH*s}px`}
+// The friendship celebration (a 180x320 canvas that dims and zooms itself) is handled like a game canvas: bleedLayers hands it to the bleed, whose bars follow its own picture
+// (top row up, ground colour down, per-row median at the sides), so dim and zoom reach the screen edges. bondup.js fires 'bondframe' after each frame to repaint the bars.
+function buSync(){const sc=document.getElementById('screen');if(!sc)return;const on=!!sc.querySelector('canvas.bondup'),R=document.documentElement;if(R.classList.contains('bu-on')!==on){R.classList.toggle('bu-on',on);bleedSoon(0)}}
+addEventListener('bondframe',()=>{BL.sig='';bleedDraw()});
 function bleedWatch(){const app=document.getElementById('app');if(!app||app._bleedMo)return;new MutationObserver(buSync).observe(document.getElementById('screen'),{childList:true});new MutationObserver(stretchSet).observe(app,{childList:true});app._bleedMo=new MutationObserver(()=>bleedSoon());
   app._bleedMo.observe(app,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});setInterval(()=>bleedSoon(0),2000)}   // den/title layers shift slowly: re-check now and then (redraws only when a layer changed)
 function wrap(){if(document.getElementById('screen')||!document.getElementById('app'))return;const sc=document.createElement('div');sc.id='screen';
