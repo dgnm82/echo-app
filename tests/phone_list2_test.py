@@ -84,7 +84,8 @@ async def main():
       c=pg.locator('.choices button',has_text='Sit').first;await c.click()
       check(await wait("!!document.querySelector('.choices.sitting')",3000),tag+' sitting together shown');await pg.wait_for_timeout(700)   # after the slide-up
       h=(await pg.evaluate(VR,'.choices.sitting .hint'))[0];print(tag,'sit label',h,await pg.evaluate("(()=>{const o=document.getElementById('overlay');return [o.getBoundingClientRect().toJSON(),document.getElementById('screen').getBoundingClientRect().toJSON(),o.innerHTML.slice(0,200),scrollY]})()"))
-      check(320-h[3]>=8,tag+f' sit label >= 8 px above the bottom edge ({320-h[3]})')
+      sh=await pg.evaluate("document.getElementById('screen').offsetHeight")   # virtual height of the screen: 320 + ext rows on tall phones (step 3: the overlay sits on the real bottom edge)
+      check(sh-h[3]>=8,tag+f' sit label >= 8 px above the bottom edge ({sh-h[3]})')
       await pg.screenshot(path=f'{OUT}/item9_sitting_{name}.png')
       await pg.wait_for_timeout(8500);await home()
       # ---- #10 no "bond" on screen: How am I? panel, Memory Book, top badge label
