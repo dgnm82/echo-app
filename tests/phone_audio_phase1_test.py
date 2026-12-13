@@ -59,6 +59,25 @@ async def main():
     check(not any(w in low for w in ['bond','secret song','parent','grown-up']),'3: bench text follows the kid text rules')
     st=await pg.evaluate("__B.stats()");print('     bench (headless, no real speaker):',{k:st[k] for k in ['n','est','input','queue','base','out']})
     await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
+    # follow-up (Dec 13): the other musical sequences schedule on the audio clock too: each note's start vs its intended time, busy main thread
+    r=await pg.evaluate("""(async()=>{const J=await (await fetch('music/tunes.json')).json(),f=Object.keys(J.families)[0],F=J.families[f],P=F.pairs;
+      const two=Object.values(P).find(v=>Array.isArray(v)&&v.length===2)||['d5','a5'],TPB=(window.EchoBack&&EchoBack.data&&EchoBack.data.tpb)||12;
+      const wait=ms=>new Promise(r=>setTimeout(r,ms));
+      MusicFX.digStart();
+      await wait(300);
+      const cases={
+        arpeggio:{go:()=>{MusicFX.digStart();MusicFX.digClear(f,4)},want:k=>{const w=[];for(let i=0;i<4;i++)w.push(i*95);return w}},
+        pairsSound:{go:()=>MusicFX.pairsSound(f,two.concat(two)),want:()=>[0,170,340,510]},
+        stackPlay:{go:()=>MusicFX.stackPlay(f,6),want:()=>[0,1,2,3,4,5].map(k=>k*150)}};
+      for(const k in cases){try{cases[k].go()}catch(e){}}await wait(3000);
+      const out={};for(const k in cases){const st=[],o=AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start=function(w){if(!this.loop)st.push(Math.max(w||0,this.context.currentTime));return o.apply(this,arguments)};
+        const busy=setInterval(()=>{const e=performance.now()+35;while(performance.now()<e);},45);cases[k].go();await wait(3000);clearInterval(busy);AudioBufferSourceNode.prototype.start=o;
+        const want=cases[k].want();const err=want.map((w,i)=>st[i]==null?1e9:Math.abs((st[i]-st[0])-w/1000)*1000);
+        out[k]={n:st.length,want:want.length,err:Math.max(...err)}}
+      return out})()""")
+    for k,v in r.items():
+      check(v['n']>=v['want'] and v['err']<2,f"fu1: {k} notes on the audio clock under a busy main thread ({v['n']}/{v['want']} notes, max error {v['err']:.2f} ms)")
     check(not errs,'no page errors '+str(errs[:2]))
     await b.close()
   print('PASS' if not fails else 'FAIL '+str(len(fails)));sys.exit(1 if fails else 0)

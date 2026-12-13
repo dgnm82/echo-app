@@ -699,21 +699,16 @@ const ENV_HOTSPOTS=(function(){
     }
     melodyStep++;lastTapAt=now;
     const specs=outNotes.map(n=>closestSample(fam,n));
-    specs.forEach((sp,i)=>{
-      const playOne=()=>{
-        try{
-          if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:.48,rate:sp.rate,duck:.85});
-        }catch(e){}
-      };
-      if(i===0)playOne();else setTimeout(playOne,110);
-    });
+    const playOne=(sp,w)=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:.48,rate:sp.rate,duck:.85,when:w})}catch(e){}};
+    if(W.Music&&W.Music.seq)W.Music.seq(specs.map((sp,i)=>({t:i*.11,fn:w=>playOne(sp,w)})));else specs.forEach((sp,i)=>{if(i===0)playOne(sp);else setTimeout(()=>playOne(sp),110)});   // Dec 13: audio clock
     return {fam,notes:outNotes,hz:specs.map(s=>s.hz),specs,melodyStep};
   }
   function vineTap(spot,scEl,fam,now){
     const el=scEl&&scEl.querySelector?scEl.querySelector(`[data-spot-id="${spot.id}"]`):null,low=lowFxNow();
     if(el&&el.style){clearTimeout(el._vt);const seq=low?[0]:[1,2,1,0];let i=0;const step=()=>{const f=seq[i++];el.dataset.bloom=String(f);el.style.backgroundPosition=`-${f*16}px 0px`;if(i<seq.length)el._vt=setTimeout(step,110)};step()}
     const notes=(spot.notes||['c5','f5']).slice(0,2),specs=notes.map(n=>closestSample(fam,n));
-    specs.forEach((sp,i)=>{const one=()=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:.48,rate:sp.rate,duck:.85})}catch(e){}};if(i===0)one();else setTimeout(one,140*i)});
+    const one=(sp,w)=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:.48,rate:sp.rate,duck:.85,when:w})}catch(e){}};
+    if(W.Music&&W.Music.seq)W.Music.seq(specs.map((sp,i)=>({t:i*.14,fn:w=>one(sp,w)})));else specs.forEach((sp,i)=>{if(i===0)one(sp);else setTimeout(()=>one(sp),140*i)});   // Dec 13: audio clock
     let twitch=false;try{if(typeof document!=='undefined'&&document.dispatchEvent&&typeof CustomEvent!=='undefined'){document.dispatchEvent(new CustomEvent('denpeek_twitch',{detail:{spot:spot.id}}));twitch=true}}catch(e){}
     lastPlayed={spotId:spot.id,kind:spot.kind,fam,notes,hz:specs.map(s=>s.hz),vineOnly:true,echoReacted:false,twitchSent:twitch,at:now};
     return lastPlayed;
@@ -930,7 +925,8 @@ const ENV_HOTSPOTS=(function(){
     const body=kind==='sun'||kind==='moon';
     const notes=body?[hi[1]||hi[0],hi[3]||hi[hi.length-1]]:[hi[(Math.floor(x/30))%hi.length]];
     const specs=notes.map(n=>closestSample(fam,n));
-    specs.forEach((sp,i)=>setTimeout(()=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:body?.5:.38,rate:sp.rate,duck:.85})}catch(e){}},i*140));
+    const one=(sp,w)=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:body?.5:.38,rate:sp.rate,duck:.85,when:w})}catch(e){}};
+    if(W.Music&&W.Music.seq)W.Music.seq(specs.map((sp,i)=>({t:i*.14,fn:w=>one(sp,w)})));else specs.forEach((sp,i)=>setTimeout(()=>one(sp,null),i*140));   // Dec 13: audio clock
     const low=lowFxNow(),made=[];
     if(scEl&&typeof document!=='undefined'&&document.createElement){
       const add=(cls,css,txt,ms)=>{const e=document.createElement('i');e.className=cls;e.style.cssText=css;if(txt)e.textContent=txt;scEl.appendChild(e);made.push(e);setTimeout(()=>{try{e.remove()}catch(_){}},low?400:ms);return e};

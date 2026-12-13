@@ -201,7 +201,7 @@ function play(fam,s,o){o=o||{};if(!W.Music||!Music.oneShot)return;const I=instOf
   if(!I.sample)return;const cap=(INST&&INST.voices)||3;
   const p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5),when:o.when});
   if(p&&p.then)p.then(src=>{if(!src)return;voices.push(src);while(voices.length>cap){const v=voices.shift();try{v.stop()}catch(e){}}
-    src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}})}
+    src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}});return p}
 // Nov 3 (LIST #11): a tune is scheduled only once its note samples are decoded. Music.oneShot fetches a sample the first time it
 // is asked for and starts it when it lands, so a tune with notes never heard before (an Ancient Echo's first intro: half-steps and
 // octaves outside the pads) started late and bunched up, i.e. sounded rushed; a replay (all cached) was fine. Never waits > 2.5 s.
@@ -240,6 +240,10 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   const book=Songbook.load(),P=Progress.get(book,kid,band);Songbook.save(book);
   const lvl=P.ml?P.ml.level:2,ptier=ML?Math.min(4,ML.padsTier(lvl,tier)):tier,sol=ML?ML.solfege(lvl):'none',SOL=ML?ML.data.solfege:[];   // pads: music level OR song stage, whichever gives more
   const tok=++TOK,later=(ms,f)=>{const t=tok;return setTimeout(()=>{if(t===TOK)f()},ms)};
+  // Dec 13: round notes on the audio clock (Music.seq). Notes are handed to the clock up to 150 ms ahead, so a note whose sing
+  // was stopped / replaced meanwhile is silenced when it is handed over (alive) or by stop() (SEQS). Visuals via Music.cue.
+  const aseq=(ev,alive)=>{ev.forEach(e=>{const f=e.fn;e.fn=w=>{if(!alive())return null;return f(w)}});const M=W.Music,h=M&&M.seq?M.seq(ev):(ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000)),null);if(h)ESEQS.push(h);return h},
+    acue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
   let pads=padsFor(fam,ptier);const tunes=tunesFor(fam,ptier),basePads=pads.slice();
   const LIM=(ML&&ML.data.levels[String(lvl)]&&ML.data.levels[String(lvl)].songbook)||{max_distinct:4,phrases:1};   // Ancient Echoes: what this music level copies
   const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return `<button class="eibpad" data-pad="${s}"${sol!=='none'?` data-sol="${SOL[((s%7)+7)%7]}"`:''} style="--c:${colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')}"></button>`}).join('');
@@ -261,8 +265,8 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   function singEcho(at,done){const song=at.echo,notes=sbEchoNotes(song);phase='echo';padBox.classList.add('listen');padBox.classList.remove('turn');ask.innerHTML='';ans.innerHTML='';
     const tk=TOK;whenLoaded(echoSamples(fam,notes)).then(()=>{if(tk===TOK)singEchoNow(at,notes,done)})}
   function singEchoNow(at,notes,done){const k=msPerTick(sbBpm(at)),e=echoEl();if(e)e.classList.add('eibsing');
-    let t=300;const my=++singing;notes.forEach(x=>{const d=Math.max(V.tempo.min_note_ms,x[2]*k);if(x[0])later(t,()=>{play(fam,0,{midi:midiOfNote(fam,x)});if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');
-      const s=step(x);if(!x[3]&&padEl(s))light(s,Math.min(420,d*.8))});t+=d});
+    let t=300;const my=++singing;const ev=[];notes.forEach(x=>{const d=Math.max(V.tempo.min_note_ms,x[2]*k);if(x[0])ev.push({t:t/1000,fn:w=>{const p=play(fam,0,{midi:midiOfNote(fam,x),when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');
+      const s=step(x);if(!x[3]&&padEl(s))light(s,Math.min(420,d*.8))});return p}});t+=d});aseq(ev,()=>my===singing&&tok===TOK);
     later(t+300,()=>{if(my===singing){const e2=echoEl();if(e2)e2.classList.remove('eibsing')}done&&done()});return t}
   function setPads(L){pads=L;padsLayout(padBox,L.length);padBox.innerHTML=padsHTML(L)}
   function needPads(list){const need=new Set();list.forEach(c=>c.n.forEach(x=>need.add(step(x))));const L=[...new Set(basePads.concat([...need]))].sort((a,b)=>a-b);if(L.length!==pads.length||L.some((x,i)=>x!==pads[i]))setPads(L);return need}
@@ -277,7 +281,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   function singNow(notes,bpm,done,o){const k=msPerTick(bpm)*(o.slow?1.15:1);
     const row=o.row||ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');const els=[...row.children];
     const e=echoEl();if(e)e.classList.add('eibsing');let t=350;const my=++singing;
-    notes.forEach((x,i)=>{const s=step(x),d=Math.max(V.tempo.min_note_ms,x[2]*k);later(t,()=>{play(fam,s,{vol:o.soft?.8:1});if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');light(s,Math.min(420,d*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit')});t+=d});
+    const ev=[];notes.forEach((x,i)=>{const s=step(x),d=Math.max(V.tempo.min_note_ms,x[2]*k);ev.push({t:t/1000,fn:w=>{const p=play(fam,s,{vol:o.soft?.8:1,when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');light(s,Math.min(420,d*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit')});return p}});t+=d});aseq(ev,()=>my===singing&&tok===TOK);
     later(t+250,()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}done&&done()})}
   function yourTurn(){phase='child';answer=[];ans.innerHTML='';ans.classList.remove('many');layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');if(ph<=0)say('eib_your_turn',1500);
     clearTimeout(waitT);waitT=later(DATA.timing.answer_wait_ms,idle)}
@@ -356,7 +360,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     // opening: hello the first time; a new note (tier unlock) is played once on its own before the first tune
     const fresh=own.filter(s=>!st.heard.includes(s));
     if(!st.heard.length){st.heard=own.slice();say('eib_hello',2600);later(2200,nextTune)}
-    else if(fresh.length){st.heard=st.heard.concat(fresh);say('eib_new_note',2200);let t=900;fresh.forEach(s=>{later(t,()=>{play(fam,s);light(s,500)});t+=700});later(t+700,nextTune)}
+    else if(fresh.length){st.heard=st.heard.concat(fresh);say('eib_new_note',2200);let t=900;const ev=[];fresh.forEach(s=>{ev.push({t:t/1000,fn:w=>{const p=play(fam,s,{when:w});acue(w,()=>light(s,500));return p}});t+=700});aseq(ev,()=>true);later(t+700,nextTune)}
     else nextTune();api.save&&api.save()}
   // start tiles (from the Play list, once a round has been sung): big "Same as last time" (default) + small "A little one" (-2, this round only)
   function showTiles(){const lit=Math.max(V.min_len,P.len-V.little_minus);phase='tiles';
@@ -399,8 +403,10 @@ EB.playEcho=(id,cut)=>{const t=sbById(id);if(!t)return 0;const k=msPerTick(sbBpm
   whenLoaded(echoSamples(t.fam,N)).then(()=>audioSeq(N.map((x,i)=>x[0]&&{t:at[i]/1000,fn:w=>play(t.fam,0,{midi:midiOfNote(t.fam,x),vol:.8,when:w})})));return ms};   // Nov 3: same tempo (sbBpm) + samples first, like the intro
 EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bpm);let t=0;const ev=[];song.n.forEach(x=>{if(x[0]){const s=step(x);ev.push({t:t/1000,fn:w=>play(fam,s,{vol:.8,when:w})})}t+=Math.max(DATA?V2().tempo.min_note_ms:120,x[2]*k)});audioSeq(ev);return t};
 // Dec 13: notes on the audio clock (Music.seq), setTimeout only when there is no audio clock (tests in node, locked audio)
+let ESEQS=[];   // running round sequences (audio clock), silenced by stop()
 function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
-function stop(){TOK++;if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
+function stop(){TOK++;ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
+  if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
 function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.createElement('button');b.className='eibinv'+(o.lowfx?' rm':'');b.setAttribute('aria-label','Sing with me');
   host.appendChild(b);const ms=(DATA&&DATA.timing.invite_fade_ms)||10000;let done=false;

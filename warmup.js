@@ -135,7 +135,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     const look=(j,f,img)=>{const e=ch[j];e.style.backgroundImage='url('+(img||same(j)+'.png')+')';e.classList.remove('hop');frame(e,f,0,28,28)};
     const pipMs=60000/mo.bpm/TPB;
     // one chirp sounds: f1 while it sings (reduced motion: the _static frame), back to f0 (or to `after`) when it ends
-    function side1(j,stepv,after){mo.pip.forEach(pp=>later(pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,()=>note(stepv,.9)));if(RM)look(j,0,same(j)+'_static.png');else look(j,1);
+    function side1(j,stepv,after){aseq(mo.pip.map(pp=>({t:pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,fn:w=>note(stepv,.9,w)})));if(RM)look(j,0,same(j)+'_static.png');else look(j,1);
       const d=mo.pip.reduce((a,pp)=>a+pp[1],0)*pipMs;later(d,after||(()=>look(j,0)));return d}
     function trial(){const tr=trials[i],lo=stepOf(tr.low),hi=stepOf(tr.high),hiSide=api.seed!=null?((api.seed>>i)&1):(Math.random()<.5?1:0),pit=[hiSide?lo:hi,hiSide?hi:lo];
       look(0,0);look(1,0);setCue('ear');talk(i===0?'wu_high_show':'wu_high_more',T.say+1200);
@@ -168,7 +168,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     song.notes.forEach((s,j)=>{const n=el('i','wunote',j?77:53,13,12,12);n.style.setProperty('--c',colOf(s));card.appendChild(n)});
     const stp=song.ticks.length>4?11:15;song.ticks.forEach((tk,j)=>{const b=el('i','wusp wumark',50+j*stp,44,14,6);frame(b,tk>=12?1:0,0,14,6);card.appendChild(b)});
     const hb=(M().beat.by_family[fam]||M().beat.by_family.slyte)[0];
-    const play=()=>{card.classList.add('lit');const d=sing(song.n,song.bpm);const bms=60000/song.bpm;for(let k=0;k*bms<d-10;k++)later(k*bms,()=>note(stepOf(hb),.5));later(d,()=>card.classList.remove('lit'));return d};
+    const play=()=>{card.classList.add('lit');const d=sing(song.n,song.bpm);const bms=60000/song.bpm;const ev=[];for(let k=0;k*bms<d-10;k++)ev.push({t:k*bms,fn:w=>note(stepOf(hb),.5,w)});aseq(ev);later(d,()=>card.classList.remove('lit'));return d};
     talk('wu_song_make',T.say+1000);let busy=true;tapH=k=>{if(k==='card'&&!busy){busy=true;later(play(),()=>{busy=false})}};
     later(T.say,()=>{const d=play();later(d,()=>{busy=false;talk('wu_song_done',T.songTail+400);later(T.songTail,()=>{talk('wu_song_keep',T.keep+400);later(T.keep,next)})})})}
   // ---- run

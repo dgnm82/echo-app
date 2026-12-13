@@ -106,10 +106,10 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
     // with its exact start time (pass it as o.when); a busy main thread only shifts a note if it blocks longer than LOOK.
     // cue(when,fn): a visual cue fired when the audio clock reaches 'when'. No context yet (locked): plain timers, fn(null).
     seq(evs,o){o=o||{};const L=evs.slice().sort((a,b)=>a.t-b.t),c=ctx;
-      if(!c||!unlocked||c.state==='closed'){const ts=L.map(e=>setTimeout(()=>{try{e.fn(null)}catch(_){}},e.t*1000));return {t0:null,stop(){ts.forEach(clearTimeout)}}}
-      const t0=c.currentTime+(o.lead==null?LEAD:o.lead);let i=0,tm=null,off=false;
-      const tick=()=>{if(off)return;const hz=c.currentTime+LOOK;while(i<L.length&&t0+L[i].t<hz){const e=L[i++];try{e.fn(t0+e.t)}catch(_){}}if(i<L.length)tm=setTimeout(tick,TICK)};
-      tick();return {t0,stop(){off=true;clearTimeout(tm)}}},
+      if(!c||!unlocked||c.state==='closed'){const ts=L.map(e=>setTimeout(()=>{try{e.fn(null)}catch(_){}},e.t*1000));return {t0:null,srcs:[],stop(){ts.forEach(clearTimeout)}}}
+      const t0=c.currentTime+(o.lead==null?LEAD:o.lead),srcs=[];let i=0,tm=null,off=false;
+      const tick=()=>{if(off)return;const hz=c.currentTime+LOOK;while(i<L.length&&t0+L[i].t<hz){const e=L[i++];try{const p=e.fn(t0+e.t);if(p&&p.then)p.then(x=>{if(x){if(off){try{x.stop()}catch(_){}}else srcs.push(x)}}).catch(()=>{})}catch(_){}}if(i<L.length)tm=setTimeout(tick,TICK)};
+      tick();return {t0,srcs,stop(){off=true;clearTimeout(tm);srcs.splice(0).forEach(x=>{try{x.stop()}catch(_){}})}}},
     cue(when,fn){if(when==null||!ctx)return fn();const go=()=>{const d=(when-ctx.currentTime)*1000;if(d>4&&ctx.state==='running')setTimeout(go,Math.min(d,250));else fn()};go()},
     get now(){return ctx?ctx.currentTime:null},
     // a performance.now() timestamp (a tap) on the audio clock, minus the calibration offset Music.latency (s, default 0):
