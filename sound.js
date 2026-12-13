@@ -48,7 +48,21 @@ function chirp(text,kind,expr){
   let i=1+Math.floor(Math.random()*3);if(i===lastVar[m])i=i%3+1;lastVar[m]=i;
   let lk=null;try{const F=W.FAMILIES,S=W.__echo&&W.__echo.state,c=F&&S&&S.g&&((F.of(kind).sound||{}).lookChirps||{})[S.g.look];if(c&&!pet&&c.moods.includes(m)&&Math.random()<c.chance&&buf[c.sample])lk=c.sample}catch(e){}   // e.g. the lion's silly little roar (lion look only)
   const nm=lk||(pet?sp+'_pet_motif':sp+'_'+m+'_'+i),ok=play(nm,{voice:true,vol:.7,gap:120});if(ok&&W.Music)Music.talk(buf[nm]?buf[nm].duration:.6);return ok}
-W.Sound={get ctx(){return ctx},hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
+// Dec 13: dev-only sound timing bench (Playtest tools > Sound timing). One tap = one short click started at once (start(0), like a
+// live pad tap). Per tap: event -> handler delay, the audio queue to the start (getOutputTimestamp), baseLatency + outputLatency.
+const pct=(a,q)=>{if(!a.length)return null;const b=a.slice().sort((x,y)=>x-y);return b[Math.min(b.length-1,Math.floor(q*(b.length-1)+.5))]};
+function bench(){const rows=[];return {rows,
+  tap(evT){const c=ac();if(!c)return null;if(c.state!=='running'){revive(true);return null}const h=performance.now(),t=c.currentTime;
+    const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(c.destination);o.start(0);o.stop(t+.08);
+    let ts=null;try{ts=c.getOutputTimestamp&&c.getOutputTimestamp()}catch(e){}
+    const input=evT!=null&&evT>0?Math.max(0,h-evT):0,heard=ts&&ts.performanceTime>0?ts.contextTime+(h-ts.performanceTime)/1000:null;
+    const queue=heard!=null?Math.max(0,(t-heard)*1000):null,base=(c.baseLatency||0)*1000,out=(c.outputLatency||0)*1000,q=128/c.sampleRate*1000;
+    const r={input,queue,base,out,est:input+q+Math.max(queue||0,base+out)};rows.push(r);return r},
+  stats(){const k=['est','input','queue','base','out'],o={n:rows.length};k.forEach(x=>{const a=rows.map(r=>r[x]).filter(v=>v!=null);o[x]={p50:pct(a,.5),p95:pct(a,.95)}});return o}}}
+const BENCH_NOTES='What this measures: the time from the tap event to the click starting in the browser (event delay + one audio block + the audio queue) plus the output delay the browser reports (baseLatency + outputLatency). '+
+  'What it cannot measure: the touch screen delay before the browser gets the tap, and the real speaker / Bluetooth / audio hardware delay when the browser reports it wrong (many report 0 or a guess). '+
+  'For a true tap-to-sound number, record the tap and the click with an outside mic (or a loopback cable into another device) and measure the gap between the two peaks.';
+W.Sound={get ctx(){return ctx},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
 const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;

@@ -1,6 +1,6 @@
 # Phone audio phase 1 (Dec 13): 1 audio comes back after an interruption (statechange / visibility / focus + tap fallback);
 # 2 tunes on the audio clock (Music.seq) + taps mapped to audio time (Music.audioAt, Music.latency hook);
-# 4 decoded music loops freed (LRU).
+# 3 dev-only sound timing bench; 4 decoded music loops freed (LRU).
 # Usage: python3 tests/phone_audio_phase1_test.py [base-url]
 import asyncio,sys
 from playwright.async_api import async_playwright
@@ -47,6 +47,18 @@ async def main():
     check(r['playing']=='title_welcome_loop' and r['cur'] and r['moved'],'4: the playing loop stays decoded and keeps playing')
     check(len(r['loops'])<=4,f"4: at most 3 other loops stay decoded ({len(r['loops'])}: {r['loops']})")
     check(r['reload'],'4: a dropped loop is fetched + decoded again on demand')
+    # 3: dev-only sound timing bench (Playtest tools > Sound timing): median + p95, honest notes, kid text rules
+    src=await pg.evaluate("fetch('game.js').then(r=>r.text())")
+    check('id="b15">Sound timing' in src and "querySelector('#b15').onclick=()=>{cl();soundBench()}" in src,'3: Playtest tools has a Sound timing button')
+    await pg.evaluate("window.__B=__echo.soundBench()");await pg.wait_for_timeout(200)
+    for _ in range(12):await pg.evaluate("document.querySelector('#lt').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");await pg.wait_for_timeout(120)   # the panel can sit outside the test viewport
+    txt=await pg.locator('#lr').inner_text();notes=await pg.evaluate("Sound.BENCH_NOTES")
+    check('12 taps' in txt and 'median' in txt and 'p95' in txt,'3: reports median + p95 ('+txt[:120]+')')
+    check('outside mic' in notes and 'cannot measure' in notes,'3: notes say what a browser cannot measure (outside mic / loopback)')
+    low=(txt+' '+notes+' '+await pg.locator('.full').last.inner_text()).lower()
+    check(not any(w in low for w in ['bond','secret song','parent','grown-up']),'3: bench text follows the kid text rules')
+    st=await pg.evaluate("__B.stats()");print('     bench (headless, no real speaker):',{k:st[k] for k in ['n','est','input','queue','base','out']})
+    await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
     check(not errs,'no page errors '+str(errs[:2]))
     await b.close()
   print('PASS' if not fails else 'FAIL '+str(len(fails)));sys.exit(1 if fails else 0)
