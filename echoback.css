@@ -118,3 +118,5 @@
 .bkanctab{position:absolute;top:0;left:calc(8px + var(--k) * 22px);width:20px;height:16px;padding:0;border:0;background:url(px/songbook/page_tabs.png) no-repeat;background-position:calc(var(--k) * -20px) 0;image-rendering:pixelated;cursor:pointer}
 .bkanctab.sel{background-position:calc(var(--k) * -20px) -16px}
 .bkanccap{min-height:1.2em;margin:4px 0 0;font-size:.9em}
+/* While the length chooser is up (before a length is picked) nothing sits behind the cards: the 5 round beads and the Echo (with its aura) wait, hidden, until a tile is picked (.eibtiles[hidden] again). */
+#gs.eibgame:has(.eibtiles:not([hidden])) .eibbeads,#gs.eibgame:has(.eibtiles:not([hidden])) #cr{visibility:hidden}
