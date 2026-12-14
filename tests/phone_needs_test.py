@@ -28,11 +28,12 @@ async def main():
       se.visited=0;se.bond=0;se.c={};s.bondDay={d:'x',n:0,c:{}};
       return [on,off,NeedsV2.want({food:90,play:30,comfort:80,rest:80}),NeedsV2.awayStage(50),NeedsV2.meter({food:12}).food]
     })()""");print('bubble+away',r);assert r[0] and r[1] and r[2]=='play' and r[3]==2 and r[4]['step']==1
-    # corner glows: 4 corners of #sc, bottom pair above the dock, PNG = step, lowFx steps at once
+    # corner glows: 4 real screen corners, bottom pair above the dock, PNG = step, lowFx steps at once
     r=await pg.evaluate("""(()=>{const s=__echo.state;s.lowfx=true;s.napUntil=0;s.needs={food:10,play:30,comfort:60,rest:90};__echo.home();
       const sc=document.getElementById('sc').getBoundingClientRect(),d=document.querySelector('.dock').getBoundingClientRect(),R=k=>document.querySelector('#sc .mt-'+k).getBoundingClientRect(),st=k=>document.querySelector('#sc .mt-'+k).dataset.s;
       const f=R('food'),p=R('play'),c=R('comfort'),r=R('rest');
-      const corners=Math.abs(f.left-sc.left)<1&&Math.abs(f.top-sc.top)<1&&Math.abs(p.right-sc.right)<1&&Math.abs(c.bottom-sc.bottom)<1&&Math.abs(r.right-sc.right)<1;
+      const hd=document.querySelector('.top').getBoundingClientRect(),T=1.5;   // real corners: left glows at x=0, right glows at the viewport width, top pair at the header's bottom, bottom pair at the dock's top
+      const corners=Math.abs(f.left)<T&&Math.abs(c.left)<T&&Math.abs(p.right-innerWidth)<T&&Math.abs(r.right-innerWidth)<T&&Math.abs(f.top-hd.bottom)<T&&Math.abs(p.top-hd.bottom)<T&&Math.abs(c.bottom-d.top)<T&&Math.abs(r.bottom-d.top)<T;
       const above=c.bottom<=d.top+0.5&&r.bottom<=d.top+0.5;const steps=['food','play','comfort','rest'].map(st).join();
       s.needs.food=95;__echo.hug();const now1=st('food');return [corners,above,steps,now1,document.querySelector('#sc .mt-rest').style.backgroundImage]})()""")
     print('meters',r);assert r[0] and r[1] and r[2]=='1,2,3,4' and r[3]=='4' and 'rest_s4' in r[4],r

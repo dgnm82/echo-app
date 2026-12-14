@@ -220,6 +220,7 @@ function bleedFit(x,y,s,d,k){let c=document.getElementById('pxbleed');if(!c){c=d
   const ox=Math.ceil(x/s),oy=Math.ceil(y/s),ew=ox+VW+Math.ceil((innerWidth-x-VW*s)/s),eh=oy+VH+BL.e+Math.ceil((innerHeight-y-(VH+BL.e)*s)/s);
   Object.assign(BL,{x,y,s,ox,oy,ew,eh});c.width=ew;c.height=eh;c.style.width=ew+'px';c.style.height=eh+'px';
   c.style.transform=`translate(${x-ox*s}px,${y-oy*s}px) scale(${s})`;document.documentElement.style.setProperty('--px-vw',ew);document.documentElement.style.setProperty('--px-vh',eh);
+  const RS=document.documentElement.style;RS.setProperty('--px-ml',(x/s)+'px');RS.setProperty('--px-mr',((innerWidth-x-VW*s)/s)+'px');   // side bars, virtual px: the corner glows reach the viewport edges
   BL.sig='';bleedSoon(0);buSync()}
 function bleedSoon(ms){if(ms==null&&BL.t)return;clearTimeout(BL.t);BL.t=setTimeout(()=>{BL.t=0;bleedDraw()},ms==null?150:ms)}   // throttled: busy games still get redrawn
 function bleedImg(u){let i=BL.img[u];if(!i){i=BL.img[u]=new Image();i.onload=()=>{BL.sig='';bleedSoon()};i.src=u}return i.complete&&i.naturalWidth?i:null}
