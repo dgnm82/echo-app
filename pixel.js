@@ -229,7 +229,15 @@ function bleedLayers(){const sc=document.getElementById('screen'),app=document.g
   [...app.querySelectorAll('*'),...sc.querySelectorAll(':scope>canvas.bondup')].forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.den-motes,.wx-layer,[class*=mfx]')||!e.width))return;   // weather particles (rain/snow/fog/storm) are an overlay, not the scene background: they must not switch the bleed to flat mode
     const r=e.getBoundingClientRect();if(r.width<sr.width*.9||r.height<sr.height*(cv?.5:.25))return;
     const c=getComputedStyle(e),tint=e.classList.contains('den-tint');if(c.visibility==='hidden'||c.display==='none'||+c.opacity===0||(!cv&&!tint&&c.backgroundImage==='none'))return;
-    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,fg:e.classList.contains('den-l4'),ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+// L4 foreground corner canopies are overhangs cut by the top edge of the 180x320 art. On short screens that edge hides behind the header, so they read as
+// canopy hanging in from above. On tall screens the den top (8px above the wrap, which starts 57px above #sc) drops below the header, and the overhangs show
+// whole as leafy chunks floating in the top corners, apart from the trees. Then leave them out (the DOM plane is clipped the same way, pixel.css .px-l4cut).
+const L4CUT={on:false,rows:26};
+function l4CutSync(){const w=document.querySelector('.den-wrap'),hd=document.querySelector('#screen .top');let on=false;
+  if(w&&hd&&w.querySelector('.den-l4')){const wr=w.getBoundingClientRect(),s=wr.width/180;on=wr.top>=hd.getBoundingClientRect().bottom-0.5}
+  if(on!==L4CUT.on){L4CUT.on=on;document.documentElement.classList.toggle('px-l4cut',on);BL.sig=''}}
+function l4Crop(g,im,dx,dy,dw,dh){const cut=Math.round(L4CUT.rows*dh/im.naturalHeight);if(cut<dh)g.drawImage(im,0,L4CUT.rows,im.naturalWidth,im.naturalHeight-L4CUT.rows,dx,dy+cut,dw,dh-cut)}
 // The home scene's art is cut flat at its top edge (corner canopies, the tall trunk, the sky bands). On tall phones the extra rows expose that edge, so each cut
 // column is continued upward: the sky repeats its top band, a canopy keeps its silhouette and leaf texture, a trunk keeps its bark. Procedural: the art files are not touched.
 // Per column: tile the first P opaque rows (P even, so a dither keeps its parity) that are free of a strong edge (so a cloud or a canopy edge is never repeated).
@@ -256,9 +264,9 @@ function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
     else if(S!=='auto'&&S!=='auto auto'){const dim=(v,full,nat,other)=>v==='auto'?null:/%$/.test(v)?full*parseFloat(v)/100:parseFloat(v);const W2=dim(a[0],l.w),H2=dim(a[1]||'auto',l.h);
       if(W2!=null&&H2!=null){w=W2;h=H2}else if(W2!=null){h=h*W2/w;w=W2}else if(H2!=null){w=w*H2/h;h=H2}}
     const pos=(v,free)=>/%$/.test(v||'0%')?free*parseFloat(v||'0')/100:parseFloat(v)||0;
-    const dx=Math.round(X+pos(P[0],l.w-w)),dy=Math.round(Y+pos(P[1]||'50%',l.h-h));g.drawImage(im,dx,dy,Math.round(w),Math.round(h));if(l.ext)bleedTopExt(g,im,dx,dy,Math.round(w),Math.round(h))});
+    const dx=Math.round(X+pos(P[0],l.w-w)),dy=Math.round(Y+pos(P[1]||'50%',l.h-h));if(l.fg&&L4CUT.on){l4Crop(g,im,dx,dy,Math.round(w),Math.round(h))}else{g.drawImage(im,dx,dy,Math.round(w),Math.round(h));if(l.ext)bleedTopExt(g,im,dx,dy,Math.round(w),Math.round(h))}});
   g.globalAlpha=1;return ok}
-function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh;
+function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;l4CutSync();bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh;
   if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;L.forEach(l=>{if(!bleedPaint(g,l))ok=false});if(ok)BL.sig=sig;
   if(!L.length)return;
   // content box: first/last painted row & column through the screen's middle, then extend outward to the canvas edges
