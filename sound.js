@@ -18,7 +18,21 @@ const lastVar={};
 let ctx=null,buf={},loading={},unlocked=false,last={},voiceNode=null;
 function on(){try{const S=W.__echo&&W.__echo.state;if(S&&S.voice===false)return false;const v=document.getElementById('voice');if(v&&!S)return v.checked}catch(e){}return true}
 function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}
-  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}}return ctx}
+  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}toneInit(ctx)}return ctx}
+// ---- Tone engine (phone_infra plan section 4, steps 1-2), behind S.toneEngine (default off). Test hook: ?tone=1 in the URL.
+// Decided once, when the AudioContext is made (first tap). Off: Tone.js is never loaded (loading it makes an AudioContext of its own)
+// and every path below is the old one. On: vendor/tone-15.1.22.min.js (MIT) is loaded, Tone.setContext(ctx) shares this one
+// context (Tone's own throwaway context is closed), and three buses are made: master -> destination, music (loops; ducking
+// lives on its gain) and sfx (chirps, one-shots, tune notes; never ducked, as before) both into master.
+const TONE_SRC='vendor/tone-15.1.22.min.js';   // version in the file name = its cache-bust (the file never changes in place)
+const TE={on:false,ready:null,T:null,bus:null};
+function toneWanted(){try{const S=W.__echo&&W.__echo.state;if(S&&S.toneEngine===true)return true}catch(e){}try{return /[?&]tone=1(&|$)/.test(W.location.search)}catch(e){return false}}
+function toneInit(c){if(!toneWanted()||typeof document==='undefined')return;TE.on=true;
+  TE.ready=new Promise(res=>{W.TONE_SILENCE_LOGGING=true;const el=document.createElement('script');el.src=TONE_SRC;
+    el.onload=()=>{try{const T=W.Tone;T.setContext(c,true);const master=new T.Gain(1).toDestination(),music=new T.Gain(1).connect(master),sfx=new T.Gain(1).connect(master);
+      TE.T=T;TE.bus={master,music,sfx};res(TE)}catch(e){console.warn('tone engine off:',e);TE.on=false;res(null)}};
+    el.onerror=()=>{console.warn('tone engine off: '+TONE_SRC+' did not load');TE.on=false;res(null)};document.head.appendChild(el)})}
+function sfxOut(){return TE.on&&TE.bus?TE.bus.sfx.input:ctx.destination}   // where one-shots go (flag off: straight to the speakers, as before)
 // Audio comes back after an interruption (iOS 'interrupted' by a call / Siri / lock screen; 'suspended' after a background tab on
 // iOS + Android). Tried on statechange, visibilitychange (shown) and focus; some browsers only allow resume() inside a user gesture,
 // so every tap tries again too (gesture fallback). The app never suspends the context on purpose; if it ever does, set Sound.hold(true).
@@ -39,7 +53,7 @@ function unlock(){if(unlocked)return;const c=ac();if(!c)return;unlocked=true;
 ['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,unlock,{capture:true,passive:true}));
 function play(n,o){o=o||{};try{const S=W.__echo&&W.__echo.state;const sv=S&&W.FAMILIES&&FAMILIES.of(S.kind).sound.sfxVariant;if(sv&&OWLVAR.has(n))n=n+'_'+sv}catch(e){}if(!on()||!unlocked||!ctx)return false;const now=performance.now();if(last[n]&&now-last[n]<(o.gap||60))return false;last[n]=now;
   const b=buf[n];if(!b){load(n);return false}
-  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=o.vol==null?.8:o.vol;s.connect(g);let out=g;if(o.pan&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,o.pan));g.connect(pn);out=pn}out.connect(ctx.destination);s.start(0);
+  const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=o.vol==null?.8:o.vol;s.connect(g);let out=g;if(o.pan&&ctx.createStereoPanner){const pn=ctx.createStereoPanner();pn.pan.value=Math.max(-1,Math.min(1,o.pan));g.connect(pn);out=pn}out.connect(sfxOut());s.start(0);
   if(o.voice){try{voiceNode&&voiceNode.stop()}catch(e){}voiceNode=s}return true}
 function chirp(text,kind,expr){
   const sp=FS(kind);let m=MOOD[expr]||null;const t=String(text||'');
@@ -76,15 +90,37 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
   const KEEP=3,LOOP=n=>/_loop$/.test(n);let lru=[];
   function keep(n){lru=lru.filter(x=>x!==n);lru.push(n);const pin=new Set([cur&&cur.n,want]);let extra=lru.filter(x=>!pin.has(x));
     while(extra.length>KEEP){const x=extra.shift();lru=lru.filter(y=>y!==x);delete mbuf[x];delete mload[x]}}
-  function bus(){if(!master){master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination)}return master}
+  function bus(){if(!master){if(TE.on&&TE.bus)master=TE.bus.music.input;else{master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination)}}return master}   // Tone on: the music bus gain (native GainNode inside Tone.Gain), so ducking ramps it exactly as before
   function set(n){want=n;if(!unlocked||!ctx||!enabled()){stopAll();return}if(cur&&cur.n===n)return;
-    get(n).then(b=>{if(!b||want!==n||(cur&&cur.n===n))return;const t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration;
+    (TE.on?TE.ready.then(()=>get(n)):get(n)).then(b=>{if(!b||want!==n||(cur&&cur.n===n))return;if(TE.on&&TE.T)return toneLoop(n,b);const t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration;
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32*vf(),t+(cur?4:1.2));s.connect(g);g.connect(bus());s.start(t);
       if(cur){const o=cur;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+4);setTimeout(()=>{try{o.s.stop()}catch(e){}},4200)}
       cur={n,s,g,t0:t}})}   // t0: the loop's sample 0 on the audio clock (Batch D beat clock)
-  function stopAll(){if(cur){try{cur.s.stop()}catch(e){}cur=null}}
+  // Tone on: the same loop as a Tone.Player (our decoded buffer, no second decode) into a per-loop fade gain -> music bus. The
+  // Transport starts with the first loop and takes the loop's bpm (music/tempo.json); tp0 = the Transport time of the loop's sample 0.
+  function toneLoop(n,b){const T=TE.T,t=ctx.currentTime,p=new T.Player(new T.ToneAudioBuffer(b)),g=ctx.createGain();p.loop=true;p.loopStart=0;p.loopEnd=b.duration;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32*vf(),t+(cur?4:1.2));p.connect(g);g.connect(bus());p.start(t);
+    const tr=T.getTransport();if(tr.state!=='started')tr.start(t);try{const m=W.MusicFX&&MusicFX.tempo&&MusicFX.tempo();if(m&&m[n]){tr.bpm.setValueAtTime(m[n].bpm,t);tr.timeSignature=m[n].beatsPerBar}}catch(e){}
+    if(cur){const o=cur;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+4);setTimeout(()=>loopEnd(o),4200)}
+    cur={n,s:p,g,t0:t,tp0:tr.getSecondsAtTime(t),tone:true}}
+  function loopEnd(o){try{o.s.stop()}catch(e){}if(o.tone)try{o.s.dispose()}catch(e){}}
+  function stopAll(){if(cur){if(cur.tone)loopEnd(cur);else try{cur.s.stop()}catch(e){}cur=null}}
   function level(v,sec){if(!master)return;const t=ctx.currentTime;master.gain.cancelScheduledValues(t);master.gain.setValueAtTime(master.gain.value,t);master.gain.linearRampToValueAtTime(v,t+(sec||.15))}
   function band(){const h=new Date().getHours();return h>=17||h<6?'twilight':'day'}
+  // AudioOut: the small backend-neutral interface from the plan (so a native tap path can plug in later). trigger = a one-shot at an
+  // audio-clock time, loop = the background loop, clock = position in it. Latency hooks: latency / audioAt are Music's own; probe()
+  // reports what the platform says about output delay; mark(label) logs a tap or event against the audio clock (last 200).
+  const marks=[];
+  W.AudioOut={get backend(){return TE.on&&TE.T?'tone':'webaudio'},get ready(){return TE.on?TE.ready:Promise.resolve(null)},get buses(){return TE.bus},
+    trigger(id,o){o=o||{};return W.Music.oneShot(id,{when:o.when,vol:o.gain,rate:o.rate})},
+    loop(n){if(n==null)W.Music.stop();else set(n)},
+    clock(){return W.Music.clock()},
+    get latency(){return W.Music.latency},set latency(v){W.Music.latency=+v||0},
+    audioAt(ms){return W.Music.audioAt(ms)},
+    probe(){const c=ctx;if(!c)return null;let ts=null;try{ts=c.getOutputTimestamp&&c.getOutputTimestamp()}catch(e){}
+      return {state:c.state,rate:c.sampleRate,base:c.baseLatency||0,out:c.outputLatency||0,lookAhead:TE.T?TE.T.getContext().lookAhead:0,now:c.currentTime,ts:ts&&{ctx:ts.contextTime,perf:ts.performanceTime},calib:W.Music.latency||0}},
+    mark(label,ms){const c=ctx,at=ms==null?performance.now():ms,m={label,perf:at,ctx:c?c.currentTime:null,heard:c?W.Music.audioAt(at):null};marks.push(m);if(marks.length>200)marks.shift();return m},
+    get marks(){return marks.slice()}};
   return {
     home(kind,tier){const F=W.FAMILIES;let n=F?F.of(kind).music.home.replace('<band>',band()):`bg_${FS(kind)}_${band()}_loop`;
       if(tier>=1&&tier<=3)n=n.replace(/_loop$/,'_t'+Math.floor(tier)+'_loop');set(n)},   // Batch D A6: bond tier 1-3 -> fewer layers (music/bg_<fam>_<band>_t<n>_loop); 4+ = the full loop
@@ -94,11 +130,13 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
     get level(){return master?master.gain.value:1},
     duck(v){out=!!v;level(v?0:1,v?.5:1.5)},   // bond-up: fade out, come back after
     once(n,vol){if(!unlocked||!ctx||!enabled())return;level(.15,.4);get(n).then(b=>{if(!b)return level(1,1);const s=ctx.createBufferSource(),g=ctx.createGain();   // C2: one-shot goodbye melody, home loop ducked
-      s.buffer=b;g.gain.value=vol||.6;s.connect(g);g.connect(ctx.destination);s.start(ctx.currentTime+.05);s.onended=()=>level(1,1.5)}).catch(()=>level(1,1))},
+      s.buffer=b;g.gain.value=vol||.6;s.connect(g);g.connect(sfxOut());s.start(ctx.currentTime+.05);s.onended=()=>level(1,1.5)}).catch(()=>level(1,1))},
     refresh(){if(!enabled())stopAll();else{if(cur){const t=ctx.currentTime;cur.g.gain.cancelScheduledValues(t);cur.g.gain.setValueAtTime(cur.g.gain.value,t);cur.g.gain.linearRampToValueAtTime(.32*vf(),t+.3)}if(want)set(want)}},
-    clock(){if(!cur||!ctx||cur.t0==null)return null;const L=cur.s.buffer.duration;return {name:cur.n,t:((ctx.currentTime-cur.t0)%L+L)%L}},   // Batch D: position in the playing loop (s)
+    clock(){if(!cur||!ctx||cur.t0==null)return null;const L=cur.s.buffer.duration;
+      if(cur.tone){const T=TE.T,x=T.getTransport().getSecondsAtTime(T.immediate())-cur.tp0;return {name:cur.n,t:(x%L+L)%L}}   // Tone on: a shim over Transport time (immediate(): no look-ahead)
+      return {name:cur.n,t:((ctx.currentTime-cur.t0)%L+L)%L}},   // Batch D: position in the playing loop (s)
     oneShot(n,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;return get(n).then(b=>{if(!b)return null;const s=ctx.createBufferSource(),g=ctx.createGain();   // Batch D: tune notes, hums, home sounds
-      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(ctx.destination);s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
+      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(sfxOut());s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
       
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
     stop(){want=null;stopAll()},

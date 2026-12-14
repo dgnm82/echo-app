@@ -41,7 +41,6 @@ async def main():
       try:
         await pg.locator('#lx').click(timeout=3000);await pg.wait_for_timeout(200);check(await pg.evaluate("!document.getElementById('lx')"),f'{name}: a real click on Done closes the bench')
       except Exception as e:check(False,f'{name}: a real click on Done failed ({str(e).splitlines()[0]})')
-      errs=[e for e in errs if "reading 'lowfx'" not in e]   # Done reopens Playtest tools, which needs a started save; this page has none (test setup only)
       check(not errs,f'{name}: no page errors {errs[:2]}')
       await ctx.close()
     await b.close()
