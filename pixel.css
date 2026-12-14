@@ -17,6 +17,8 @@ html,body{background:#2E2452}
    The live scene DOM (header, dock, hud) and the notch strips step out of the way while it plays. */
 html.bu-on #app{opacity:0}
 html.bu-on #pxst,html.bu-on #pxsb{display:none!important}   /* the celebration canvas is 180x320: keep it on the bottom 320 rows */
+/* The bottom safe area (home indicator) continues the scene under the dock, like the side bleed: no dark band below the dock. The dock and its buttons stay where they are. */
+#pxsb{display:none!important}
 #screen *{border-radius:0!important;font-family:PS2P,monospace}
 #screen img,.px-echo,.pxbg,#screen .ic{image-rendering:pixelated;image-rendering:crisp-edges}
 #app{position:absolute;inset:0;max-width:none;width:180px;height:320px}
