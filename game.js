@@ -1096,8 +1096,15 @@ function how(){
 }
 // Dec 13: dev-only sound timing bench: tap -> click, median + p95 (estimates; see Sound.BENCH_NOTES for what a browser can't see)
 function soundBench(){if(!window.Sound||!Sound.bench)return;const B=Sound.bench(),f=v=>v==null?'-':Math.round(v)+' ms';
-  const d=full(`<h1>Sound timing</h1><p>Tap the button 20 or more times, slowly.</p><div class="row"><button class="btn" id="lt">Tap</button><button class="btn" id="lx">Done</button></div><p id="lr">No taps yet.</p><p>${Sound.BENCH_NOTES}</p>`);
-  const show=()=>{const s=B.stats(),c=Sound.ctx;d.querySelector('#lr').textContent=`${s.n} taps. Tap to sound (estimate): median ${f(s.est.p50)}, p95 ${f(s.est.p95)}. Event delay ${f(s.input.p50)} / ${f(s.input.p95)}, audio queue ${f(s.queue.p50)} / ${f(s.queue.p95)}, base ${f(s.base.p50)}, output ${f(s.out.p50)}`+(c?`, ${c.sampleRate} Hz`:'')+'.'};
+  // Dec 13 (Daniel, iPhone): the long results + notes overflowed the centred .full panel and covered Tap / Done, and it could not scroll.
+  // Bench-only inline styles: panel from the top, clipped; one short summary line; details + notes in one bounded scroll area; buttons in a footer that never shrinks.
+  const d=full(`<h1 style="flex:0 0 auto">Sound timing</h1><p style="flex:0 0 auto;margin:0">Tap the button 20 or more times, slowly.</p><p id="lr" style="flex:0 0 auto;margin:0">No taps yet.</p>`+
+    `<div id="ln" style="flex:0 1 auto;min-height:0;max-height:45vh;overflow-y:auto;-webkit-overflow-scrolling:touch;align-self:stretch;max-width:420px"><p id="ld" style="margin:0 0 8px"></p><p style="margin:0">${Sound.BENCH_NOTES}</p></div>`+
+    `<div class="row" id="lf" style="flex:0 0 auto"><button class="btn" id="lt">Tap</button><button class="btn" id="lx">Done</button></div>`);
+  d.style.justifyContent='flex-start';d.style.overflow='hidden';d.style.padding='12px';d.style.gap='8px';
+  const show=()=>{const s=B.stats(),c=Sound.ctx;
+    d.querySelector('#lr').textContent=`${s.n} taps: median ${f(s.est.p50)}, p95 ${f(s.est.p95)} (estimate)`;
+    d.querySelector('#ld').textContent=`${s.n} taps. Tap to sound (estimate): median ${f(s.est.p50)}, p95 ${f(s.est.p95)}. Event delay ${f(s.input.p50)} / ${f(s.input.p95)}, audio queue ${f(s.queue.p50)} / ${f(s.queue.p95)}, base ${f(s.base.p50)}, output ${f(s.out.p50)}`+(c?`, ${c.sampleRate} Hz`:'')+'.'};
   d.querySelector('#lt').addEventListener('pointerdown',e=>{if(B.tap(e.timeStamp))show()});d.querySelector('#lx').onclick=()=>{d.remove();dev()};return B}
 function dev(){
   const d=full(`<h1>Playtest tools</h1><p>For trying the whole arc quickly.</p><div class="row">
