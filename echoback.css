@@ -63,6 +63,8 @@
 .eibpuff.go{animation:eibpuff .8s ease-out}
 @keyframes eibpuff{0%{opacity:.9;transform:scale(.4)}100%{opacity:0;transform:translateY(-14px) scale(1.4)}}
 .eibtiles{position:absolute;left:8%;right:8%;top:30%;display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:auto;z-index:5}
+/* Length chooser (Ancient Echoes tile + Same as last time + A little one): laid out in the free band between the speech bubble and the pads, evenly spaced, instead of starting at 30% and running into the pads / off the bottom. */
+.eib:has(.eibanc) .eibtiles,.eibtiles:has(.eibtile.small){top:14%;bottom:13%;justify-content:space-evenly;gap:0}
 .eibtiles[hidden]{display:none}
 .eibtile{display:flex;flex-direction:column;align-items:center;gap:6px;border:3px solid #3B2A5C;border-radius:14px;background:#fff6e6;color:#3B2A5C;font:inherit;cursor:pointer}
 .eibtile.big{width:86%;padding:14px 10px;font-size:1.15em}
