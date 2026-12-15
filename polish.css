@@ -88,3 +88,19 @@
 #screen .obfield input{border-radius:var(--toy-r-chip);font-size:var(--toy-fs-h)}
 #screen :is(#obnext,#obskip,#ornext){min-height:var(--toy-btn);padding:2px 12px;font-size:var(--toy-fs-h)}
 #screen button.obhint{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:var(--toy-tap);padding:2px 12px;text-shadow:none;font-size:var(--toy-fs-h);line-height:var(--toy-lh-h)}
+
+/* ---- p1b fix pass (Dec 14) ---- */
+/* 1: the living-den foreground (.den-wrap, bottom edge ~10 virtual px below the dock top) painted over the top of the dock buttons and clipped the icons.
+   Lift the dock above the scene so the icons sit fully on their buttons. Below the bond-up canvas (z 60) and wipe (z 70). */
+#screen .dock{position:relative;z-index:3}
+/* 2: the round top-bar buttons carry a 3px lip under them; give the bar room below so the lip stays inside the cream bar */
+#screen .top{padding-bottom:4px}
+/* 4: friendship-step speech line sits 74px up, but the Feed / Hug choice panel is 95px tall: the Play panel is 170px tall (Feed / Hug 95px), plus a 3px gap and the bubble tail */
+#screen:has(#overlay .choices) .bondup-ui .buline{bottom:176px}
+/* 5: "Song growing" banner as a soft card */
+#screen .bondup-ui .bubanner{border:0;border-radius:var(--toy-r-card);background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 var(--toy-lip) 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff;padding:6px 5px}
+#screen .bondup-ui .bubanner b{font-weight:600}
+/* 5: animal and colour onboarding cards match the family cards */
+#screen .orcard:not(.orfamcard),#screen .orchip{border:0;border-radius:var(--toy-r-card);background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 var(--toy-lip) 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff}
+#screen :is(.orcard:not(.orfamcard),.orchip):active{transform:translateY(var(--toy-press));box-shadow:0 1px 0 var(--toy-cream-lip)}
+#screen .orchip i{border-radius:3px}
