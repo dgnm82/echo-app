@@ -53,7 +53,7 @@
 #screen .btn:disabled,#screen .btn[aria-disabled=true]{--bt-ink:var(--toy-off-ink);color:var(--toy-off-ink);background:var(--toy-off);box-shadow:0 2px 0 var(--toy-off-lip);opacity:1;transform:none}
 
 /* ---- home dock ---- */
-#screen .dock{gap:var(--toy-sp-2);padding:3px 3px 5px;background:var(--toy-plum)}
+#screen .dock{gap:var(--toy-sp-2);padding:3px 3px 5px;background:transparent}   /* no plum bar: the dock buttons sit straight on the grass */
 #screen .dock .btn{min-height:32px;height:auto;border-radius:12px;font-size:var(--toy-fs-body);line-height:var(--toy-lh-body);padding:2px 0 3px;gap:1px}
 #screen .dock .btn:nth-child(2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip)}
 #screen .dock .btn:nth-child(3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip)}

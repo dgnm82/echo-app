@@ -302,7 +302,12 @@ function bleedStrips(){const sc=document.getElementById('screen');if(!sc)return;
   const col=y=>{try{for(const e of document.elementsFromPoint(cx,y)){const h=e.closest&&e.closest('.top,.dock,.choices');if(h){const b=getComputedStyle(h).backgroundColor;if(b&&!/rgba\(.*, 0\)|transparent/.test(b))return b}}}catch(_){}return null};
   const put=(e,c,top,h)=>{if(c&&h>.5){e.style.cssText=`position:fixed;pointer-events:none;left:${BL.x}px;width:${cw}px;top:${top}px;height:${h}px;background:${c}`}else e.style.display='none'};
   const q=1/(window.devicePixelRatio||1);   // each strip tucks one device pixel under the header / dock (fractional scales round the screen's edge, which would show a 1px seam of scene art)
-  put(T,stretch&&col(BL.y+s*.5),0,BL.y+q);put(Bm,stretch&&col(BL.y+ch-s*.5),BL.y+ch-q,innerHeight-BL.y-ch+q)}
+  // the cream top strip spans the whole viewport width and runs from the top edge down to the bottom of the header, so the cream banner reaches both screen edges
+  // (behind the header it is hidden by the header's own cream); it is only as tall as the header plus the real notch inset
+  const hd=stretch&&document.querySelector('#app>.top'),tc=hd&&col(BL.y+s*.5),hr=hd&&hd.getBoundingClientRect();
+  // z-index 1: on short phones the den art reaches up past the header into the notch inset and would paint over the strip; the strip is clipped to everything
+  // except the header's own rectangle, so the header and its buttons stay untouched on top
+  if(tc&&hr.bottom>.5){const hb=hr.bottom;T.style.cssText=`position:fixed;pointer-events:none;z-index:1;left:0;width:100%;top:0;height:${hb}px;background:${tc};box-sizing:border-box;border-bottom:${s}px solid ${getComputedStyle(hd).borderBottomColor};clip-path:polygon(0 0,100% 0,100% 100%,${hr.right}px 100%,${hr.right}px ${hr.top}px,${hr.left}px ${hr.top}px,${hr.left}px 100%,0 100%)`}else T.style.display='none';put(Bm,stretch&&col(BL.y+ch-s*.5),BL.y+ch-q,innerHeight-BL.y-ch+q)}
 // The friendship celebration (a 180x320 canvas that dims and zooms itself) is handled like a game canvas: bleedLayers hands it to the bleed, whose bars follow its own picture
 // (top row up, ground colour down, per-row median at the sides), so dim and zoom reach the screen edges. bondup.js fires 'bondframe' after each frame to repaint the bars.
 function buSync(){const sc=document.getElementById('screen');if(!sc)return;const on=!!sc.querySelector('canvas.bondup'),R=document.documentElement;if(R.classList.contains('bu-on')!==on){R.classList.toggle('bu-on',on);bleedSoon(0)}}
