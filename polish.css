@@ -1,0 +1,90 @@
+/* UI polish phase 1 (Dec 14): soft toy look for UI chrome only. Pixel scenes and creatures are untouched.
+   Sizes are VIRTUAL px inside #screen (scaled by s = --px-k / devicePixelRatio, s >= 2 on phones), so 22 virtual px >= 44 CSS px tap target. */
+@font-face{font-family:Fredoka;src:url(fonts/Fredoka-Variable-latin.woff2) format('woff2');font-weight:300 700;font-style:normal;font-display:block;
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Fredoka;src:url(fonts/Fredoka-Variable-latin-ext.woff2) format('woff2');font-weight:300 700;font-style:normal;font-display:block;
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+:root{
+  /* colours */
+  --toy-ink:#3B2A5C; --toy-ink-deep:#24162C; --toy-plum:#3B2A5C; --toy-plum-deep:#2E2452;
+  --toy-cream:#FFF6E6; --toy-cream-lip:#E3D2B4;
+  --toy-gold:#FFD27A; --toy-gold-top:#FFE08F; --toy-gold-lip:#E0A23E;
+  --toy-green:#A8E29A; --toy-green-top:#C9F0B8; --toy-green-lip:#6DB274;
+  --toy-pink:#FF8FB8; --toy-pink-top:#FFB3CE; --toy-pink-lip:#D8558A;
+  --toy-blue:#5FB8F2; --toy-blue-top:#8FD3FF; --toy-blue-lip:#3A86BE;
+  --toy-off:#E4DCCB; --toy-off-lip:#BFB39C; --toy-off-ink:#4E4070;
+  /* spacing */
+  --toy-sp-1:2px; --toy-sp-2:4px; --toy-sp-3:6px; --toy-sp-4:8px;
+  /* radii */
+  --toy-r-pill:999px; --toy-r-card:10px; --toy-r-chip:8px;
+  /* type scale (virtual px) */
+  --toy-font:Fredoka,'Trebuchet MS',system-ui,sans-serif;
+  --toy-fs-h:12px; --toy-lh-h:14px; --toy-fs-body:10px; --toy-lh-body:12px; --toy-fs-small:9px; --toy-lh-small:11px;
+  /* buttons */
+  --toy-tap:22px; --toy-btn-h:24px; --toy-lip:3px; --toy-press:2px;
+}
+/* Fredoka for all UI text (scene art is images, so nothing drawn changes) */
+#screen,#screen *{font-family:var(--toy-font)}
+#screen{font-size:var(--toy-fs-body);line-height:var(--toy-lh-body)}
+#screen :is(p,label,small,b,li,span,div,h2,h3){font-size:var(--toy-fs-body);line-height:var(--toy-lh-body)}
+#screen [style*="font-size"]{font-size:var(--toy-fs-body)!important;line-height:var(--toy-lh-body)!important}
+#screen h1{font-size:var(--toy-fs-h);line-height:var(--toy-lh-h)}
+#screen button,#screen input{font-weight:600}
+
+/* ---- shared button: toy pill with a thick bottom lip; pressed = moves down and the lip shrinks ---- */
+#screen .btn,#screen .obtap,#screen button.obhint{
+  --bt-top:var(--toy-gold-top); --bt-face:var(--toy-gold); --bt-lip:var(--toy-gold-lip); --bt-ink:var(--toy-ink);
+  box-sizing:border-box;border:0;border-radius:var(--toy-r-pill);color:var(--bt-ink);
+  background:linear-gradient(var(--bt-top),var(--bt-face));
+  box-shadow:0 var(--toy-lip) 0 var(--bt-lip),inset 0 1.5px 0 rgba(255,255,255,.55);
+  font-family:var(--toy-font);font-weight:600;font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);letter-spacing:.1px;
+  min-height:var(--toy-tap);min-width:var(--toy-tap);padding:2px 8px;
+  transition:transform 60ms ease-out,box-shadow 60ms ease-out}
+#screen .btn:active,#screen .obtap:active,#screen button.obhint:active{transform:translateY(var(--toy-press));box-shadow:0 calc(var(--toy-lip) - var(--toy-press)) 0 var(--bt-lip),inset 0 1px 0 rgba(255,255,255,.4)}
+/* primary: blue */
+#screen :is(#obnext,#ornext,.obnextbtn,#orkeep){--bt-top:var(--toy-blue-top);--bt-face:var(--toy-blue);--bt-lip:var(--toy-blue-lip);--bt-ink:var(--toy-ink)}
+/* secondary: cream */
+#screen :is(#obskip,.btn.small:not(.ico)){--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip);--bt-ink:var(--toy-ink)}
+/* selected: deeper face + ink ring + a check mark, so it never depends on colour alone */
+#screen :is(.btn,.orcard).sel{box-shadow:0 var(--toy-lip) 0 var(--bt-lip,var(--toy-gold-lip)),0 0 0 2px var(--toy-ink),inset 0 1.5px 0 rgba(255,255,255,.55);outline:none;filter:saturate(1.15) brightness(.97)}
+#screen :is(.orcard,.orchip).sel::after{content:"\\2713";position:absolute;right:3px;top:2px;font-size:10px;line-height:10px;color:var(--toy-ink);font-weight:700}
+#screen :is(.orcard,.orchip){position:relative}
+/* disabled: flat, no lip, muted but >= 4.5:1 text contrast */
+#screen .btn:disabled,#screen .btn[aria-disabled=true]{--bt-ink:var(--toy-off-ink);color:var(--toy-off-ink);background:var(--toy-off);box-shadow:0 2px 0 var(--toy-off-lip);opacity:1;transform:none}
+
+/* ---- home dock ---- */
+#screen .dock{gap:var(--toy-sp-2);padding:3px 3px 5px;background:var(--toy-plum)}
+#screen .dock .btn{min-height:32px;height:auto;border-radius:12px;font-size:var(--toy-fs-body);line-height:var(--toy-lh-body);padding:2px 0 3px;gap:1px}
+#screen .dock .btn:nth-child(2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip)}
+#screen .dock .btn:nth-child(3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip)}
+#screen .dock .btn:nth-child(4){--bt-top:var(--toy-blue-top);--bt-face:var(--toy-blue);--bt-lip:var(--toy-blue-lip)}
+
+/* ---- top bar: 18px icon buttons become 22px (44 CSS px) targets; the bar grows with them ---- */
+#screen .top{height:auto;min-height:var(--toy-tap);padding:1px 2px;gap:var(--toy-sp-1)}
+#screen .top b{font-size:var(--toy-fs-h);font-weight:600}
+#screen .top .btn.small.ico{width:var(--toy-tap);height:var(--toy-tap);min-width:var(--toy-tap);min-height:var(--toy-tap);border-radius:50%;--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip)}
+#screen .top #bond{border-radius:var(--toy-r-chip)}
+
+/* ---- choice menus (Feed, Play, Hug ...) ---- */
+#screen .choices .btn,#overlay .choices .btn{min-height:var(--toy-btn);border-radius:var(--toy-r-pill);font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);padding:3px 8px;gap:5px}
+#overlay .choices .btn{--bt-top:var(--toy-gold-top);--bt-face:var(--toy-gold);--bt-lip:var(--toy-gold-lip);border:0;color:var(--toy-ink);background:linear-gradient(var(--bt-top),var(--bt-face));box-shadow:0 var(--toy-lip) 0 var(--bt-lip),inset 0 1.5px 0 rgba(255,255,255,.55);font-family:var(--toy-font);font-weight:600}
+#overlay .choices .btn:nth-child(2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
+#overlay .choices .btn:nth-child(3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
+#overlay .choices .btn:active{transform:translateY(var(--toy-press));box-shadow:0 calc(var(--toy-lip) - var(--toy-press)) 0 var(--bt-lip)}
+#screen .choices .hint,#overlay .choices .hint{font-family:var(--toy-font);font-size:var(--toy-fs-body);font-weight:500}
+
+/* ---- title: Tap to start ---- */
+#screen .scene.ttl .obtap{background:linear-gradient(var(--toy-gold-top),var(--toy-gold));border-radius:var(--toy-r-pill);height:var(--toy-btn);width:auto;min-width:80px;padding:0 12px;top:276px;left:50%;transform:translateX(-50%);font-size:var(--toy-fs-h);white-space:nowrap;animation:none}
+#screen .scene.ttl .obtap:active{transform:translateX(-50%) translateY(var(--toy-press))}
+
+/* ---- onboarding ---- */
+#screen .obchip{min-height:var(--toy-tap);padding:2px 8px;font-size:var(--toy-fs-h);border-radius:var(--toy-r-pill)}
+#screen .obchips{gap:var(--toy-sp-2) var(--toy-sp-2)}
+#screen .orcard.orfamcard{border:0;border-radius:var(--toy-r-card);background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 var(--toy-lip) 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff}
+#screen .orcard.orfamcard:active{transform:translateY(var(--toy-press));box-shadow:0 1px 0 var(--toy-cream-lip)}
+#screen .orcard.orfamcard span{font-size:var(--toy-fs-h);font-weight:600;letter-spacing:0}
+#screen .obpanel{border-radius:var(--toy-r-card)}
+#screen .obpanel b{font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);font-weight:600;font-style:normal}
+#screen .obfield input{border-radius:var(--toy-r-chip);font-size:var(--toy-fs-h)}
+#screen :is(#obnext,#obskip,#ornext){min-height:var(--toy-btn);padding:2px 12px;font-size:var(--toy-fs-h)}
+#screen button.obhint{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-height:var(--toy-tap);padding:2px 12px;text-shadow:none;font-size:var(--toy-fs-h);line-height:var(--toy-lh-h)}
