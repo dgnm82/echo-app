@@ -104,3 +104,16 @@
 #screen .orcard:not(.orfamcard),#screen .orchip{border:0;border-radius:var(--toy-r-card);background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 var(--toy-lip) 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff}
 #screen :is(.orcard:not(.orfamcard),.orchip):active{transform:translateY(var(--toy-press));box-shadow:0 1px 0 var(--toy-cream-lip)}
 #screen .orchip i{border-radius:3px}
+
+/* ---- p2 (Dec 15) ---- */
+/* 1: choice menus (Feed, Play, Hug, talk ...): no plum panel, like the home dock; each option is only as wide as its icon + words,
+   stacked and centred, with clear space between the buttons and from the screen edges */
+#overlay .choices{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 12px calc(4px + var(--px-safe-b,0px));background:transparent;border-top:0}
+#overlay .choices .btn{width:auto;max-width:100%;padding:3px 14px}
+#overlay .choices .lbl{white-space:nowrap}
+/* the dock stays laid out but hidden while a choice panel is open (the old plum panel covered it; without it the dock showed through and overlapped the options) */
+#screen:has(#overlay .choices) .dock{visibility:hidden}
+/* the hint stays readable over the grass on a small cream pill */
+#overlay .choices .hint{align-self:center;padding:0 8px;border-radius:var(--toy-r-pill);background:var(--toy-cream);color:var(--toy-ink);box-shadow:0 2px 0 var(--toy-cream-lip)}
+/* 2: speech bubble text centred, single- and multi-line */
+#screen .bubble{text-align:center}

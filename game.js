@@ -1373,6 +1373,9 @@ function linesGame(){
 }
 // head-touch v1: top opaque row of a sprite frame near its anchor x (±4 px), cached per image+rect
 function g2Top(im,sx,sy,sw,sh){const k=sx+','+sy;im._top=im._top||{};if(k in im._top)return im._top[k];const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');x.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);let d;try{d=x.getImageData(0,0,sw,sh).data}catch(e){return null}let top=null,lo=sw,hi=-1;for(let y=0;y<sh;y++){for(let xx=0;xx<sw;xx++)if(d[(y*sw+xx)*4+3]>40){if(top==null)top=y;if(y<top+12){lo=Math.min(lo,xx);hi=Math.max(hi,xx)}}if(top!=null&&y>=top+12)break}return im._top[k]=top==null?null:{top,cx:(lo+hi)/2}}   // head = the frame's top 12 rows (the sit-engine head is the highest part)
+// p2 Berry Catch: body catch. Half-width of the sprite's opaque pixels from its anchor x, mirrored (the union of both facings), plus the
+// 8 px item half-width, so an item touching the body is caught whichever way the Echo faces. Cached per image+rect.
+function bodyR(im,sx,sy,sw,sh,ax){const k='b'+sx+','+sy;im._top=im._top||{};if(k in im._top)return im._top[k];const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');x.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);let d;try{d=x.getImageData(0,0,sw,sh).data}catch(e){return null}let lo=sw,hi=-1;for(let y=0;y<sh;y++)for(let xx=0;xx<sw;xx++)if(d[(y*sw+xx)*4+3]>40){lo=Math.min(lo,xx);hi=Math.max(hi,xx)}return im._top[k]=hi<0?null:Math.max(ax-lo,hi+1-ax)+8}
 // ---------- Games v2 §3.3 / §3.4: Berry Catch / Starfall Catch and Pancake Tower / Cloud Steps (happy ends, flat rewards) ----------
 function g2Frames(fox){return PIXEL.runFrames(SPR(),S.g)}
 function g2Img(IM,k,src){const im=IM[k]=new Image();im.onerror=()=>{const f=src.replace(/run\/[^/]+\/([^/]+\/)/,"run/$1");if(f!==src&&!im.src.endsWith(f))im.src=f};im.src=src;return im}   // catch ears v1: missing look frames fall back to fox
@@ -1403,16 +1406,17 @@ function catchGame(){
   function draw(){if(!document.getElementById('cc'))return;cx.clearRect(0,0,180,300);if(g2ok(IM.bg))cx.drawImage(IM.bg,0,-20);if(g2ok(IM.canopy))cx.drawImage(IM.canopy,-8,6);const low=lowFx();
     for(const it of g.items){const im=it.gold?IM.gold:IM[ITEMS[it.id%4]],x=Math.round(it.x-8),y=Math.round(it.y-8);if(it.gold)drawGlow(cx,x+8,y+8,performance.now());if(g2ok(im))cx.drawImage(im,x,y,16,16)}
     g.lands.forEach((x,i)=>{const im=IM[ITEMS[i%4]];if(g2ok(im))cx.drawImage(im,Math.round(x-6),A.LINE+34,12,12)});
-    const dx=g.tx-g.x;if(fx==null&&Math.abs(dx)>1)face=dx>0?1:-1;const moving=Math.abs(dx)>1,an=IM.anch;
+    const dx=g.tx-g.x;if(Math.abs(dx)>3)face=dx>0?1:-1;   // p2: face the way the body moves (never a stale facing while it slides; under 3 px it keeps its facing, so a finger wobble at rest does not flip it)
+    const moving=Math.abs(dx)>1,an=IM.anch;
     const stg=glowNow(),pal=(S.g&&S.g.pal)||FR.pal;
     if(fox){const k=happy>0?'run_happy':moving?'run'+((F/5|0)%6):'run0',im=IM[k],a=(an&&(an[SPR()+'_basket']||an.slyte_basket)[FR.sk]&&(an[SPR()+'_basket']||an.slyte_basket)[FR.sk][k])||[22,22],top=A.LINE+4-a[1];
-      if(g2ok(IM.run0)&&an){const h=g2Top(IM.run0,0,0,IM.run0.width,IM.run0.height);if(h){g.headY=A.LINE+4-a[1]+h.top;g.headDX=face*(h.cx-a[0])}}
+      if(g2ok(IM.run0)&&an){const h=g2Top(IM.run0,0,0,IM.run0.width,IM.run0.height);if(h){g.headY=A.LINE+4-a[1]+h.top;g.headDX=0;g.bodyR=bodyR(IM.run0,0,0,IM.run0.width,IM.run0.height,a[0])}}
       if(g2ok(im)){cx.save();if(face<0){cx.translate(Math.round(g.x)*2,0);cx.scale(-1,1)}const au=PIXEL.aura(im,0,0,pal,stg,(F/15)|0,low);if(au)cx.drawImage(au,Math.round(g.x-a[0])-13,top-13);cx.drawImage(im,Math.round(g.x-a[0]),top);if(g2ok(IM.car))cx.drawImage(IM.car,Math.round(g.x-a[0])+a[0]-11,top+a[1]+2-10);cx.restore()}}
     else{   // H18: the bird flies: airborne (body centre y ~188..204, well above the y=236 ground line), 4-frame wingbeat + whole-pixel hover bob,
             // left/right facing, glide_happy on a catch, a faint starry wing trail; no nest, nothing slides on the turf. Missed items still fall to A.LINE.
       const fi=(F/6|0)%4,a=(an&&(an[SPR()+'_nest']||an.whimber_nest)[FR.sk]&&(an[SPR()+'_nest']||an.whimber_nest)[FR.sk]['fly'+fi])||[24,44];
       const bob=low?0:Math.round(Math.sin(F/9)*3),top=BIRD_TOP+bob,bx=Math.round(g.x-24);
-      if(g2ok(IM.fly)){const h=g2Top(IM.fly,0,FR.row*48,48,48);if(h){g.headY=top+h.top;g.headDX=(PIXEL.flipFor(curLook(),face)?-1:1)*(h.cx-24)}else g.headY=top+12}else g.headY=top+12;
+      if(g2ok(IM.fly)){const h=g2Top(IM.fly,0,FR.row*48,48,48);if(h){g.headY=top+h.top;g.headDX=0;g.bodyR=bodyR(IM.fly,0,FR.row*48,48,48,24)}else g.headY=top+12}else g.headY=top+12;
       if(moving&&!low){cx.save();for(let k=1;k<=3;k++){cx.globalAlpha=.32-k*.09;cx.fillStyle=k%2?'#FFF4C8':'#FFD27A';cx.fillRect(bx+24-face*(10+k*5),top+26+((F+k)%3),k===1?2:1,k===1?2:1)}cx.restore()}
       cx.save();if(PIXEL.flipFor(curLook(),face)){cx.translate(bx*2+48,0);cx.scale(-1,1)}   // face the way it flies (chicken/dove/pigeon/duck face left natively)
       if(happy>0&&g2ok(IM.fly_happy)){const au=PIXEL.aura(IM.fly_happy,0,0,pal,stg,(F/15)|0,low);if(au)cx.drawImage(au,bx-13,top-13);cx.drawImage(IM.fly_happy,bx,top)}
@@ -1429,15 +1433,12 @@ function catchGame(){
     g2Banner(gs,G.catchBanner);talk(B(r.isBest&&!firstEver?'catch_best':'catch_end',{n}),2400);
     setTimeout(()=>{draw();stop();endCard({game:'catch',unit:G.units.catch,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`longest streak ${g.longest}`,`goldens ${g.golds}`],onAgain:catchGame})},900)}
   const xOf=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(180,(e.clientX-r.left)*180/r.width))};   // LIST2 #4: edge to edge
-  // C4 touch: the head follows ONE finger (the newest; other/stale pointer ids are ignored) and the target is re-aimed every frame from it.
-  // Facing mirrors the fox's head offset (~15px), so it must not depend on the target (that loop made turns jitter): a touch faces the side
-  // the finger lands on (past the head by more than the offset), a drag faces the way the finger travels (after 10px back from its turn point).
-  const hdx=f=>f*Math.abs(g.headDX||0);
-  // after a drag turn the body holds (never steps back against the drag) until the finger is past the mirrored head
-  function aim(){if(fx==null)return;let t=fx-hdx(face);if(hold){if((t-g.x)*face>=0)hold=false;else t=g.x}CatchEngine.moveTo(g,t)}
-  const turn=(f,drag)=>{if(f&&f!==face){face=f;hold=fox&&!!drag}};
-  const pdn=e=>{if(e.target.closest&&e.target.closest('button,.top,.g2card'))return;e.preventDefault();pid=e.pointerId;hold=false;fx=ext=xOf(e);const d=fx-(g.x+hdx(face));if(Math.abs(d)>Math.abs(g.headDX||0)+4)turn(Math.sign(d));try{gs.setPointerCapture(e.pointerId)}catch(_){}aim()};
-  const pmv=e=>{if(e.pointerId!==pid)return;fx=xOf(e);if((fx-ext)*face>0)ext=fx;else if(Math.abs(fx-ext)>=10){turn(-face,1);ext=fx}aim()};
+  // C4 touch: the body follows ONE finger (the newest; other/stale pointer ids are ignored) and the target is re-aimed every frame from it.
+  // p2: the body anchor g.x (the mirror axis, and the basket) goes under the finger, so turning never moves the target: no slide back and forth.
+  // Facing only mirrors the sprite; draw() faces the way the body moves.
+  function aim(){if(fx==null)return;CatchEngine.moveTo(g,fx)}
+  const pdn=e=>{if(e.target.closest&&e.target.closest('button,.top,.g2card'))return;e.preventDefault();pid=e.pointerId;fx=xOf(e);try{gs.setPointerCapture(e.pointerId)}catch(_){}aim()};
+  const pmv=e=>{if(e.pointerId!==pid)return;fx=xOf(e);aim()};
   const pup=e=>{if(e.pointerId===pid){pid=null;fx=null}};
   // LIST2 #4: the whole game area takes the finger (not just the canvas), so a touch at the very edge of the screen still steers
   gs.addEventListener('pointerdown',pdn);gs.addEventListener('pointermove',pmv);['pointerup','pointercancel','lostpointercapture'].forEach(n=>gs.addEventListener(n,pup));

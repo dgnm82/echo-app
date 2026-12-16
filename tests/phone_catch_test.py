@@ -49,13 +49,22 @@ async def main():
       for u in (0.5,179.5):
         await tch('touchStart',u);await pg.wait_for_timeout(700);ed.append(await pg.evaluate("[__catch.x,__catch.x+(__catch.headDX||0)]"));await tch('touchEnd',0);await pg.wait_for_timeout(50)
       print(kind,'edges',ed);assert ed[0][1]<=8 and ed[1][1]>=172,ed
-      # head-touch v1: caught the moment the item touches the head top (well above the ground/nest line), head-only
+      # head-touch v1: caught the moment the item touches the head top (well above the ground/nest line)
       hv=await pg.evaluate("""new Promise(r=>{const g=__catch,A=CatchEngine.F;let it=null,last=0,n0=g.n;const iv=setInterval(()=>{if(g.headY==null)return;
         if(!it){it=g.items.find(i=>!i.gold&&i.y<120);if(!it)return;n0=g.n;g.tx=g.x;it.sway=0}
         it.x=it.x0=g.x+(g.headDX||0);g.tx=g.x;if(g.items.includes(it))last=it.y;else{clearInterval(iv);r({dx:g.headDX,headY:g.headY,LINE:A.LINE,last,caught:g.n>n0})}},5)})""")
-      bv=await pg.evaluate("""new Promise(r=>{const g=__catch;let it=null,n0=g.n;const iv=setInterval(()=>{if(!it){it=g.items.find(i=>!i.gold&&i.y<120);if(!it)return;n0=g.n;it.sway=0}
-        it.x=it.x0=g.x+(g.headDX||0)+(g.headDX>0?-1:1)*(CatchEngine.headR(g)+8);g.tx=g.x;if(!g.items.includes(it)){clearInterval(iv);r(g.n>n0)}},5)})""")
-      assert not bv,'body (not head) must not catch'
+      # p2 body catch: an item over the body on either side of the anchor is caught (was head-only, and the head moved with the facing)
+      async def drop(off):
+        return await pg.evaluate("""o=>new Promise(r=>{const g=__catch;g.spawnT=1e9;let it=null,n0=g.n,t0=performance.now();const iv=setInterval(()=>{if(!it){it=g.items.find(i=>!i.gold&&i.y<120);if(!it){it={x:90,x0:90,y:40,v:60,gold:false,id:1,sway:0,ph:0}}if(!it){if(performance.now()-t0>8000){clearInterval(iv);r('noitem')}return}n0=g.n;it.sway=0;g.items=[it]}
+        it.x=it.x0=g.x+o;g.tx=g.x;   // only this item, so another berry caught by the wide body cannot count
+        if(!g.items.includes(it)){clearInterval(iv);r(g.n>n0)}},5)})""",off)
+      bodyR=await pg.evaluate("__catch.bodyR")
+      res={s:await drop(s*(bodyR-3)) for s in (-1,1)}
+      out={s:await drop(s*(bodyR+12)) for s in (-1,1)}
+      print(kind,'body catch',{'bodyR':bodyR,'on body':res,'outside':out})
+      assert all(v is True for v in res.values()),res
+      assert all(v is False for v in out.values()),out
+      await pg.evaluate("__catch.spawnT=0.5")   # drops paused spawning; let berries fall again for the end-of-game check
       print(kind,'head-touch',hv);assert hv['caught'] and hv['headY']<hv['LINE']-10 and hv['headY']-12<=hv['last']+8<=hv['headY']+2,hv
       seen=False
       await pg.evaluate("setInterval(()=>{if(window.__catch&&!__catch.done){const it=__catch.items[0];CatchEngine.moveTo(__catch,it&&it.x<90?175:5)}},50)")   # dodge: let them land
