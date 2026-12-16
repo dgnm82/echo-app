@@ -108,8 +108,10 @@
 /* ---- p2 (Dec 15) ---- */
 /* 1: choice menus (Feed, Play, Hug, talk ...): no plum panel, like the home dock; each option is only as wide as its icon + words,
    stacked and centred, with clear space between the buttons and from the screen edges */
-#overlay .choices{display:flex;flex-direction:column;align-items:center;gap:3px;padding:3px 12px calc(4px + var(--px-safe-b,0px));background:transparent;border-top:0}
-#overlay .choices .btn{width:auto;max-width:100%;padding:3px 14px}
+#overlay:has(> .choices){display:flex;justify-content:center}   /* .choices has margin:0!important, so centre the shrink-wrapped panel from the overlay */
+/* p2b: the panel shrinks to its widest option (width:max-content) and every button stretches to that width, so the stack is even */
+#overlay .choices{display:flex;flex-direction:column;align-items:stretch;width:max-content;max-width:100%;box-sizing:border-box;gap:3px;padding:3px 12px calc(4px + var(--px-safe-b,0px));background:transparent;border-top:0}
+#overlay .choices .btn{width:auto;max-width:100%;padding:3px 14px;justify-content:center}
 #overlay .choices .lbl{white-space:nowrap}
 /* the dock stays laid out but hidden while a choice panel is open (the old plum panel covered it; without it the dock showed through and overlapped the options) */
 #screen:has(#overlay .choices) .dock{visibility:hidden}
