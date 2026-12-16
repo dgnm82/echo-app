@@ -47,7 +47,7 @@ function close(){const o=document.querySelector('.msn');if(o)o.remove()}
 M.offer=function(){if(!DATA||!host||document.querySelector('.msn'))return false;const sc=host.sc();if(!sc)return false;
   let m=null;host.state(st=>{m=M.canOffer(DATA,st,host.level(),{now:Date.now(),sessions:host.sessions(),care:host.care(),offered:SES.offered})});if(!m)return false;
   SES.offered=true;const l=host.line(m.give);const d=document.createElement('div');d.className='msn msncard';
-  d.innerHTML=img(m.card,34,39,'msnc')+`<div class="msnbox"><div class="msnline">${(l&&l.text)||''}</div><button class="msnok" id="msnok">OK!</button></div>`;sc.appendChild(d);
+  d.innerHTML=`<div class="msnsoft"><img src="px/missions/pic_${m.id}.png" class="msnc" alt="" draggable="false"><div class="msnline">${(l&&l.text)||''}</div><button class="btn msnok" id="msnok">Let's listen!</button></div>`;sc.appendChild(d);   // p3: one soft cream card, one picture per mission, shared pill button
   d.querySelector('#msnok').onclick=e=>{e.stopPropagation();host.state(st=>M.give(st,m.id,Date.now()));close();if(W.SFX)try{W.SFX('ui_confirm')}catch(_){}};
   return m.id};
 M.ask=function(){if(!DATA||!host||SES.asked||document.querySelector('.msn'))return false;const sc=host.sc();if(!sc)return false;

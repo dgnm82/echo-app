@@ -119,3 +119,10 @@
 #overlay .choices .hint{align-self:center;padding:0 8px;border-radius:var(--toy-r-pill);background:var(--toy-cream);color:var(--toy-ink);box-shadow:0 2px 0 var(--toy-cream-lip)}
 /* 2: speech bubble text centred, single- and multi-line */
 #screen .bubble{text-align:center}
+
+/* ---- p3 (Dec 15) ---- */
+/* listening card: one soft cream card (like the onboarding cards) with one picture for the mission, the line, and the shared pill button */
+#sc .msncard .msnsoft{position:absolute;left:24px;top:36px;width:132px;box-sizing:border-box;padding:6px 8px 9px;display:flex;flex-direction:column;align-items:center;gap:5px;border-radius:var(--toy-r-card);background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 var(--toy-lip) 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff}
+#sc .msncard img.msnc{position:static;width:72px;height:40px}
+#sc .msncard .msnline{width:100%;background:transparent;border:0;border-radius:0;padding:0;text-align:center;color:var(--toy-ink)}
+#sc .msncard .msnok{position:relative;width:auto;height:auto;min-height:var(--toy-btn);padding:3px 12px;background:linear-gradient(var(--bt-top),var(--bt-face));font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);white-space:nowrap}
