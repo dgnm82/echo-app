@@ -13,10 +13,11 @@
 .eibn.long::after{content:"";position:absolute;left:100%;top:12px;width:24px;height:8px;background:url(px/eib/hold.png) no-repeat;
   background-size:900% 100%;background-position:calc(var(--h) * 12.5%) 0;image-rendering:pixelated}
 /* Nov 3 (LIST #1): the pads are one even row on a shared baseline (no stair-step), each pad an equal share of the row (at most 26px),
-   so 8 pads fit 180px with room for their labels; more than 8 (not shipped today) wrap into an even 2-row grid. */
+   so 8 pads fit 180px with room for their labels; more than 8 (not shipped today) wrap into an even 2-row grid. Wave 1: the 2-row column count is --pc, not --c, because each pad sets --c to its sprite column, which shrank every pad in the 2-row grid to ~1px. */
 .eibpads{position:absolute;left:2%;right:2%;bottom:3%;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:2px;padding:0;
   pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--w:min(26px, calc((100% - (var(--n,8) - 1) * 2px) / var(--n,8)))}
-.eibpads.two{display:grid;--w:min(26px, calc((100% - (var(--c,5) - 1) * 2px) / var(--c,5)));grid-template-columns:repeat(var(--c,5),var(--w));justify-content:center;row-gap:12px}
+.eibpads.two{display:grid;grid-template-columns:repeat(var(--pc,5),minmax(0,26px));justify-content:center;row-gap:12px}
+.eibpads.two .eibpad{width:100%}   /* a % inside --w resolves against the grid cell here (circular), so the cell caps at 26px and the pad fills it */
 .eibpad{flex:none;width:var(--w);height:auto;aspect-ratio:1/1;margin:0;padding:0;border:0;border-radius:0;
   background:url(px/eib/pads.png?v=10col) no-repeat;background-size:1000% 200%;background-position:calc(var(--c) * 100% / 9) 0;image-rendering:pixelated;
   touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
@@ -120,3 +121,14 @@
 .bkanccap{min-height:1.2em;margin:4px 0 0;font-size:.9em}
 /* While the length chooser is up (before a length is picked) nothing sits behind the cards: the 5 round beads and the Echo (with its aura) wait, hidden, until a tile is picked (.eibtiles[hidden] again). */
 #gs.eibgame:has(.eibtiles:not([hidden])) .eibbeads,#gs.eibgame:has(.eibtiles:not([hidden])) #cr{visibility:hidden}
+/* Wave 1 (Dec 19): Ancient Echo guest pads. While the Ancient Echo sings, notes outside the child's pads join the pad row in pitch order,
+   dimmed and with a dotted cream ring so they read as "listen only"; they light as they sound and leave before the child's turn. */
+.eibpad.guest{opacity:.72;outline:2px dashed #FFF6E6;outline-offset:-2px;pointer-events:none}
+.eibpad.guest.on{opacity:1;outline-style:solid}
+/* Wave 1: a correct tap makes the Echo bounce a little (transform is free: the singing sway is on the inner sprite) */
+#gs.eibgame .eibecho.eibhit{animation:eibhit .4s ease-out}
+@keyframes eibhit{0%{transform:translateX(-50%) translateY(0) scale(1)}35%{transform:translateX(-50%) translateY(-7%) scale(1.06,.94)}70%{transform:translateX(-50%) translateY(0) scale(.98,1.03)}100%{transform:translateX(-50%) translateY(0) scale(1)}}
+.eibrm ~ .eibecho.eibhit,#gs.eibrm .eibecho.eibhit{animation:none}
+@media (prefers-reduced-motion:reduce){#gs.eibgame .eibecho.eibhit{animation:none}}
+/* Wave 1: the Ancient Echo stage can make two pad rows; lift the round beads above them (they sat on the top row at bottom 24%). */
+.eib:has(.eibpads.stage.two) .eibbeads{bottom:42%}

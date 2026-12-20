@@ -172,4 +172,24 @@ delete LS['echo-songbook-v1'];ok(EB.setBand('kx','9-10').len===6&&EB.bandOf('kx'
  ok([1,2,3,4,5].map(ML.eibStartLen).join()==='3,4,6,7,8','EIB first length by ML: 3/4/6/7/8');
  const src=fs.readFileSync(path.join(R,'echoback.js'),'utf8');ok(/padsTier\(lvl,tier\)/.test(src)&&/success:succ/.test(src),'echoback uses the pads rule and round success');}
 ok(['round','soft_stop_tunes','start','ramp','stickers','tempo'].every(k=>k in V)&&V.round===5&&V.soft_stop_tunes===10&&V.min_len===3,'v2 numbers live in tunes.json');}
+// Wave 1 (Dec 19): Ancient Echo scale fix + groove plan
+{const ML=require(path.join(R,'musiclevel.js'));EB.setSongbook(T.songbook);
+ const stp=x=>(x[0]-1)+7*(x[1]||0);let cases=0,guestCases=0,badAsked=0,badShown=0,chromChild=0;
+ for(const f of ['slyte','whimber','twitchel'])for(let lv=1;lv<=5;lv++){const tier=Math.min(4,ML.padsTier(lv,1)),base=EB.padsFor(f,tier),lim=ML.data.levels[String(lv)].songbook;
+  for(const t of EB.sbTunes(f))for(const len of [3,4,5,6,8,10,12,16]){const c=EB.sbChild(t,len,lv,lim);if(!c)continue;cases++;
+   const play=[...new Set(base.concat(c.n.map(stp)))];                       // = needPads: base pads + the child's part
+   if(c.n.some(x=>x[3]||!play.includes(stp(x))))badAsked++;                   // every note the child must play is on a playable pad
+   if(c.n.some(x=>x[3]))chromChild++;
+   const echo=EB.sbEchoNotes(t.echo),G=EB.ancStage(f,echo,play);if(G.length)guestCases++;
+   const shown=new Set(G.map(g=>g.midi));
+   for(const x of echo){if(!x[0])continue;const onPad=!x[3]&&play.includes(stp(x));if(!onPad&&!shown.has(EB.midiOfNote(f,x)))badShown++}   // every off-pad echo note is a guest
+   if(G.some(g=>!g.name||EB.colOf(g.name)<0))badShown++;
+   if(G.some((g,i)=>i&&g.midi<=G[i-1].midi))badShown++;                      // guests sorted by pitch, no duplicates
+   if(echo.length!==t.echo.n.length)badShown++;                              // the whole Ancient Echo melody is kept
+  }}
+ ok(cases>400,`anc stage: ${cases} child parts checked`);ok(badAsked===0&&chromChild===0,`every asked note is on a playable pad (${badAsked} bad, ${chromChild} chromatic)`);
+ ok(badShown===0,`every off-pad Ancient Echo note is shown as a guest pad (${badShown} bad)`);ok(guestCases>cases/2,`most Ancient Echo songs need guest pads (${guestCases}/${cases})`);
+ ok(EB.ancStage('slyte',[[1,0,12],[0,0,12]],[0]).length===0,'rests and own pads make no guests');
+ const gp=EB.groovePlan(88,8);ok(gp.length===8&&Math.abs(gp[1].t-60/88)<1e-9&&gp[0].bass&&!gp[1].bass&&gp[4].bass,'groove: one beat a quarter, bass on beat 1 of each bar');
+ ok(Math.abs(EB.groovePlan(190,2)[1].t-60/95)<1e-9,'groove: half-time above 132 bpm');}
 console.log(`echoback: ${n} checks, ${bad} failed`);process.exit(bad?1:0);
