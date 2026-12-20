@@ -48,8 +48,8 @@ T('the corpus never shows a raw placeholder for any family persona (every pet ph
   const fs=require('fs'),path=require('path');const J=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','dialogue',f+'.json'),'utf8'));const sh=J('shared');let n=0;
   for(const fam of ['slyte','whimber','twitchel']){const sp=J(fam);D.use(fam,sh,sp);const pets=sp.persona.petPhrases;
     for(let s=0;s<pets.length;s++){D.setPersona(s);const C=[];for(const c of sp.conversations||[])for(const nd of Object.values(c.nodes||{})){if(nd.say)C.push({text:nd.say});for(const ch of nd.choices||[])if(ch.reply)C.push({text:ch.reply})}   // v2 barks dropped {pet_phrase}; conversations still carry it
-    for(const k in sp.barks)for(const l of sp.barks[k].concat(k===Object.keys(sp.barks)[0]?C:[])){if(!l||!l.text||!l.text.includes('{pet_phrase}'))continue;
-      for(const pb of [99,0]){D.mem={petSince:pb};ctx={vars:{origin_animal:'fox'},fill:{name:'Pip',child:'Mia',fav:'berries'}};const o=D.fill(l.text);n++;
+    for(const k in sp.barks)for(const l of sp.barks[k].concat(k===Object.keys(sp.barks)[0]?C:[])){if(!l||!l.text||!/\{[^}]+\}/.test(l.text))continue;
+      for(const pb of [99,0]){D.mem={petSince:pb};ctx={vars:{origin_animal:'fox',family:'Howling',family_plural:'Howlings',listGame:'Berry Catch',default_name:'Pip',family_a:'a Howling',family_echo:'Howling',gateA:'meadow',gateB:'hill',fav_food:'berries',fav_place:'the meadow',ancient_tune:'Ode to Joy',riddle:'a shiny pebble',memory:'our walk'},fill:{name:'Pip',child:'Mia',fav:'berries',treasure:'pebble',place:'the meadow',release:'the wild',trust:'a friend',quirk:'hopping',token:'star',gift:'acorn',memory:'our walk',spot:'the den',hint:'shiny',guess:'a shell',constellation:'Orion',goal:'5',dist:'100',rows:'6',n:'5'}};const o=D.fill(l.text);n++;
         assert(!/\{pet_phrase\}|\s[.,!?;:](?!\.)|\s{2}|^\s|\s$/.test(o),`${fam}:${k}: "${o}"`)}}}}
   assert(n>50,'checked '+n);});
 let pass=0;for(const [n,f] of tests){try{f();pass++;console.log('PASS',n)}catch(e){console.log('FAIL',n,'\n  ',e.message)}}

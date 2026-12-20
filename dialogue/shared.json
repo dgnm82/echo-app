@@ -830,1409 +830,1095 @@
           "wu": "btn"
         }
       }
+    ],
+    "callback": [
+      {
+        "text": "Remember our cloud shapes game? You picked a dragon. That was fun!",
+        "expr": "happy",
+        "cond": {
+          "hasMemory": "echo2.shared.cloud_shapes.choice",
+          "var": {
+            "echo2.shared.cloud_shapes.choice": "0"
+          },
+          "bondMin": 70
+        }
+      },
+      {
+        "text": "Remember our cloud shapes game? You picked a rabbit. That was fun!",
+        "expr": "happy",
+        "cond": {
+          "hasMemory": "echo2.shared.cloud_shapes.choice",
+          "var": {
+            "echo2.shared.cloud_shapes.choice": "1"
+          },
+          "bondMin": 70
+        }
+      },
+      {
+        "text": "Remember our cloud shapes game? You picked a teacup. That was fun!",
+        "expr": "happy",
+        "cond": {
+          "hasMemory": "echo2.shared.cloud_shapes.choice",
+          "var": {
+            "echo2.shared.cloud_shapes.choice": "2"
+          },
+          "bondMin": 70
+        }
+      }
     ]
   },
   "conversations": [
     {
-      "id": "shared_feelings_check",
+      "id": "echo2.shared.cloud_shapes",
+      "topic": "shared_cloud_shapes",
       "trigger": "idle",
       "start": "a",
       "nodes": {
         "a": {
-          "say": "My day was full of little things. Was yours a sunny one?",
+          "say": "I see a cloud that looks like a very large potato. What shape should we look for next?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "A dragon",
+              "goto": "b0",
+              "set": {
+                "echo2.shared.cloud_shapes.choice": "0"
+              },
+              "memory": "We chose a dragon in our cloud shapes game.",
+              "memoryTag": "echo2.shared.cloud_shapes.choice"
+            },
+            {
+              "icon": "🌿",
+              "label": "A rabbit",
+              "goto": "b1",
+              "set": {
+                "echo2.shared.cloud_shapes.choice": "1"
+              },
+              "memory": "We chose a rabbit in our cloud shapes game.",
+              "memoryTag": "echo2.shared.cloud_shapes.choice"
+            },
+            {
+              "icon": "🍓",
+              "label": "A teacup",
+              "goto": "b2",
+              "set": {
+                "echo2.shared.cloud_shapes.choice": "2"
+              },
+              "memory": "We chose a teacup in our cloud shapes game.",
+              "memoryTag": "echo2.shared.cloud_shapes.choice"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Look for a long cloud trail and a spiky back!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Two long ears would be a very good clue.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A little cloud handle! Now the sky can have tea.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.rock_guess",
+      "topic": "shared_rock_guess",
+      "trigger": "idle",
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I found a smooth pebble. I wonder how it got so smooth. What do you think?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🌧️",
+              "label": "Water",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "Someone polished it",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "Magic!",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Water can wear rocks smooth over a long time. Neat!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Maybe someone did! That's a very shiny little pebble.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A magical pebble? That's a fun story to make up.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.pretend_picnic",
+      "topic": "shared_pretend_picnic",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Let's imagine a picnic. We have a blanket and a basket. What should we put in it?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Fruit",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "Little sandwiches",
+              "goto": "b1"
+            },
+            {
+              "icon": "🍓",
+              "label": "A pretend cake",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A colorful fruit picnic! I'll find a spot for the basket.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Excellent! Tiny sandwiches for a tiny Echo.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A cake with imaginary sprinkles! No crumbs at all.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.one_word_song",
+      "topic": "shared_one_word_song",
+      "trigger": "idle",
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I wrote a song. It only has one word. Want to help me improve it?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🎵",
+              "label": "Sing it first",
+              "goto": "b0"
+            },
+            {
+              "icon": "💬",
+              "label": "Add another word",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "Sing it louder",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "La! That's the whole song. It was quite short.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "La-dee! Now it's twice as long. Progress!",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "LA! Oh, that certainly changed the song.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.boat",
+      "topic": "shared_boat",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine we have a little boat. Where should our pretend boat go?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "An island",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌟",
+              "label": "The moon",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A bathtub",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "An island with a palm tree and a picnic. Lovely!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A moon boat! We'll need a very imaginative sail.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "Ha! A brave little boat with a very short voyage.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.drawing",
+      "topic": "shared_drawing",
+      "trigger": "idle",
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I'm going to draw something round in my imagination. What should it be?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "☀️",
+              "label": "The sun",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "A cookie",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A smiley face",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A big circle with rays. Nice and bright!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A circle with chocolate chips. Now I'm thinking about snacks.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A little circle with an enormous smile. I like it.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.garden_band",
+      "topic": "shared_garden_band",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "If the garden had a band, who should play the beat?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "The crickets",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌧️",
+              "label": "The raindrops",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "The leaves",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Chirp, chirp, chirp. A fine steady beat!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Tap, tap, tap. They already sound like little drums.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "Swish, swish! A gentle beat for the garden band.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.riddle_umbrella",
+      "topic": "shared_riddle_umbrella",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Here's a riddle. What opens above your head to keep the rain off?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "An umbrella",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "A hat",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A book",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "That's it! A little roof you can carry.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A hat helps a bit. This one opens up like a little roof.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A book would get rather soggy. The answer is an umbrella.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.funny_hat",
+      "topic": "shared_funny_hat",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine every pebble in the meadow is wearing a tiny hat. What kind should the biggest pebble wear?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "A crown",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "A tall hat",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A flower",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "The king of all pebbles! How splendid.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A tall hat on a big pebble. That's very fancy.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A lovely little garden hat!",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.number_game",
+      "topic": "shared_number_game",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I've counted three leaves. If I find two more, how many will I have?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Five",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "Four",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A million!",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Five! Excellent leaf counting.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Nearly. Three and two makes five.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "Ha! That would be a very impressive leaf pile.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.smells",
+      "topic": "shared_smells",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine a garden full of smells. Which would you like to notice first?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🌧️",
+              "label": "Fresh rain",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "Warm cookies",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "Flowers",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Rain can make the ground smell lovely and fresh.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Mmm. That's a garden I'd like to visit.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A lovely flower smell. I'd like to see what made it.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.pretend_shop",
+      "topic": "shared_pretend_shop",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I'm opening a pretend shop. Everything is free because my imaginary coins are missing. What should we sell?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Tiny hats",
+              "goto": "b0"
+            },
+            {
+              "icon": "🎵",
+              "label": "Little tunes",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "Funny rocks",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A shop full of funny hats! I'll try on the smallest one.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A new song for every customer. Lovely!",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A whole shelf of rocks that look like potatoes.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.new_instrument",
+      "topic": "shared_new_instrument",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I'm imagining a new musical instrument. What should it look like?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "A flower",
+              "goto": "b0"
+            },
+            {
+              "icon": "🍓",
+              "label": "A pancake",
+              "goto": "b1"
+            },
+            {
+              "icon": "🌟",
+              "label": "A little star",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A flower with a note on every petal. Lovely idea!",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A very flat drum. I promise not to eat it.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A bright star that makes a little chime.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.story_start",
+      "topic": "shared_story_start",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Once upon a time, a tiny Echo found a door in a very big tree. What was behind the door?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "A library",
+              "goto": "b0"
+            },
+            {
+              "icon": "🎵",
+              "label": "A music room",
+              "goto": "b1"
+            },
+            {
+              "icon": "💬",
+              "label": "Another tiny door",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A library for little creatures! The books must be tiny.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A room full of instruments. Our Echo has quite a day ahead.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A door behind a door? That's a very curious tree.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.little_kindness",
+      "topic": "shared_little_kindness",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "In my story, two little Echoes want the same toy. How could they both have fun?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Take turns",
+              "goto": "b0"
+            },
+            {
+              "icon": "🐾",
+              "label": "Play together",
+              "goto": "b1"
+            },
+            {
+              "icon": "💬",
+              "label": "Find another toy",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Good idea. One can play while the other waits for a turn.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "If they both want to, they can make up a game for two.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "That works too! Everyone can pick something they like.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.memory_choice",
+      "topic": "shared_memory_choice",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I've got room for one more pretend adventure in our storybook. Which should we make up?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🌟",
+              "label": "A moon picnic",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "A leaf parade",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "A silly music show",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A picnic under the stars! I can imagine the little blanket.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A parade of colorful leaves! That's a lovely picture.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A funny concert with a very surprising ending.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.music_mood",
+      "topic": "shared_music_mood",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine a tune with quick, bouncy notes. What would you like to do to it?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🐾",
+              "label": "Dance",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "Tap along",
+              "goto": "b1"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A little dance! I'll try to keep up with the beat.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A steady tap makes a fine companion to a tune.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.name_a_star",
+      "topic": "shared_name_a_star",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 210
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine we could name a star in our pretend sky. What should we call it?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Twinkle Toes",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "The Little Bell",
+              "goto": "b1"
+            },
+            {
+              "icon": "🎵",
+              "label": "Captain Sparkle",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Ha! A star with very shiny toes.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A lovely name. I can imagine its chime.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A very important star in a very shiny uniform.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.goodbye_game",
+      "topic": "shared_goodbye_game",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 370
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "We've learned a lot together. What should we do for a little celebration?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "🐾",
+              "label": "Play a game",
+              "goto": "b0"
+            },
+            {
+              "icon": "🎵",
+              "label": "Make up a tune",
+              "goto": "b1"
+            },
+            {
+              "icon": "💛",
+              "label": "Have a quiet sit",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "A celebration game! That sounds fun.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A celebration song. I'll bring a few notes.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A quiet celebration is lovely too.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.riddle_shadow",
+      "topic": "shared_riddle_shadow",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "What follows you in the sunshine but doesn't have feet?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "A shadow",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌿",
+              "label": "A bird",
+              "goto": "b1"
+            },
+            {
+              "icon": "☁️",
+              "label": "A cloud",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "That's it! Your shadow goes wherever the light makes it.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "A bird has feet, even if it's flying. It's a shadow.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A cloud can make a shadow too, but the answer is your shadow.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.weather_imaginary",
+      "topic": "shared_weather_imaginary",
+      "trigger": "idle",
+      "cond": {
+        "bondMin": 70
+      },
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "Imagine the weather could make a musical instrument. Which would be the loudest?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "⛈️",
+              "label": "Thunder",
+              "goto": "b0"
+            },
+            {
+              "icon": "🌧️",
+              "label": "Rain",
+              "goto": "b1"
+            },
+            {
+              "icon": "☁️",
+              "label": "Wind",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Boom! Thunder would make a very big drum.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Raindrops make a lot of little taps. Thunder is usually louder.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "A strong wind can get noisy. Thunder is quite a boom, too.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "echo2.shared.listen_or_play",
+      "topic": "shared_listen_or_play",
+      "trigger": "idle",
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "I've got some ideas for today. What are you in the mood for?",
+          "expr": "curious",
+          "choices": [
+            {
+              "icon": "✨",
+              "label": "Something silly",
+              "goto": "b0"
+            },
+            {
+              "icon": "🐾",
+              "label": "A game",
+              "goto": "b1"
+            },
+            {
+              "icon": "💛",
+              "label": "A quiet moment",
+              "goto": "b2"
+            }
+          ]
+        },
+        "b0": {
+          "say": "Excellent. I have plenty of silly ideas.",
+          "expr": "happy"
+        },
+        "b1": {
+          "say": "Let's see which game looks fun today.",
+          "expr": "happy"
+        },
+        "b2": {
+          "say": "Sounds good. We can sit for a little while.",
+          "expr": "happy"
+        }
+      }
+    },
+    {
+      "id": "shared_feelings_check",
+      "trigger": "idle",
+      "weight": 1,
+      "cond": {
+        "bondMin": 140
+      },
+      "privacy": "feelings: respond in the moment, never store",
+      "start": "a",
+      "nodes": {
+        "a": {
+          "say": "How is your day going?",
           "expr": "curious",
           "choices": [
             {
               "icon": "😊",
               "label": "Good!",
               "goto": "good",
-              "reply": "Good days are the best kind. Yay!",
-              "expr": "happy",
-              "gesture": "pounce"
+              "reply": "Glad to hear it!",
+              "expr": "happy"
             },
             {
               "icon": "😐",
               "label": "Okay",
               "goto": "okay",
-              "reply": "Okay days are allowed. They're like plain toast. Still toast."
+              "reply": "An ordinary day is fine too.",
+              "expr": "happy"
             },
             {
               "icon": "😢",
               "label": "Not great",
               "goto": "hard",
-              "reply": "Then I'll sit right here with you. You don't have to say anything.",
+              "reply": "Sorry it has been a tough day.",
               "expr": "sad"
-            },
-            {
-              "icon": "🤫",
-              "label": "Just sit",
-              "goto": "sit",
-              "reply": "",
-              "expr": "love",
-              "gesture": "settle"
             }
           ]
         },
         "good": {
-          "say": "Sunny days are good for playing. Want to play something?",
+          "say": "Want to play a game?",
           "expr": "happy",
           "choices": [
             {
               "icon": "🎲",
-              "label": "Let's play!",
-              "reply": "Yes! Tap Play whenever you like.",
-              "expr": "excited",
+              "label": "Play!",
+              "goto": "end_play",
               "react": "happy"
             },
             {
               "icon": "🙂",
               "label": "Maybe later",
-              "reply": "Okay! Later is good too."
+              "goto": "end_later"
             }
           ]
         },
         "okay": {
-          "say": "Want to do something fun together after this?",
+          "say": "Would you like to play or just relax?",
           "expr": "curious",
           "choices": [
             {
               "icon": "🎲",
               "label": "Play",
-              "reply": "Yes! Tap Play whenever you want."
+              "goto": "end_play"
             },
             {
               "icon": "💗",
               "label": "Cuddle",
-              "reply": "Cuddles it is.",
-              "expr": "love",
+              "goto": "end_cuddle",
               "react": "pet"
             }
           ]
         },
         "hard": {
-          "say": "…",
+          "say": "We can sit quietly for a bit.",
           "expr": "love",
-          "next": "hard2",
-          "wait": 2200
+          "wait": 2200,
+          "next": "hard2"
         },
         "hard2": {
-          "say": "I'm really glad you're here with me.",
+          "say": "If something is bothering you, you can always talk to a grown-up you trust.",
           "expr": "love"
         },
-        "sit": {
-          "say": "…",
-          "expr": "love"
-        }
-      },
-      "weight": 1,
-      "cond": {
-        "bondMin": 140
-      },
-      "privacy": "feelings: respond in the moment, never store"
-    },
-    {
-      "id": "shared_rock",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Look… a smooth rock. It fits just right.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
+        "end_play": {
+          "say": "Tap Play whenever you are ready.",
+          "expr": "happy"
         },
-        "b": {
-          "say": "Where do smooth rocks get smooth?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🌊",
-              "label": "The river",
-              "reply": "The river polished it. For a long, long time.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_rock": "The river"
-              },
-              "memory": "You picked: The river (rock)",
-              "memoryTag": "shared_rock"
-            },
-            {
-              "icon": "🤲",
-              "label": "Lots of holding",
-              "reply": "Lots of holding. Maybe someone held it a lot.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_rock": "Lots of holding"
-              },
-              "memory": "You picked: Lots of holding (rock)",
-              "memoryTag": "shared_rock"
-            },
-            {
-              "icon": "✨",
-              "label": "Magic",
-              "reply": "Magic smoothing. A gentle kind.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_rock": "Magic"
-              },
-              "memory": "You picked: Magic (rock)",
-              "memoryTag": "shared_rock"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "I'll keep turning that one over. Like the rock.",
-              "goto": "c"
-            }
-          ]
+        "end_later": {
+          "say": "Sure! I will find something to do.",
+          "expr": "happy"
         },
-        "c": {
-          "say": "Smooth thoughts. Smooth rock. Good pair.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_sky",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "The sky is a different color than yesterday. I think.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What color is the sky right now?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "💙",
-              "label": "Blue",
-              "reply": "Blue. The most sky color of all.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sky": "Blue"
-              },
-              "memory": "You picked: Blue (sky)",
-              "memoryTag": "shared_sky"
-            },
-            {
-              "icon": "🩷",
-              "label": "Pink",
-              "reply": "Pink! The sky is blushing a little.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sky": "Pink"
-              },
-              "memory": "You picked: Pink (sky)",
-              "memoryTag": "shared_sky"
-            },
-            {
-              "icon": "🩶",
-              "label": "Grey",
-              "reply": "Grey. A cozy-blanket kind of sky.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sky": "Grey"
-              },
-              "memory": "You picked: Grey (sky)",
-              "memoryTag": "shared_sky"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "The sky will keep changing while we wonder.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Tomorrow's sky will be a different one. That's the fun of it.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_sound",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Listen… do you hear that little sound?",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What do you think it is?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🐦",
-              "label": "A bird",
-              "reply": "A bird! Saying something. Probably hello.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sound": "A bird"
-              },
-              "memory": "You picked: A bird (sound)",
-              "memoryTag": "shared_sound"
-            },
-            {
-              "icon": "🍃",
-              "label": "The leaves",
-              "reply": "The leaves are whispering to each other.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sound": "The leaves"
-              },
-              "memory": "You picked: The leaves (sound)",
-              "memoryTag": "shared_sound"
-            },
-            {
-              "icon": "🤷",
-              "label": "No idea",
-              "reply": "No idea. A mystery sound. I like it.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_sound": "No idea"
-              },
-              "memory": "You picked: No idea (sound)",
-              "memoryTag": "shared_sound"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Let's both listen for it again.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Sounds come and go. That one was a nice visitor.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_gift",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "I found a tiny thing today. For the memory book.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What should we call it?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "💎",
-              "label": "A treasure",
-              "reply": "A treasure. Yes. That's what it is.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_gift": "A treasure"
-              },
-              "memory": "You picked: A treasure (gift)",
-              "memoryTag": "shared_gift"
-            },
-            {
-              "icon": "🎁",
-              "label": "A present",
-              "reply": "A present. From the day, to us.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_gift": "A present"
-              },
-              "memory": "You picked: A present (gift)",
-              "memoryTag": "shared_gift"
-            },
-            {
-              "icon": "🙂",
-              "label": "Just a thing",
-              "reply": "Just a thing. A good thing.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_gift": "Just a thing"
-              },
-              "memory": "You picked: Just a thing (gift)",
-              "memoryTag": "shared_gift"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Some little things don't need a name.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "It goes in the memory book. Right in the middle.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_color",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "If I could be any color for a day…",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Which color should I be?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🟣",
-              "label": "Purple",
-              "reply": "Purple! Like a berry. Like dusk.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_color": "Purple"
-              },
-              "memory": "You picked: Purple (color)",
-              "memoryTag": "shared_color"
-            },
-            {
-              "icon": "🟢",
-              "label": "Green",
-              "reply": "Green, like the grass. I'd hide so well.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_color": "Green"
-              },
-              "memory": "You picked: Green (color)",
-              "memoryTag": "shared_color"
-            },
-            {
-              "icon": "🌈",
-              "label": "All of them",
-              "reply": "All of them? I'd be a rainbow! Wow.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_color": "All of them"
-              },
-              "memory": "You picked: All of them (color)",
-              "memoryTag": "shared_color"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "I'll try all the colors in my head.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "For now I'll stay my own color. It suits me.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_weekend",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Some days feel long and slow, like a stretch.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Do you like slow days or busy days?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🐢",
-              "label": "Slow days",
-              "reply": "Slow days. Me too. Lots of time to notice things.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_weekend": "Slow days"
-              },
-              "memory": "You picked: Slow days (weekend)",
-              "memoryTag": "shared_weekend"
-            },
-            {
-              "icon": "🏃",
-              "label": "Busy days",
-              "reply": "Busy days! So much happens. Whoosh.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_weekend": "Busy days"
-              },
-              "memory": "You picked: Busy days (weekend)",
-              "memoryTag": "shared_weekend"
-            },
-            {
-              "icon": "🔀",
-              "label": "Both",
-              "reply": "Both. Some of each. That's a good answer.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_weekend": "Both"
-              },
-              "memory": "You picked: Both (weekend)",
-              "memoryTag": "shared_weekend"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Slow or busy. Both have good parts.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Whatever kind of day it is, this part is nice.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_song",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "I made up a song. It only has one word.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Want to hear it?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "👍",
-              "label": "Yes!",
-              "reply": "La. …That was it. La.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_song": "Yes!"
-              },
-              "memory": "You picked: Yes (song)",
-              "memoryTag": "shared_song"
-            },
-            {
-              "icon": "🎤",
-              "label": "Sing it louder!",
-              "reply": "LA! …Okay, a little louder. La.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_song": "Sing it louder!"
-              },
-              "memory": "You picked: Sing it louder (song)",
-              "memoryTag": "shared_song"
-            },
-            {
-              "icon": "🎶",
-              "label": "Add a word!",
-              "reply": "La-dee! Now it has two. You helped.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_song": "Add a word!"
-              },
-              "memory": "You picked: Add a word (song)",
-              "memoryTag": "shared_song"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "La. …That was my whole song.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "One word, two words. Still a song.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_seasons",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "The leaves outside are changing. A little every day.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What's your favorite season?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🌸",
-              "label": "Spring",
-              "reply": "Spring. When everything wakes up.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_seasons": "Spring"
-              },
-              "memory": "You picked: Spring (seasons)",
-              "memoryTag": "shared_seasons"
-            },
-            {
-              "icon": "☀️",
-              "label": "Summer",
-              "reply": "Summer. Long warm evenings.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_seasons": "Summer"
-              },
-              "memory": "You picked: Summer (seasons)",
-              "memoryTag": "shared_seasons"
-            },
-            {
-              "icon": "❄️",
-              "label": "Winter",
-              "reply": "Winter. Snow and cozy blankets.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_seasons": "Winter"
-              },
-              "memory": "You picked: Winter (seasons)",
-              "memoryTag": "shared_seasons"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Every season has something to notice.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "The leaves will tell us when it changes.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_pretend_boat",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "What if we had a boat? A tiny one?",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Where would our boat go?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🏝️",
-              "label": "An island",
-              "reply": "An island! With one palm tree. And us.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_pretend_boat": "An island"
-              },
-              "memory": "You picked: An island (pretend boat)",
-              "memoryTag": "shared_pretend_boat"
-            },
-            {
-              "icon": "🌙",
-              "label": "The moon",
-              "reply": "A moon boat! Floating up. Very slowly.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_pretend_boat": "The moon"
-              },
-              "memory": "You picked: The moon (pretend boat)",
-              "memoryTag": "shared_pretend_boat"
-            },
-            {
-              "icon": "🛁",
-              "label": "The bathtub",
-              "reply": "The bathtub. Very brave boat.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_pretend_boat": "The bathtub"
-              },
-              "memory": "You picked: The bathtub (pretend boat)",
-              "memoryTag": "shared_pretend_boat"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Our pretend boat can go anywhere.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Pretend boats never get wet socks. Good boats.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_drawing",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "If I could draw, I'd draw something round.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What should I draw?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "☀️",
-              "label": "The sun",
-              "reply": "The sun. A round, happy one.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_drawing": "The sun"
-              },
-              "memory": "You picked: The sun (drawing)",
-              "memoryTag": "shared_drawing"
-            },
-            {
-              "icon": "🍪",
-              "label": "A cookie",
-              "reply": "A cookie. Then I'd want a cookie.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_drawing": "A cookie"
-              },
-              "memory": "You picked: A cookie (drawing)",
-              "memoryTag": "shared_drawing"
-            },
-            {
-              "icon": "🙂",
-              "label": "A face",
-              "reply": "A face. Smiling. Like that.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_drawing": "A face"
-              },
-              "memory": "You picked: A face (drawing)",
-              "memoryTag": "shared_drawing"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "A round thing. Maybe a pebble. Maybe a moon.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "I'll draw it in the air. There.",
-          "expr": "love",
-          "bond": 1,
-          "gesture": "wave"
-        }
-      }
-    },
-    {
-      "id": "shared_hug",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Do you know what's nice? A hug that lasts a little long.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Big hug or small hug?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🤗",
-              "label": "Big hug",
-              "reply": "A big one. Mmm.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_hug": "Big hug"
-              },
-              "memory": "You picked: Big hug (hug)",
-              "memoryTag": "shared_hug"
-            },
-            {
-              "icon": "🤏",
-              "label": "Small hug",
-              "reply": "A small one. Still counts.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_hug": "Small hug"
-              },
-              "memory": "You picked: Small hug (hug)",
-              "memoryTag": "shared_hug"
-            },
-            {
-              "icon": "🙅",
-              "label": "No hug now",
-              "reply": "That's okay. We can just sit.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_hug": "No hug now"
-              },
-              "memory": "You picked: No hug now (hug)",
-              "memoryTag": "shared_hug"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "We can just sit. That's nice too.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Hugs and sitting. Both are good.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_dream_shared",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "I had a dream I was a cloud. A very soft one.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "Do you think clouds dream?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "💭",
-              "label": "Yes!",
-              "reply": "Cloud dreams. Floaty ones.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_dream_shared": "Yes!"
-              },
-              "memory": "You picked: Yes (dream shared)",
-              "memoryTag": "shared_dream_shared"
-            },
-            {
-              "icon": "🙅",
-              "label": "No",
-              "reply": "No dreams? Then they just float. That's nice too.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_dream_shared": "No"
-              },
-              "memory": "You picked: No (dream shared)",
-              "memoryTag": "shared_dream_shared"
-            },
-            {
-              "icon": "🤷",
-              "label": "Maybe",
-              "reply": "Maybe. Maybe they dream about rain.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_dream_shared": "Maybe"
-              },
-              "memory": "You picked: Maybe (dream shared)",
-              "memoryTag": "shared_dream_shared"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Maybe dreams are clouds for sleeping.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Floaty thoughts. I like those.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_number",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Three is a good number. It has a nice shape.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What's your favorite number?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "1️⃣",
-              "label": "One",
-              "reply": "One. Just one. Simple and brave.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_number": "One"
-              },
-              "memory": "You picked: One (number)",
-              "memoryTag": "shared_number"
-            },
-            {
-              "icon": "7️⃣",
-              "label": "Seven",
-              "reply": "Seven. That one sounds lucky.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_number": "Seven"
-              },
-              "memory": "You picked: Seven (number)",
-              "memoryTag": "shared_number"
-            },
-            {
-              "icon": "💯",
-              "label": "A hundred",
-              "reply": "A hundred! That's a whole lot of ones.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_number": "A hundred"
-              },
-              "memory": "You picked: A hundred (number)",
-              "memoryTag": "shared_number"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "All the numbers are good at something.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "I'll count the stars to that number later.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_smell",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "The air smells different today. Like flowers, maybe.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What's the best smell?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🌧️",
-              "label": "Rain",
-              "reply": "Rain. The ground smells fresh.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_smell": "Rain"
-              },
-              "memory": "You picked: Rain (smell)",
-              "memoryTag": "shared_smell"
-            },
-            {
-              "icon": "🍪",
-              "label": "Cookies",
-              "reply": "Cookies. Warm ones.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_smell": "Cookies"
-              },
-              "memory": "You picked: Cookies (smell)",
-              "memoryTag": "shared_smell"
-            },
-            {
-              "icon": "🌸",
-              "label": "Flowers",
-              "reply": "Flowers. Of course. The flowers would agree.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_smell": "Flowers"
-              },
-              "memory": "You picked: Flowers (smell)",
-              "memoryTag": "shared_smell"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "Hmm. I'll keep thinking until I decide.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "Smells are like little memories in the air.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_walk",
-      "trigger": "idle",
-      "weight": 1,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "If we went on a walk, I'd want to see everything.",
-          "expr": "curious",
-          "next": "b",
-          "wait": 2200
-        },
-        "b": {
-          "say": "What should we find on our walk?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🐌",
-              "label": "A snail",
-              "reply": "A snail. We'd walk very slowly together.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_walk": "A snail"
-              },
-              "memory": "You picked: A snail (walk)",
-              "memoryTag": "shared_walk"
-            },
-            {
-              "icon": "🪨",
-              "label": "A cool rock",
-              "reply": "A cool rock. One for the memory book.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_walk": "A cool rock"
-              },
-              "memory": "You picked: A cool rock (walk)",
-              "memoryTag": "shared_walk"
-            },
-            {
-              "icon": "🌈",
-              "label": "A rainbow",
-              "reply": "A rainbow. We'd have to be lucky.",
-              "expr": "happy",
-              "goto": "c",
-              "set": {
-                "sh_walk": "A rainbow"
-              },
-              "memory": "You picked: A rainbow (walk)",
-              "memoryTag": "shared_walk"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "reply": "We'd find something good. We always do.",
-              "goto": "c"
-            }
-          ]
-        },
-        "c": {
-          "say": "A pretend walk still counts as a walk.",
-          "expr": "love",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_flower_song_56",
-      "topic": "v2_flower_song",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Look, a bright flower sang two notes.",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🌸",
-              "label": "Tap the petals",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🎵",
-              "label": "Hum along",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "Tap-tap. The petals glow so warm.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "Listen. The tune floats up high.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Playing flower music with you is fun.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_star_count_56",
-      "topic": "v2_star_count",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "One, two, three… bright stars up high.",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "⭐",
-              "label": "Point at one",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🌙",
-              "label": "Wave at the moon",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "That gold star twinkles right at us.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "The moon looks like a silver boat.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Stargazing with you feels so cozy.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_snack_picnic_78",
-      "topic": "v2_snack_picnic",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "I set up a picnic. What treat sounds best?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🍓",
-              "label": "Sweet berry treat",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🥨",
-              "label": "Crunchy snack",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "Sweet berries and cake make a great snack.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "Cool water and fruit slices taste so fresh.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Every picnic is better when we share it.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_songbook_duet_78",
-      "topic": "v2_songbook_duet",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Our Songbook has room for a brand new melody.",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🎶",
-              "label": "Bouncy rhythm",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🔔",
-              "label": "Gentle chime",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "A bouncy rhythm makes everything dance.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "A gentle lullaby note sounds like twilight.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Let's remember that tune for our next game.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_season_riddle_910",
-      "topic": "v2_season_riddle",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "Here is a nature riddle. What is green in spring and gold in autumn?",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "🍂",
-              "label": "An autumn tree",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🌳",
-              "label": "A tall oak",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "Yes, the big oak tree turns gold in autumn.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "Under the ground, the tree roots stay warm and snug.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Watching the seasons change with you is wonderful.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
-        }
-      }
-    },
-    {
-      "id": "shared_v2_constellation_map_910",
-      "topic": "v2_constellation_map",
-      "trigger": "idle",
-      "weight": 2,
-      "once": false,
-      "start": "a",
-      "nodes": {
-        "a": {
-          "say": "At night, we can connect the bright stars.",
-          "expr": "curious",
-          "choices": [
-            {
-              "icon": "✨",
-              "label": "Trace a star bridge",
-              "intent": "yes",
-              "goto": "b1"
-            },
-            {
-              "icon": "🔭",
-              "label": "Spot a bright star",
-              "intent": "ask_more",
-              "goto": "b2"
-            },
-            {
-              "icon": "👂",
-              "label": "(just listen)",
-              "intent": "listen",
-              "goto": "b1"
-            }
-          ]
-        },
-        "b1": {
-          "say": "Tracing a star bridge feels like drawing with light.",
-          "expr": "delighted",
-          "next": "c"
-        },
-        "b2": {
-          "say": "Every bright star shines like a friendly lantern.",
-          "expr": "happy",
-          "next": "c"
-        },
-        "c": {
-          "say": "Thank you for stargazing with me, {child}.",
-          "expr": "love",
-          "react": "happy",
-          "bond": 1
+        "end_cuddle": {
+          "say": "A little rest sounds nice.",
+          "expr": "happy"
         }
       }
     }

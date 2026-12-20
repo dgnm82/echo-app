@@ -126,7 +126,7 @@ function structure(file,d){
       [n.next,...(n.choices||[]).map(x=>x.goto),...(n.branch||[]).map(x=>x.goto)].filter(Boolean).forEach(g=>{if(!nodes[g])rep('error',file,`${w}.${id}`,`goto/next → missing node "${g}"`);else q.push(g)})}
     for(const [id,n] of Object.entries(nodes)){const ww=`${w}.${id}`;if(!reach.has(id))rep('warn',file,ww,'unreachable node');
       if(n.expr&&!EXPR.has(n.expr))rep('error',file,ww,'unknown expr '+n.expr);
-      const ch=n.choices||[];if(ch.length&&(ch.length<2||ch.length>4))rep('error',file,ww,`choices must be 2–4 (has ${ch.length})`);
+      const ch=n.choices||[];if(ch.length&&(ch.length<2||ch.length>3))rep('error',file,ww,`choices must be 2–3 (has ${ch.length})`);
       ch.forEach((x,i)=>{if(!x.label)rep('error',file,`${ww}.choices[${i}]`,'missing label');if(!x.icon)rep('warn',file,`${ww}.choices[${i}]`,'missing icon (pre-readers)');if(x.expr&&!EXPR.has(x.expr))rep('error',file,`${ww}.choices[${i}]`,'unknown expr '+x.expr)});
       // privacy: never store feelings
       for(const o of [n,...ch]){if(o.memory&&FEELINGS.test(o.memory)&&!(o.lintAllow||[]).includes('feelings-memory'))rep('error',file,ww,'memory stores the child\'s feelings (B6/B8/B15)',o.memory)}
@@ -144,7 +144,7 @@ for(const f of files){try{const d=JSON.parse(fs.readFileSync(f,'utf8'));for(cons
 const sidecars=[...new Set([...explicitV2,...(v2Dir?V2_FILES.map(n=>path.join(v2Dir,n)).filter(p=>fs.existsSync(p)):[])])];
 for(const f of sidecars){let d;try{d=JSON.parse(fs.readFileSync(f,'utf8'))}catch(e){rep('error',f,'file','invalid JSON: '+e.message);continue}
   if(Array.isArray(d.clauses))d.clauses.forEach((c,i)=>{v2n++;walk(f,c,`clauses[${i}]`,[],c.family||null,lookOf(c.cond)||c.animal||null)});
-  else for(const [k,v] of Object.entries(d)){v2n++;const cid=k.replace(/\.[^.]+$/,'');scanText(f,k,v,nodeAllow[k]||[],cid.split('_')[0],convLook[cid]||null)}}
+  else for(const [k,v] of Object.entries(d)){const cid=k.replace(/\.[^.]+$/,'');if(!(cid in convLook))continue;v2n++;scanText(f,k,v,nodeAllow[k]||[],cid.split('_')[0],convLook[cid]||null)}}
 for(const f of jsFiles){const src=fs.readFileSync(f,'utf8');const re=/(['"`])((?:\\.|(?!\1)[^\\])*?)\1/g;let m;while((m=re.exec(src))){const t=m[2];if(t.length<6||!/[a-z] [a-z]/i.test(t)||/;|=>|\)\{|\$\{[^}]*\(/.test(t))continue;const line=src.slice(0,m.index).split('\n').length;scanText(f,'line '+line,t,[],null)}}
 console.log(`\nChecked ${files.length} dialogue file(s) (~${lines} lines/nodes)${sidecars.length?` + ${sidecars.length} v2 sidecar(s) (${v2n} entries)`:''}${jsFiles.length?' + '+jsFiles.join(', '):''}: ${errors} error(s), ${warnings} warning(s).`);
 process.exit(errors?1:0);

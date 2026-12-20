@@ -46,11 +46,11 @@ ok(/const go=\(\)=>\{if\(\(sess\.wxReact\|\|0\)>=WX_REACT_MAX\|\|!window\.WEATHE
       for(const l of L){if(JSON.stringify(l.cond.weather)!==JSON.stringify([st])||(l.context||{}).weather!==st)badShape.push(`${fam}/${st}: cond/context mismatch ${l.text}`);
         if(Object.keys(l.context||{}).some(k=>!['weather','age_band','look','kind'].includes(k)))badShape.push('context key');if(Object.keys(l.cond).some(k=>!['weather','time','var'].includes(k)))badShape.push('cond key')}}
     for(const c of d.conversations.filter(isWx)){convs++;const ask=/_ask$/.test(c.id),st=c.id.replace(fam+'_weather_','').replace('_ask','');
-      if(c.topic!=='weather_'+st+(ask?'_ask':''))badShape.push(c.id+' topic');Object.values(c.nodes).forEach(nd=>{chips+=(nd.choices||[]).length;if((nd.choices||[]).length>4)badShape.push(c.id+' >4 chips')});
+      if(c.topic!=='weather_'+st+(ask?'_ask':''))badShape.push(c.id+' topic');Object.values(c.nodes).forEach(nd=>{chips+=(nd.choices||[]).length;if((nd.choices||[]).length>3)badShape.push(c.id+' >3 chips')});
       if(ask){if(c.trigger!=='idle'||c.weight!==3||!c.nodes.a||!c.nodes.b||!c.nodes.c||(c.context||{}).kind!=='ask_child')badShape.push(c.id+' ask shape');
         if(!/where you are\?$/.test(c.nodes.a.say)||!/\b(my|here)\b/i.test(c.nodes.a.say))badShape.push(c.id+': node a is not "my world + ask"')}}
     ok(((d.topicGroups||{}).weather_chats||[]).length===12,`${fam}: topicGroups.weather_chats lists 12 topics`)}
-  ok(tot>=80&&tot<=444&&convs===36&&chips===198,`H9 corpus = WEATHER_CTX.md counts (444 barks / 36 chats / 198 chips: ${tot} / ${convs} / ${chips})`);ok(!badShape.length,'H9 corpus shape: '+badShape.slice(0,6).join('; '));
+  ok(tot>=80&&tot<=444&&convs===36&&chips===162,`H9 corpus = WEATHER_CTX.md counts (80..444 barks / 36 chats / 162 chips under <=3-option rule: ${tot} / ${convs} / ${chips})`);ok(!badShape.length,'H9 corpus shape: '+badShape.slice(0,6).join('; '));
   ok(JSON.stringify(X.STATES)===JSON.stringify(STATES),'H9: WEATHER.STATES = WEATHER_CTX.md states');
   {let s=0;for(const se of Object.keys(X.SEASON_W))s+=Math.abs(Object.values(X.SEASON_W[se]).reduce((a,b)=>a+b,0)-1);ok(s<1e-9,'H9: each season\'s weights sum to 1')}}
 // ---------------- H13 / H14 pairs callout
