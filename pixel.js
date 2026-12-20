@@ -424,6 +424,15 @@ W.SPRITE_FACING={LEFT_NATIVE,nativeDir,flipFor};
 const DEN=(function(){
   const V=DEN_CFG.viewport, G=DEN_CFG.gyroscope_parallax, PRESETS=DEN_CFG.time_of_day_presets, DENS=DEN_CFG.dens;
   const PLANES={};G.depth_planes.forEach(p=>{PLANES[p.layer_id]=p});
+  // Wave 2 scenery (Pixal's approved day + true-night home mockups, Dec 20): the two meadow dens show the new layered art.
+  // Each entry: [file, data-layer, z-index, parallax plane, drift amplitude in art px]. Painted back to front.
+  const SCENERY_DENS={moss_hollow:1,sunbeam_attic:1};
+  const SCENERY={
+    day:[['day_L0_sky','L0',0,'L0',0],['day_L1_far','F1',1,'L1',1],['day_L2_meadow','F2',3,'L2',1],['day_L3_trees','F3',5,'L2',2],['day_L4_bushes','F4',6,'L3',2],['day_L5_details','F5',7,'L3',3]],
+    night:[['night_L0_sky','L0',0,'L0',0],['night_L1_far','F1',1,'L1',1],['night_L2_meadow','F2',3,'L2',1],['night_L3_trees','F3',5,'L2',2],['night_L4_bushes','F4',6,'L3',2],['night_L5_details','F5',7,'L3',3],['night_L6_fireflies','FF',17,'L3',2]]
+  };
+  // visible night stars in L0 plane px [x,y,big] (tools/scenery_stars.py); #sc px = plane x - 8, plane y - 65
+  const NIGHT_STARS=[[5,21,0],[9,7,0],[10,31,0],[10,54,0],[12,61,0],[21,29,0],[23,45,0],[24,63,0],[28,29,0],[32,5,0],[38,28,0],[39,50,0],[42,9,1],[43,33,1],[47,51,0],[49,39,0],[52,60,0],[52,70,0],[57,118,0],[58,63,0],[58,134,0],[64,81,0],[66,57,0],[66,75,0],[67,24,1],[70,62,1],[73,5,0],[73,38,0],[73,124,0],[75,90,0],[77,112,1],[79,14,0],[79,59,0],[81,35,0],[83,88,0],[84,109,0],[85,46,0],[86,39,0],[90,60,0],[97,45,0],[101,98,0],[102,30,0],[103,121,0],[105,23,0],[105,60,0],[117,96,0],[119,138,0],[126,9,1],[126,120,0],[132,18,0],[134,52,0],[144,102,1],[144,113,0],[150,118,0],[160,52,0],[160,74,0],[162,135,0],[167,24,0],[168,83,0],[172,45,0],[182,11,0],[182,33,0],[185,66,0],[187,41,0],[190,54,0],[192,137,1],[195,48,0]];
   const FAM_TO_DEN={slyte:'moss_hollow',fox:'moss_hollow',whimber:'starlight_canopy',owl:'starlight_canopy',twitchel:'sunbeam_attic',cat:'sunbeam_attic'};
   const SCENE_TO_DEN={
     clearing:'moss_hollow',grove:'moss_hollow',meadow:'moss_hollow',stream:'moss_hollow',stone:'moss_hollow',garden:'moss_hollow',
@@ -578,6 +587,13 @@ const DEN=(function(){
       tint.style.background=`rgba(${a[0]},${a[1]},${a[2]},${a[3]})`;
     }
   }
+  // Tier 1: a slow, calm side-to-side drift per scenery layer (whole art px, farther layers move less), frozen when motion is reduced
+  let driftT=0;
+  function driftFor(el){
+    const a=+el.dataset.amp||0;
+    if(!a||isBypassed())return [0,0];
+    return [Math.round(a*Math.sin(driftT/1000*6.283/18+a*1.7)),0];
+  }
   function syncDom(scEl){
     try{
       const sc=scEl||(typeof document!=='undefined'&&document.getElementById?document.getElementById('sc'):null);
@@ -593,8 +609,9 @@ const DEN=(function(){
         sc.querySelectorAll('.den-plane').forEach(el=>{
           const lid=el.dataset&&el.dataset.layer;
           if(!lid)return;
-          const o=offsetForLayer(lid);
-          el.style.transform=`translate3d(${o.dx}px,${o.dy}px,0)`;
+          const par=el.dataset.par;
+          const o=offsetForLayer(par||lid),dr=par?driftFor(el):[0,0];
+          el.style.transform=`translate3d(${o.dx+dr[0]}px,${o.dy+dr[1]}px,0)`;
         });
       }
     }catch(e){}
@@ -608,6 +625,8 @@ const DEN=(function(){
     const p=presetForHour(todPreset);
     st.denId=d.den_id;st.presetId=p.id;
     const a=p.ambient_tint_rgba,rgba=`rgba(${a[0]},${a[1]},${a[2]},${a[3]})`;
+    const sw=sceneryWhen(d.den_id,p.id);
+    if(sw)return sceneryHTML(sw,rgba);
     const planeHTML=lid=>{
       const P=PLANES[lid],u=layerUrl(d,lid),o=offsetForLayer(lid);
       return `<div class="den-plane den-${lid.toLowerCase()} ios-parallax-layer ios-layer-${lid}" data-layer="${lid}" data-depth="${P.depth_z}" style="left:-8px;top:-8px;width:196px;height:336px;z-index:${P.z_index};pointer-events:none;background-image:url(${u});transform:translate3d(${o.dx}px,${o.dy}px,0)"></div>`;
@@ -617,6 +636,19 @@ const DEN=(function(){
       `<div class="den-tint" data-sprite-protect="1" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:12;pointer-events:none;background:${rgba}"></div>`+
       `<canvas class="den-motes" width="196" height="336" aria-hidden="true" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:16;pointer-events:none"></canvas>`+
       planeHTML('L4')+
+      `</div>`;
+  }
+  function sceneryWhen(denId,presetId){return SCENERY_DENS[denId]?(presetId==='starlight_night'?'night':'day'):null}
+  function sceneryHTML(when,rgba){
+    const planes=SCENERY[when].map(([f,lid,z,par,amp])=>{
+      const o=offsetForLayer(par);
+      return `<div class="den-plane den-sc den-${lid.toLowerCase()}${lid==='FF'?' den-flies':''}" data-layer="${lid}" data-par="${par}" data-amp="${amp}" style="z-index:${z};background-image:url(px/dens/scenery/${f}.png);transform:translate3d(${o.dx}px,${o.dy}px,0)"></div>`;
+    }).join('');
+    // the mockups carry their own lighting, so no ambient tint over them (night stays the approved true night); dusk keeps its warm wash
+    return `<div class="den-wrap ios-den-stage den-scenery" data-den="${st.denId}" data-tod="${st.presetId}" data-scenery="${when}" data-sprite-protect="1" style="position:absolute;left:0;top:${-DEN_OY}px;width:180px;height:320px;overflow:hidden;pointer-events:none;z-index:0">`+
+      planes+
+      `<div class="den-tint" data-sprite-protect="1" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:12;pointer-events:none;background:${when==='day'&&st.presetId==='cozy_dusk'?rgba:'transparent'}"></div>`+
+      `<canvas class="den-motes" width="196" height="336" aria-hidden="true" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:16;pointer-events:none"></canvas>`+
       `</div>`;
   }
   function mount(scEl,opts){
@@ -675,6 +707,7 @@ const DEN=(function(){
     const tick=t=>{const el=st.liveEl;if(!el||!el.isConnected||!el.querySelector('.den-wrap')){loopOn=false;return}
       const dt=lastT?Math.min(.1,(t-lastT)/1000):1/60;lastT=t;
       if(!isBypassed())stepSpring(dt);
+      if(!isBypassed()&&el.querySelector('.den-scenery')){driftT=t;syncDom(el)}
       const cv=el.querySelector('canvas.den-motes');if(cv&&!lowFxNow())stepMotes(cv,dt);
       W.requestAnimationFrame(tick)};
     W.requestAnimationFrame(tick);return true;
@@ -699,6 +732,11 @@ const DEN=(function(){
     if(!cx)return false;const ox=org?org.x:0,oy=org?org.y:-DEN_OY;
     const d=DENS[st.denId]||DENS.moss_hollow;
     let drew=false;
+    const sw=sceneryWhen(d.den_id,st.presetId);
+    if(sw){SCENERY[sw].forEach(([f,lid,,par])=>{if(lid==='FF')return;const u='px/dens/scenery/'+f+'.png';let im=st.layerImgs[u];
+        if(!im){im=st.layerImgs[u]=new Img();im.src=u}
+        if(im.complete&&im.naturalWidth){const o=offsetForLayer(par);cx.drawImage(im,Math.round(ox-8+o.dx),Math.round(oy-8+o.dy),196,336);drew=true}});
+      return drew}
     ['L0','L1','L2','L3'].forEach(lid=>{
       const u=layerUrl(d,lid),im=st.layerImgs[u];
       if(im&&im.complete&&im.naturalWidth){
@@ -731,7 +769,7 @@ const DEN=(function(){
     mount,
     drawMotes,
     compositeBack,DEN_OY,
-    syncDom,
+    syncDom,nightStars:NIGHT_STARS,
     live,
     solar:()=>SOLAR.at(Date.now()+(((W.__echo&&W.__echo.state)||{}).clockOffset||0))
   };
@@ -1016,7 +1054,7 @@ const ENV_HOTSPOTS=(function(){
   // (no per-time-of-day L0 art). The tappable sun / moon and its flare sit on that painted disc. #sc px (L0 plane is at -8,-8-57);
   // generated by tools/den_sky_bodies.py, checked against the art pixels in tools/test-batch-h-final.js.
   // PM (Oct 25, Option A): the den is mounted at top:-57 (DEN_OY), so every painted body sits 57 px higher in #sc than in the den art.
-  const DEN_SKY_BODY={moss_hollow:{x:123,y:14,r:9,body:'sun'},sunbeam_attic:{x:123,y:14,r:9,body:'sun'},
+  const DEN_SKY_BODY={moss_hollow:{x:128,y:13,r:8,body:'sun'},sunbeam_attic:{x:128,y:13,r:8,body:'sun'},
     sunny_clover_barn:{x:125,y:72,r:9,body:'sun'},starlight_canopy:{x:25,y:19,r:8,body:'moon'}};
   function paintedBody(scEl){try{const w=scEl&&scEl.querySelector&&scEl.querySelector('.den-wrap');const id=w&&(w.dataset?w.dataset.den:w.getAttribute&&w.getAttribute('data-den'));return (id&&DEN_SKY_BODY[id])||null}catch(e){return null}}
   // the solar model the sky taps use: the painted disc replaces the computed sun / moon position while a den is mounted
@@ -1033,12 +1071,17 @@ const ENV_HOTSPOTS=(function(){
     fam=(fam==='owl'||fam==='whimber')?'whimber':(fam==='cat'||fam==='twitchel')?'twitchel':'slyte';
     const sol=indoor?(opts.solar||(DEN.solar?DEN.solar():SOLAR.at(Date.now()))):skySolar(opts.solar||(DEN.solar?DEN.solar():SOLAR.at(Date.now())),scEl);
     // indoors the window glows where you tap it: sunbeam (day) or moon glint (dusk/night), never stars/clouds on a shelf
-    const kind=indoor?((sol.phase==='dusk'||sol.phase==='night')?'moon':'sun'):skyKind(x,y,sol);
+    let kind=indoor?((sol.phase==='dusk'||sol.phase==='night')?'moon':'sun'):skyKind(x,y,sol);
+    // Wave 2: at night the painted stars of the new scenery answer a tap on (or right next to) them: that star glows and sings its own note
+    let star=null;
+    if(!indoor&&kind==='star'){const w=scEl&&scEl.querySelector&&scEl.querySelector('.den-wrap[data-scenery=night]');
+      if(w){let best=8;((W.DEN&&W.DEN.nightStars)||[]).forEach((q,i)=>{const sx=q[0]-8,sy=q[1]-65,dd=Math.hypot(x-sx,y-sy);if(dd<best){best=dd;star={i,x:sx,y:sy,big:q[2]}}})}}
     const bInd=indoor?{x,y}:null;   // the glow sits on the tapped window spot
     const scale=SCALES[fam]||SCALES.slyte,hi=scale.slice(-4);   // top of the scene's pentatonic scale
     const now=Date.now();if(!opts.force&&cooldowns['sky_'+kind]&&now-cooldowns['sky_'+kind]<250)return null;cooldowns['sky_'+kind]=now;
     const body=kind==='sun'||kind==='moon';
-    const notes=body?[hi[1]||hi[0],hi[3]||hi[hi.length-1]]:[hi[(Math.floor(x/30))%hi.length]];
+    const full=SCALES[fam]||scale;   // stars climb the family's whole pentatonic scale from left to right
+    const notes=body?[hi[1]||hi[0],hi[3]||hi[hi.length-1]]:star?[full[Math.min(full.length-1,Math.floor((star.x+8)/196*full.length))]]:[hi[(Math.floor(x/30))%hi.length]];
     const specs=notes.map(n=>closestSample(fam,n));
     const one=(sp,w)=>{try{if(W.Music&&W.Music.oneShot)W.Music.oneShot(sp.sample,{vol:body?.5:.38,rate:sp.rate,duck:.85,when:w})}catch(e){}};
     if(W.Music&&W.Music.seq)W.Music.seq(specs.map((sp,i)=>({t:i*.14,fn:w=>one(sp,w)})));else specs.forEach((sp,i)=>setTimeout(()=>one(sp,null),i*140));   // Dec 13: audio clock
@@ -1050,12 +1093,15 @@ const ENV_HOTSPOTS=(function(){
       if(body){const col=kind==='sun'?'#FFD27A':'#E8E4FF';
         add('env-sky-flare lvfx'+(low?' calm':''),`position:absolute;left:${cx-12}px;top:${cy-12}px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,${col} 0 30%,transparent 70%);z-index:31;pointer-events:none`,'',700);
         const n=low?3:8;for(let i=0;i<n;i++){const a=i/n*6.283,r=10+(i%2)*4;add('env-spark lvfx rise',`position:absolute;left:${Math.round(cx+Math.cos(a)*r)}px;top:${Math.round(cy+Math.sin(a)*r)}px;width:2px;height:2px;background:${i%2?'#FFF6E6':col};z-index:31;pointer-events:none`,'',800)}}
+      else if(star){const sx=star.x,sy=star.y;
+        add('env-star-glow lvfx'+(low?' calm':''),'position:absolute;left:'+(sx-11)+'px;top:'+(sy-11)+'px;width:23px;height:23px;z-index:31;pointer-events:none','',900);
+        add('env-star-core lvfx'+(low?' calm':''),'position:absolute;left:'+(sx-2)+'px;top:'+(sy-2)+'px;width:5px;height:5px;z-index:31;pointer-events:none','',900)}
       else add('env-sky-'+kind+' lvfx'+(low?' calm':' rise'),`position:absolute;left:${x-4}px;top:${y-4}px;width:8px;height:8px;z-index:31;pointer-events:none;background:${kind==='star'?'radial-gradient(circle,#FFF6E6 0 25%,#FFD27A 26% 40%,transparent 45%)':'radial-gradient(circle,#FFFFFF 0 45%,#EEF6FF 46% 60%,transparent 65%)'}`,'',800);
-      notes.forEach((n,i)=>add('env-note alnote lvfx'+(low?' calm':' rise'),`position:absolute;left:${cx+2+i*8}px;top:${cy-8-i*3}px;color:${kind==='moon'||kind==='star'?'#E8E4FF':'#FFD27A'};z-index:31;pointer-events:none`,i%2?'♫':'♪',1000));
+      notes.forEach((n,i)=>add('env-note alnote lvfx'+(low?' calm':' rise'),`position:absolute;left:${(star?star.x+3:cx+2)+i*8}px;top:${(star?star.y-9:cy-8)-i*3}px;color:${kind==='moon'||kind==='star'?'#E8E4FF':'#FFD27A'};z-index:31;pointer-events:none`,i%2?'♫':'♪',1000));
     }
     {const bb=bInd||(sol.sunUp?sol.sun:sol.moon)||{x,y},R2=body?Math.max(BODY_R,(sol.painted?sol.painted.r+5:0))+2:0;   // the body + its flare and sparks, or the tap puff + notes
       markTap(scEl,body&&!indoor?{l:bb.x-R2,t:bb.y-R2,r:bb.x+R2,b:bb.y+R2}:{l:x-10,t:y-14,r:x+20,b:y+10})}
-    lastPlayed={spotId:indoor?(kind==='sun'?'window_sunbeam':'window_moonglint'):'sky_'+kind,kind,sky:true,indoor:!!indoor,fam,notes,hz:specs.map(s=>s.hz),at:now,x,y,phase:sol.phase,spawned:made.length};
+    lastPlayed={spotId:indoor?(kind==='sun'?'window_sunbeam':'window_moonglint'):'sky_'+kind,kind,sky:true,indoor:!!indoor,fam,notes,hz:specs.map(s=>s.hz),at:now,x,y,phase:sol.phase,spawned:made.length,star:star?star.i:undefined};
     return lastPlayed;
   }
   function reset(){

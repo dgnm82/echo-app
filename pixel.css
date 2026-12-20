@@ -476,3 +476,22 @@ canvas.den-motes{position:absolute;left:-8px;top:-8px;width:196px;height:336px;z
 @media (prefers-reduced-motion:reduce){.mcardbtn.hear{animation:none}}
 
 html.px-l4cut .den-l4{clip-path:inset(26px 0 0 0)}   /* tall screens: the L4 corner canopy overhangs would float below the header, detached from the trees (pixel.js l4CutSync) */
+
+/* ===== Wave 2: approved day + true-night scenery, tappable night stars, Tier 1 motion ===== */
+/* Night fireflies (the mockup's firefly spots) glow softly, each on its own rhythm */
+.den-flies{animation:denflies 3.2s ease-in-out infinite alternate}
+@keyframes denflies{0%{opacity:.45}100%{opacity:1}}
+/* Tapped night star: a warm glow blooms around it and a bright plus twinkles, like the moon's flare */
+.env-star-glow{background:radial-gradient(circle,rgba(255,250,226,.95) 0 18%,rgba(255,226,140,.6) 19% 40%,rgba(255,226,140,0) 68%);animation:starglow 900ms ease-out forwards}
+.env-star-core{background:#FFFDF0;box-shadow:0 -3px 0 #FFF3C4,0 3px 0 #FFF3C4,-3px 0 0 #FFF3C4,3px 0 0 #FFF3C4,0 -2px 0 1px rgba(255,236,170,.6),0 2px 0 1px rgba(255,236,170,.6);animation:starcore 900ms steps(3,end) forwards}
+@keyframes starglow{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:scale(1.1)}60%{opacity:.9;transform:scale(1.2)}100%{opacity:0;transform:scale(1.45)}}
+@keyframes starcore{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.env-star-glow.calm,.env-star-core.calm{animation:none}
+/* Tier 1: gentle breathing on the home Echo (the separate CSS scale composes with flip / hop transforms) */
+#sc .creature#cr .px-echo{transform-origin:50% 100%;animation:echobreathe 3.4s ease-in-out infinite}
+@keyframes echobreathe{0%,100%{scale:1 1}50%{scale:1.025 .965}}
+/* Tier 1: snappy squash-and-stretch bounce on reactions (happy hop, excited, pet, eat) */
+#sc .creature#cr.r-happy .px-echo,#sc .creature#cr.r-excited .px-echo,#sc .creature#cr.r-pet .px-echo,#sc .creature#cr.r-eat .px-echo,#sc .creature#cr.altap .px-echo{animation:echobounce 520ms ease-out}
+@keyframes echobounce{0%{scale:1 1}18%{scale:1.07 .9}42%{scale:.95 1.08}66%{scale:1.02 .98}100%{scale:1 1}}
+html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.echo-calm #sc .creature#cr .px-echo,html.echo-calm .den-flies{animation:none}
+@media (prefers-reduced-motion:reduce){.den-flies,.env-star-glow,.env-star-core,#sc .creature#cr .px-echo{animation:none}}
