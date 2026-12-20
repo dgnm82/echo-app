@@ -1651,7 +1651,20 @@ function runGame(){
     <div class="runhint" id="rhint">${rs.runs?'':(fox?'tap = jump':'hold = rise, let go = glide')}</div><div class="runcue" id="rcue" style="background-image:url(px/${fox?'i_stamp_paw':'i_star'}.png)"></div>`);
   const tb=$('.top b');tb.innerHTML=`<span id="rm">0m</span> ${g.purr?'♪<span id="rt">0</span>':`<i class="pxi" style="background-image:url(px/${fox?'items/'+tre:'i_star'}.png)"></i><span id="rt">×0</span>`}${fox?'':'<i class="pxi rmoon" id="rmoon" style="background-image:url(px/i_moon.png);visibility:hidden" aria-label="moon piece"></i>'}${hudBest('run',level)}${level==='standard'?'':` <span class="fblvl">${level==='easy'?'Easy':'Big-kid'}</span>`}`;
   if(!rs.runs)setTimeout(()=>{const h=$('#rhint');if(h)h.classList.add('off')},3000);
-  const cv=$('#rc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;const IM={};const ld=(k,s)=>{const im=IM[k]=new Image();im.onerror=()=>{const q=s.split('/'),f='px/run/'+q.pop()+'.png',g=q.length>2?'px/run/'+q[q.length-1]+'/'+s.split('/').pop()+'.png':f;if(!im.src.endsWith(g))im.src=g;else if(!im.src.endsWith(f))im.src=f};im.src='px/'+s+'.png'};   // missing frame: flat bonded fallback
+  const cv=$('#rc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+  // Purrling Meadow Dash full-bleed stage: the tall-phone rows between the header and the 320-row canvas, and the side margins outside the 180-wide screen,
+  // are normally filled by the bleed canvas. Grow this canvas itself over them (same pixel scale, world kept in place) and continue its own edge pixels outward,
+  // so the sky and meadow reach the header and both screen edges even while the bleed still shows the previous screen.
+  const PX={l:0,t:0};let pxOff=null;
+  if(g.purr){gs.classList.add('purrdash');const scr=document.getElementById('screen');pxOff=[scr.style.overflow,document.getElementById('app').style.overflow];scr.style.overflow='visible';document.getElementById('app').style.overflow='visible';
+    const fitPurr=()=>{const k=cv.width&&cv.getBoundingClientRect().width/(cv.width-PX.l-(PX.r||0))||1,hd=document.querySelector('#app>.top'),r=cv.getBoundingClientRect();
+      const top=r.top+PX.t*k,left=r.left+PX.l*k,bot=r.bottom-(PX.b||0)*k,right=r.right-(PX.r||0)*k;
+      let t=hd?Math.max(0,Math.ceil((top-hd.getBoundingClientRect().bottom)/k)):0,l=Math.max(0,Math.ceil(left/k)),rr=Math.max(0,Math.ceil((innerWidth-right)/k)),bb=Math.max(0,Math.ceil((innerHeight-bot)/k));
+      if(l)l+=2;if(rr)rr+=2;if(t)t+=2;if(bb)bb+=2;   // 2px overscan: fractional screen scales can leave a 1-device-px seam at an edge the canvas only just reaches
+      if(t===PX.t&&l===PX.l&&rr===(PX.r||0)&&bb===(PX.b||0))return;
+      Object.assign(PX,{l,t,r:rr,b:bb});cv.width=360+l+rr;cv.height=640+t+bb;cx.imageSmoothingEnabled=false;
+      cv.style.left=-l/2+'px';cv.style.top=-20-t/2+'px';cv.style.width=(360+l+rr)/2+'px';cv.style.height=(640+t+bb)/2+'px'};
+    PX.r=0;PX.b=0;fitPurr();addEventListener('resize',fitPurr);PX.fit=fitPurr}const IM={};const ld=(k,s)=>{const im=IM[k]=new Image();im.onerror=()=>{const q=s.split('/'),f='px/run/'+q.pop()+'.png',g=q.length>2?'px/run/'+q[q.length-1]+'/'+s.split('/').pop()+'.png':f;if(!im.src.endsWith(g))im.src=g;else if(!im.src.endsWith(f))im.src=f};im.src='px/'+s+'.png'};   // missing frame: flat bonded fallback
   const RF=PIXEL.runFrames(SP,S.g),pal=RF.pal,lk=RF.look,pd=RF.pd,GL=glowNow();   // glow v1: one frame set; the aura carries the bond   // runner frames match the home sprite's palette and stage (runner_polish.md §7)
   window.__runHome=null;if(S.badges.includes('place')){IM.homeRest=new Image();IM.homeRest.src=`px/home/${homeKind()}_front.png`;window.__runHome=IM.homeRest.src}   // home_log_hollow: the log / hollow at the rest stop
   if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));
@@ -1707,12 +1720,18 @@ function runGame(){
     while(acc>=1/60){RunnerEngine.step(g,1/60);acc-=1/60;if(happy>0)happy-=1/60;pops.forEach(p=>p.t-=1/60);pops=pops.filter(p=>p.t>0);
 handle()}
     if(g.purr){
-      cx.setTransform(PURR_Z,0,0,PURR_Z,0,PURR_B*(1-PURR_Z));
+      if(PX.fit)PX.fit();cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z));
+      // the meadow_sky art is see-through below the horizon band, where the dusk .bg gradient behind the canvas shows; lay that same gradient
+      // under the whole grown canvas first, so those rows (and the side margins copied from them) never show the page's dark purple or black
+      {cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
+        for(let y=0;y<cv.height;y++){const f=Math.max(0,Math.min(1,(cr.top+(y+.5)*k-br.top)/(br.height||1)));let i=1;while(i<3&&f>S0[i][0])i++;const a=S0[i-1],b=S0[i],u=(f-a[0])/(b[0]-a[0]);
+          cx.fillStyle='rgb('+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+','+Math.round(a[3]+(b[3]-a[3])*u)+')';cx.fillRect(0,y,cv.width,1)}
+        cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z))}
       bg();drawObs();
       if(window.MusicFX)MusicFX.drawRunPulse(cx,84,474);
       if(g.momentum>.2&&!lowFx()){cx.save();cx.strokeStyle=`rgba(255,244,196,${(.18+.35*g.momentum).toFixed(2)})`;cx.lineWidth=2;
         for(let i=0;i<3;i++){const sx=10+((g.t*120+i*14)%18),sy=Math.round(g.y-36+i*11);cx.beginPath();cx.moveTo(sx-12,sy);cx.lineTo(sx,sy);cx.stroke()}cx.restore()}
-      echo();cx.setTransform(1,0,0,1,0,0);
+      echo();cx.setTransform(1,0,0,1,PX.l,PX.t);
       // Purrling momentum + 10-note burst meter on canvas (screen-space, crisp and uncluttered)
       cx.save();
       cx.fillStyle='rgba(46,36,82,.55)';cx.beginPath();cx.roundRect(12,14,126,22,11);cx.fill();
@@ -1721,7 +1740,13 @@ handle()}
       cx.fillStyle=g.momentum>.7?'#7BE0A8':'#FFD27A';cx.beginPath();cx.roundRect(14,44,Math.max(4,Math.round(98*g.momentum)),6,3);cx.fill();
       if(burstBannerT>0){burstBannerT=Math.max(0,burstBannerT-1/60);cx.fillStyle='rgba(255,248,220,.95)';cx.beginPath();cx.roundRect(30,72,300,32,16);cx.fill();
         cx.fillStyle='#3B2C59';cx.font='bold 12px Fredoka,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(burstBannerTxt,180,88)}
-      cx.restore();
+      cx.restore();cx.setTransform(1,0,0,1,0,0);
+      // continue the picture outward: side margins take each row's edge pixel, the rows above take the top row (sky), the rows below take the bottom row (grass)
+      {const W0=cv.width,H0=cv.height,r=PX.r||0,b=PX.b||0;
+        if(PX.l||r){const D=cx.getImageData(PX.l+40,PX.t,280,640).data,R=[],G=[],B=[],med=(A)=>{A.sort((p,q)=>p-q);return A[A.length>>1]};
+          for(let y=0;y<640;y++){R.length=G.length=B.length=0;for(let x=0;x<280;x+=2){const i=(y*280+x)*4;R.push(D[i]);G.push(D[i+1]);B.push(D[i+2])}
+            cx.fillStyle='rgb('+med(R)+','+med(G)+','+med(B)+')';if(PX.l)cx.fillRect(0,PX.t+y,PX.l,1);if(r)cx.fillRect(PX.l+360,PX.t+y,r,1)}}
+        if(PX.t)cx.drawImage(cv,0,PX.t,W0,1,0,0,W0,PX.t);if(b)cx.drawImage(cv,0,PX.t+639,W0,1,0,PX.t+640,W0,b)}
     }else{bg();drawObs();if(fox&&window.MusicFX)MusicFX.drawRunPulse(cx,84,474);echo()}
     hud();requestAnimationFrame(tick)}   // step 3: the beat mark sits in the foreground grass, after the obstacles
   function handle(){for(const e of RunnerEngine.take(g)){
@@ -1757,7 +1782,7 @@ handle()}
     const jarDrop=window.SongJar?SongJar.addNotes(Math.max(1,g.purr?g.notesCollected:n),'Meadow Dash'):{added:0,unlockedVoices:[]};
     const extraLine=g.purr?`${g.notesCollected} note${g.notesCollected===1?'':'s'}${g.bursts?' · '+g.bursts+' burst'+(g.bursts===1?'':'s'):''}`:`${n} ${tre}${n===1?'':'s'}`;
     setTimeout(()=>{stop();endCard({game:'run',unit:'m',score:m,was:r.was,best:Math.max(m,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[extraLine],jarNotes:jarDrop.added,jarPhrase:runPhrase,jarVoices:jarDrop.unlockedVoices,onAgain:runGame})},700)}
-  function stop(){alive=false;document.removeEventListener('keydown',key);document.removeEventListener('keyup',keyup)}
+  function stop(){alive=false;document.removeEventListener('keydown',key);document.removeEventListener('keyup',keyup);if(pxOff){if(PX.fit)removeEventListener('resize',PX.fit);document.getElementById('screen').style.overflow=pxOff[0];document.getElementById('app').style.overflow=pxOff[1];pxOff=null}}
   const down=e=>{if(e.target.closest&&e.target.closest('.top'))return;RunnerEngine.press(g);const h=$('#rhint');if(h&&rs.runs===0)h.classList.add('off')},up=()=>RunnerEngine.release(g);
   gs.addEventListener('pointerdown',down);['pointerup','pointercancel','pointerleave'].forEach(n=>gs.addEventListener(n,up));
   function key(e){if(!document.getElementById('rc')){stop();return}const k=e.key.toLowerCase();if((k===' '||k==='enter'||k==='a'||k==='z')&&!e.repeat){RunnerEngine.press(g);e.preventDefault()}}

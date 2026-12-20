@@ -476,3 +476,6 @@ canvas.den-motes{position:absolute;left:-8px;top:-8px;width:196px;height:336px;z
 @media (prefers-reduced-motion:reduce){.mcardbtn.hear{animation:none}}
 
 html.px-l4cut .den-l4{clip-path:inset(26px 0 0 0)}   /* tall screens: the L4 corner canopy overhangs would float below the header, detached from the trees (pixel.js l4CutSync) */
+
+/* Purrling Meadow Dash: the speech bubble sits clearly below the burst dots + momentum bar (which end ~6px into #gs) */
+.rungame.purrdash .bubble{top:22px!important}
