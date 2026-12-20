@@ -5,107 +5,92 @@
   "barks": {
     "feed_full_play": [
       {
-        "text": "My tummy's full! Let's play instead?",
-        "expr": "happy",
-        "short": "My tummy's full!"
+        "text": "I'm full, but I've still got room for a game!",
+        "expr": "happy"
       }
     ],
     "bye_for_now": [
       {
-        "text": "Okay! I'll curl up and dream about our games.",
-        "expr": "happy",
-        "short": "I'll dream up our next game."
+        "text": "Bye for now! I'm off to find something to do.",
+        "expr": "happy"
       }
     ],
     "not_sleepy_play": [
       {
-        "text": "I'm not sleepy yet! Let's play?",
-        "expr": "happy",
-        "short": "I'm not sleepy yet!"
+        "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
       }
     ],
     "napping": [
       {
-        "text": "Zzz… ({name} is napping. It will wake soon.)",
-        "expr": "sleepy",
-        "short": "Zzz..."
+        "text": "Zzz… ({name} is asleep.)",
+        "expr": "sleepy"
       },
       {
-        "text": "Zzz… ({name} is curled up, dreaming something nice.)",
-        "expr": "sleepy",
-        "short": "Zzz..."
+        "text": "({name} is having a peaceful nap.)",
+        "expr": "sleepy"
       },
       {
-        "text": "({name} twitches in its sleep. A happy dream, probably.)",
-        "expr": "sleepy",
-        "short": "Hi friend!"
+        "text": "({name} wiggles in its sleep.)",
+        "expr": "sleepy"
       }
     ],
     "last_day": [
       {
-        "text": "Tomorrow I'll go home. Let's make today a really good one.",
-        "expr": "love",
-        "short": "Tomorrow I'll go home."
+        "text": "Tomorrow I'm going home to the wild. Let's enjoy today.",
+        "expr": "love"
       }
     ],
     "stay_more": [
       {
-        "text": "I can stay a little longer… just a few more days. Then I'll go back to my wild home.",
+        "text": "Of course! We can spend a few more days together.",
         "expr": "love",
-        "react": "happy",
-        "short": "I can stay a little longer."
+        "react": "happy"
       },
       {
-        "text": "A few more days together. Then home, to my wild life.",
+        "text": "I'll go home in a few days. There's still time for games.",
         "expr": "love",
-        "react": "happy",
-        "short": "A few more days together."
+        "react": "happy"
       }
     ],
     "hug_more": [
       {
-        "text": "Mmm. Okay, one more is allowed.",
+        "text": "That was nice! Another hug, or shall we play?",
         "expr": "love",
-        "react": "pet",
-        "short": "Okay, one more is allowed."
+        "react": "pet"
       },
       {
-        "text": "That one was the best one yet.",
+        "text": "Thank you. That was a good hug.",
         "expr": "love",
-        "react": "pet",
-        "short": "That one was."
+        "react": "pet"
       },
       {
         "text": "That one was extra warm.",
         "expr": "love",
-        "react": "pet",
-        "short": "That one was extra warm."
+        "react": "pet"
       }
     ],
     "gift_ask": [
       {
-        "text": "Before I go… can I take something with me? Something to remember you by.",
-        "expr": "curious",
-        "short": "Before I go..."
+        "text": "Would you like to give me a little gift to take home?",
+        "expr": "curious"
       }
     ],
     "gift_got": [
       {
-        "text": "The {gift}! I'll keep it always. Always always.",
+        "text": "Thank you! I'll find a good place for my gift.",
         "expr": "excited",
-        "react": "excited",
-        "short": "I'll keep it always."
+        "react": "excited"
       },
       {
-        "text": "I'll keep the {gift} somewhere safe. Somewhere special.",
+        "text": "I'll take it along on my new adventure.",
         "expr": "love",
-        "react": "happy",
-        "short": "Somewhere special."
+        "react": "happy"
       }
     ],
     "farewell": [
       {
-        "text": "I'm so excited and a tiny bit sad, both at once. You helped me grow strong. Thank you, {child}.",
+        "text": "I'm excited about my new adventure, and I'll miss our games. Thank you for being my friend.",
         "expr": "love",
         "caption": "{name} {trust}.",
         "short": "You helped me grow strong."
@@ -125,387 +110,324 @@
     ],
     "walk_memory": [
       {
-        "text": "Remember this one: {memory}.",
-        "expr": "happy",
-        "short": "Remember?"
+        "text": "Here's a memory from our book: {memory}",
+        "expr": "happy"
       },
       {
-        "text": "I still think about it: {memory}.",
-        "expr": "love",
-        "short": "I remember!"
+        "text": "Look what we did together: {memory}",
+        "expr": "love"
       }
     ],
     "first_gift": [
       {
-        "text": "{name} gives you a {treasure} it was saving. \"For you. Keep it safe.\"",
-        "expr": "love",
-        "short": "\"For you."
+        "text": "{name} offers a little treasure: {treasure}.",
+        "expr": "love"
       }
     ],
     "favplace": [
       {
-        "text": "{name} shows you its {place}. Naps there are extra cozy now.",
-        "expr": "happy",
-        "short": "Naps there are extra."
+        "text": "{name} shows you a favorite place: {place}.",
+        "expr": "happy"
       }
     ],
     "trust": [
       {
         "text": "{name} {trust}.",
-        "expr": "love",
-        "short": "Hi friend!"
+        "expr": "love"
       }
     ],
     "time_morning": [
       {
-        "text": "Good morning. The day is brand new.",
+        "text": "Morning! Let's see what today has in store.",
         "expr": "happy",
         "cond": {
           "time": [
             "morning"
           ]
-        },
-        "short": "Good morning."
+        }
       }
     ],
     "time_evening": [
       {
-        "text": "The day is winding down. Cozy time.",
+        "text": "The sun is going down. Time to slow things down a bit.",
         "expr": "love",
         "cond": {
           "time": [
             "evening"
           ]
-        },
-        "short": "The day is winding down."
+        }
       }
     ],
     "fallback_any": [
       {
-        "text": "I like that answer.",
-        "expr": "happy",
-        "short": "I like that answer."
+        "text": "Oh, I see!",
+        "expr": "happy"
       },
       {
-        "text": "That made me smile.",
-        "expr": "happy",
-        "short": "That made me smile."
+        "text": "That's interesting.",
+        "expr": "happy"
       },
       {
-        "text": "That's a good answer!",
-        "expr": "happy",
-        "short": "Good answer."
+        "text": "I hadn't thought of that.",
+        "expr": "happy"
       }
     ],
     "ui_list_title": [
       {
         "text": "{name}'s farewell list",
-        "expr": "happy",
-        "short": "Friend's farewell list."
+        "expr": "happy"
       }
     ],
     "ui_list_items": [
       {
         "text": "Play {var:listGame} together",
-        "expr": "happy",
-        "short": "Hi friend!"
+        "expr": "happy"
       },
       {
-        "text": "Share {fav}",
-        "expr": "happy",
-        "short": "Hi friend!"
+        "text": "Share a favorite snack: {fav}",
+        "expr": "happy"
       },
       {
         "text": "Build one more floor",
-        "expr": "happy",
-        "short": "Build one more floor"
+        "expr": "happy"
       },
       {
         "text": "Leaf Trail or Firefly Parade",
-        "expr": "happy",
-        "short": "Leaf Trail or Firefly Parade"
+        "expr": "happy"
       },
       {
-        "text": "Tell our favorite story",
-        "expr": "happy",
-        "short": "Tell our favorite story"
+        "text": "Read a favorite memory",
+        "expr": "happy"
       },
       {
-        "text": "A cozy sit together",
-        "expr": "happy",
-        "short": "A cozy sit together"
+        "text": "Sit together for a little while",
+        "expr": "happy"
       }
     ],
     "ui_path_button": [
       {
         "text": "Walk to the meadow's edge",
-        "expr": "happy",
-        "short": "Walk to the meadow's edge"
+        "expr": "happy"
       },
       {
         "text": "Sit on the twilight branch",
-        "expr": "happy",
-        "short": "Sit on the twilight branch"
+        "expr": "happy"
       },
       {
-        "text": "Walk together to the meadow's edge",
-        "expr": "neutral",
-        "short": "Walk together."
+        "text": "Walk to the meadow's edge together",
+        "expr": "neutral"
       }
     ],
     "ui_choice_ask": [
       {
         "text": "Let's go together",
-        "expr": "happy",
-        "short": "Let's go together"
+        "expr": "happy"
       },
       {
         "text": "Not yet",
-        "expr": "happy",
-        "short": "Not yet"
+        "expr": "happy"
       }
     ],
     "ui_choice_time": [
       {
         "text": "Let's go",
-        "expr": "happy",
-        "short": "Let's go"
+        "expr": "happy"
       },
       {
         "text": "One more hug",
-        "expr": "happy",
-        "short": "One more hug"
+        "expr": "happy"
       },
       {
-        "text": "One more game first",
-        "expr": "happy",
-        "short": "One more game first"
+        "text": "One more game",
+        "expr": "happy"
       }
     ],
     "ui_choice_thanks": [
       {
         "text": "Hug",
-        "expr": "happy",
-        "short": "Hug"
+        "expr": "happy"
       },
       {
         "text": "Wave",
-        "expr": "happy",
-        "short": "Wave"
+        "expr": "happy"
       },
       {
-        "text": "Nose-tap",
-        "expr": "happy",
-        "short": "Nose-tap"
+        "text": "Nose tap",
+        "expr": "happy"
       },
       {
-        "text": "Thank you too!",
-        "expr": "happy",
-        "short": "Thank you too!"
+        "text": "Thank you, too!",
+        "expr": "happy"
       }
     ],
     "ui_choice_next": [
       {
         "text": "Okay!",
-        "expr": "happy",
-        "short": "Okay!"
+        "expr": "happy"
       },
       {
-        "text": "Will you write a lot?",
-        "expr": "happy",
-        "short": "Will you write a lot?"
+        "text": "Will you send postcards?",
+        "expr": "happy"
       },
       {
-        "text": "Hug first",
-        "expr": "happy",
-        "short": "Hug first"
+        "text": "One more hug",
+        "expr": "happy"
       }
     ],
     "ui_sibling_card": [
       {
         "text": "This walk is for {child} and {name}. Is {child} here?",
-        "expr": "happy",
-        "short": "Is friend here?"
+        "expr": "happy"
       },
       {
         "text": "Yes, I'm here!",
-        "expr": "happy",
-        "short": "Yes, I'm here!"
+        "expr": "happy"
       },
       {
         "text": "I'll go get {child}",
-        "expr": "happy",
-        "short": "I'll go get friend."
+        "expr": "happy"
       }
     ],
     "ui_closure": [
       {
-        "text": "{name} is home in the wild, carrying your world.",
-        "expr": "happy",
-        "short": "Friend is home in the wild."
+        "text": "{name} has arrived home in the wild.",
+        "expr": "happy"
       },
       {
-        "text": "You helped its song grow big and brave.",
-        "expr": "happy",
-        "short": "You helped its song."
+        "text": "You helped your Echo learn, grow and make a song.",
+        "expr": "happy"
       },
       {
-        "text": "First postcard: after one sleep.",
-        "expr": "happy",
-        "short": "First postcard."
+        "text": "The first postcard arrives tomorrow.",
+        "expr": "happy"
       }
     ],
     "ui_after_day0": [
       {
-        "text": "{name} is home in the wild. The first postcard comes after one sleep.",
-        "expr": "happy",
-        "short": "Friend is home in the wild."
+        "text": "{name} is home in the wild. The first postcard arrives tomorrow.",
+        "expr": "happy"
       }
     ],
     "ui_after_later": [
       {
-        "text": "{name} is home in the wild. Postcards arrive now and then.",
-        "expr": "happy",
-        "short": "Friend is home in the wild."
+        "text": "{name} is home in the wild. Look out for more postcards.",
+        "expr": "happy"
       }
     ],
     "ui_keepsake": [
       {
         "text": "Song-leaf from {name}",
-        "expr": "happy",
-        "short": "Song-leaf from friend."
+        "expr": "happy"
       },
       {
         "text": "Song feather from {name}",
-        "expr": "happy",
-        "short": "Song feather from friend."
+        "expr": "happy"
       },
       {
         "text": "Purr bell from {name}",
-        "expr": "neutral",
-        "short": "Purr bell from friend."
+        "expr": "neutral"
       }
     ],
     "ui_tagline": [
       {
         "text": "ECHO: Every creature has a song to share. Can you hear it?",
-        "expr": "happy",
-        "short": "Can you hear it?"
+        "expr": "happy"
       }
     ],
     "ui_ob_tap_start": [
       {
         "text": "Tap to start",
-        "expr": "happy",
-        "short": "Tap to start"
+        "expr": "happy"
       },
       {
-        "text": "A: start",
-        "expr": "happy",
-        "short": "A: start"
+        "text": "A: Start",
+        "expr": "happy"
       }
     ],
     "ui_ob_welcome": [
       {
         "text": "Look! A falling star.",
-        "expr": "happy",
-        "short": "Look! A falling star."
+        "expr": "happy"
       },
       {
         "text": "It's a listening star. It carries names to new friends.",
-        "expr": "happy",
-        "short": "It's a listening star."
+        "expr": "happy"
       }
     ],
     "ui_ob_name_ask": [
       {
         "text": "What should your new friend call you?",
-        "expr": "happy",
-        "short": "What should your new."
+        "expr": "happy"
       },
       {
         "text": "What should your friend call you?",
-        "expr": "happy",
-        "short": "What should."
+        "expr": "happy"
       }
     ],
     "ui_ob_name_presets": [
       {
         "text": "Or pick a nickname:",
-        "expr": "happy",
-        "short": "Or pick a nickname:"
+        "expr": "happy"
       }
     ],
     "ui_ob_presets": [
       {
         "text": "Star",
-        "expr": "happy",
-        "short": "Star"
+        "expr": "happy"
       },
       {
         "text": "Sunny",
-        "expr": "happy",
-        "short": "Sunny"
+        "expr": "happy"
       },
       {
         "text": "Pip",
-        "expr": "happy",
-        "short": "Pip"
+        "expr": "happy"
       },
       {
         "text": "Bean",
-        "expr": "happy",
-        "short": "Bean"
+        "expr": "happy"
       },
       {
         "text": "Comet",
-        "expr": "happy",
-        "short": "Comet"
+        "expr": "happy"
       },
       {
         "text": "Pebble",
-        "expr": "happy",
-        "short": "Pebble"
+        "expr": "happy"
       }
     ],
     "ui_ob_skip": [
       {
         "text": "Skip",
-        "expr": "happy",
-        "short": "Skip"
+        "expr": "happy"
       }
     ],
     "ui_ob_name_confirm": [
       {
         "text": "{child}? Is that right?",
-        "expr": "happy",
-        "short": "Is that right?"
+        "expr": "happy"
       }
     ],
     "ui_ob_yes_change": [
       {
         "text": "Yes!",
-        "expr": "happy",
-        "short": "Yes!"
+        "expr": "happy"
       },
       {
         "text": "Change",
-        "expr": "happy",
-        "short": "Change"
+        "expr": "happy"
       }
     ],
     "ui_ob_name_again": [
       {
-        "text": "Hmm, let's pick a different name.",
-        "expr": "happy",
-        "short": "Hmm, let's pick."
+        "text": "Let's pick a different name.",
+        "expr": "happy"
       }
     ],
     "ui_ob_name_short": [
       {
-        "text": "Just a first name is plenty!",
-        "expr": "happy",
-        "short": "Just a first name is plenty!"
+        "text": "A first name or nickname is plenty!",
+        "expr": "happy"
       }
     ],
     "ui_ob_star_go": [
@@ -514,299 +436,252 @@
         "expr": "happy",
         "cond": {
           "varSet": "child_named"
-        },
-        "short": "The star is carrying."
+        }
       },
       {
         "text": "The star is flying down to the meadow…",
         "expr": "happy",
         "cond": {
           "varUnset": "child_named"
-        },
-        "short": "The star is flying."
+        }
       }
     ],
     "ui_ob_discover": [
       {
-        "text": "The star landed in the meadow. Something is moving… Tap one!",
-        "expr": "happy",
-        "short": "Something is moving..."
+        "text": "The star landed in the meadow. Something's moving! Tap one to meet it.",
+        "expr": "happy"
       },
       {
-        "text": "Something is moving… Pick one!",
-        "expr": "happy",
-        "short": "Something is moving..."
+        "text": "Something's moving! Pick one to meet it.",
+        "expr": "happy"
       }
     ],
     "ui_title_hint": [
       {
         "text": "{name} is playing nearby!",
-        "expr": "happy",
-        "short": "Friend is playing nearby!"
+        "expr": "happy"
       }
     ],
     "ui_pc_hold": [
       {
         "text": "Grown-ups: press and hold",
-        "expr": "happy",
-        "short": "Grown-ups: press and hold"
+        "expr": "happy"
       },
       {
         "text": "Grown-ups: hold A and B",
-        "expr": "happy",
-        "short": "Grown-ups: hold A and B"
+        "expr": "happy"
       }
     ],
     "ui_pc_question": [
       {
         "text": "Grown-ups only. What is {var:gateA} x {var:gateB}?",
-        "expr": "happy",
-        "short": "Grown-ups only."
+        "expr": "happy"
       }
     ],
     "ui_pc_wrong": [
       {
-        "text": "That one's for grown-ups. Back to play!",
-        "expr": "happy",
-        "short": "That one's for grown-ups."
+        "text": "That's for grown-ups. Back to play!",
+        "expr": "happy"
       }
     ],
     "ui_pc_title": [
       {
         "text": "Grown-ups corner",
-        "expr": "happy",
-        "short": "Grown-ups corner"
+        "expr": "happy"
       }
     ],
     "ui_pc_privacy": [
       {
         "text": "The name and age range stay on this device. Nothing is sent anywhere. No accounts, no ads, no birthdays.",
-        "expr": "happy",
-        "short": "Nothing is sent anywhere."
+        "expr": "happy"
       }
     ],
     "ui_pc_items": [
       {
         "text": "Name or nickname",
-        "expr": "happy",
-        "short": "Name or nickname"
+        "expr": "happy"
       },
       {
         "text": "Age range",
-        "expr": "happy",
-        "short": "Age range"
+        "expr": "happy"
       },
       {
         "text": "Words on screen",
-        "expr": "happy",
-        "short": "Words on screen"
+        "expr": "happy"
       },
       {
         "text": "Game level",
-        "expr": "happy",
-        "short": "Game level"
+        "expr": "happy"
       },
       {
         "text": "Music",
-        "expr": "happy",
-        "short": "Music"
+        "expr": "happy"
       },
       {
         "text": "Chirp sounds",
-        "expr": "happy",
-        "short": "Chirp sounds"
+        "expr": "happy"
       },
       {
         "text": "Calm effects",
-        "expr": "happy",
-        "short": "Calm effects"
+        "expr": "happy"
       },
       {
         "text": "Quiet hours",
-        "expr": "happy",
-        "short": "Quiet hours"
+        "expr": "happy"
       },
       {
         "text": "Let {name} stay a while",
-        "expr": "happy",
-        "short": "Let friend stay a while."
+        "expr": "happy"
       },
       {
         "text": "Shared device",
-        "expr": "happy",
-        "short": "Shared device"
+        "expr": "happy"
       },
       {
         "text": "Clock",
-        "expr": "happy",
-        "short": "Clock"
+        "expr": "happy"
       },
       {
         "text": "Start over",
-        "expr": "happy",
-        "short": "Start over"
+        "expr": "happy"
       }
     ],
     "ui_pc_reset": [
       {
-        "text": "This erases the name, the age range, {name} and every memory on this device. It can't be undone.",
-        "expr": "happy",
-        "short": "It can't be undone."
+        "text": "This erases the name, age range, {name}, and every memory on this device. It can't be undone.",
+        "expr": "happy"
       },
       {
         "text": "Hold to erase",
-        "expr": "happy",
-        "short": "Hold to erase"
+        "expr": "happy"
       },
       {
-        "text": "Erased. A new friend is on its way.",
-        "expr": "happy",
-        "short": "A new friend is on its way."
+        "text": "Erased. You can meet a new Echo.",
+        "expr": "happy"
       }
     ],
     "ui_pc_done": [
       {
         "text": "Back to play",
-        "expr": "happy",
-        "short": "Back to play"
+        "expr": "happy"
       }
     ],
     "ui_or_welcome": [
       {
-        "text": "Every animal hums a little song. Echoes are made of those songs.",
-        "expr": "happy",
-        "short": "Every animal hums."
+        "text": "Every animal has a little song. Echoes are made from those songs.",
+        "expr": "happy"
       },
       {
         "text": "When you find an animal, you can invite its Echo to come along.",
-        "expr": "happy",
-        "short": "When you find an animal."
+        "expr": "happy"
       }
     ],
     "ui_or_seen_ask": [
       {
-        "text": "Pick Your Echo",
-        "expr": "happy",
-        "short": "Pick Your Echo"
+        "text": "Pick your Echo",
+        "expr": "happy"
       }
     ],
     "ui_or_colours_ask": [
       {
-        "text": "What colour was your {var:origin_animal}?",
-        "expr": "happy",
-        "short": "What colour was."
+        "text": "What color was the animal you found?",
+        "expr": "happy"
       }
     ],
     "ui_or_colours_hint": [
       {
         "text": "Pick one.",
-        "expr": "happy",
-        "short": "Pick one."
+        "expr": "happy"
       }
     ],
     "ui_or_colours_toy": [
       {
-        "text": "Toy colours",
-        "expr": "happy",
-        "short": "Toy colours"
+        "text": "Toy colors",
+        "expr": "happy"
       }
     ],
     "ui_or_not_sure": [
       {
         "text": "I'm not sure",
-        "expr": "happy",
-        "short": "I'm not sure"
+        "expr": "happy"
       }
     ],
     "ui_or_hum": [
       {
-        "text": "Shh... listen. Something is humming the song of the {var:origin_animal} you saw.",
-        "expr": "happy",
-        "short": "Shh..."
+        "text": "Shh, listen! I think an Echo is waking up.",
+        "expr": "happy"
       }
     ],
     "ui_or_invite_hello": [
       {
-        "text": "Shh... listen. Something is humming!",
-        "expr": "happy",
-        "short": "Shh..."
+        "text": "Listen! Something is humming.",
+        "expr": "happy"
       }
     ],
     "ui_or_invite_ask": [
       {
-        "text": "Do you want to ask it to come with you?",
-        "expr": "happy",
-        "short": "Do you want."
+        "text": "Would you like to invite this Echo along?",
+        "expr": "happy"
       }
     ],
     "ui_or_invite_btn": [
       {
         "text": "Come along?",
-        "expr": "happy",
-        "short": "Come along?"
+        "expr": "happy"
       }
     ],
     "ui_or_keep_colours": [
       {
-        "text": "Your {var:origin_animal} is glowing with its song! The more you play together, the bigger and brighter its song will glow!",
-        "expr": "happy",
-        "short": "The more you play together."
+        "text": "Your new Echo is glowing with music! Play together to help its song grow.",
+        "expr": "happy"
       }
     ],
     "ui_or_family": [
       {
         "text": "I'm {var:family_a}! {var:family_echo}",
-        "expr": "happy",
-        "short": "Hi friend!"
+        "expr": "happy"
       }
     ],
     "ui_or_song_heard": [
       {
         "text": "Song heard:",
-        "expr": "happy",
-        "short": "Song heard:"
+        "expr": "happy"
       }
     ],
     "ui_or_find_friend": [
       {
         "text": "Find a friend",
-        "expr": "happy",
-        "short": "Find a friend"
+        "expr": "happy"
       }
     ],
     "ui_or_name_ask": [
       {
         "text": "What will you call your new friend?",
-        "expr": "happy",
-        "short": "What will you call."
+        "expr": "happy"
       }
     ],
     "ui_or_name_more": [
       {
         "text": "More",
-        "expr": "happy",
-        "short": "More"
+        "expr": "happy"
       }
     ],
     "ui_or_name_type": [
       {
-        "text": "Type it",
-        "expr": "happy",
-        "short": "Type it"
+        "text": "Type a name",
+        "expr": "happy"
       }
     ],
     "ui_or_name_keep": [
       {
-        "text": "Just \"{var:default_name}\"",
-        "expr": "happy",
-        "short": "Just \"."
+        "text": "Keep \"{var:default_name}\"",
+        "expr": "happy"
       }
     ],
     "ui_pick_hint": [
       {
         "text": "Tap to choose",
-        "expr": "happy",
-        "short": "Tap to choose"
+        "expr": "happy"
       }
     ],
     "ui_or_cam_ask": [
@@ -939,7 +814,6 @@
     "wu_book_title": [
       {
         "text": "Our first song",
-        "short": "Our first song",
         "expr": "happy",
         "context": {
           "age_band": "all",
@@ -950,7 +824,6 @@
     "wu_btn_go": [
       {
         "text": "Let's play!",
-        "short": "Let's play!",
         "expr": "happy",
         "context": {
           "age_band": "all",

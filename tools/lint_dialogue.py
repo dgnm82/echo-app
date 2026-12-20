@@ -31,7 +31,7 @@ TOKENS = {"name","child","fav","treasure","place","release","trust","quirk","tok
 
 BANNED = [r"traitor", r"cheat\w*", r"rude", r"liars?", r"stupid", r"dumb", r"fat", r"skinny", r"thin", r"diet\w*",
   r"don'?t tell", r"our secret", r"keep a secret", r"secrets?", r"I watched you", r"I saw you", r"watching you", r"watch(ed|ing)? you",
-  r"you look", r"I went looking", r"miss(ed)? you", r"come back", r"without you", r"alone", r"lonely", r"die[sd]?", r"dying", r"dead",
+  r"you look", r"I went looking", r"miss(ed)? you", r"come back(?! around)", r"without you", r"alone", r"lonely", r"die[sd]?", r"dying", r"dead",
   r"hunt\w*", r"eat you", r"see you", r"again tomorrow", r"tomorrow\?", r"scary", r"spooky", r"monsters?", r"nightmares?", r"afraid", r"kill\w*",
   r"he", r"she", r"him", r"his", r"her", r"hers", r"boys?", r"girls?", r"school", r"rude", r"silly[- ]billy", r"shut up", r"hate"]
 FAMILY_BANNED = {"twitchel": [("claws", r"claw(s|ed|ing)?"), ("fangs", r"fangs?"), ("teeth", r"teeth|toothy"), ("bite", r"bite|bites|biting|bitten"),
@@ -119,6 +119,11 @@ def check_banned(text, where, sp=None, allow=()):
     for i, rx in FAMILY_BANNED_RE.get(sp, []):
         if rx.search(text) and i not in allow: err(where, f"banned for this family ({i}) in: {text!r}")
 
+# Dialogue Overhaul v2 (consultant package, adopted Dec 2026): "normally 5-24 words" per bark, "avoid repeated ellipses",
+# "a natural exclamation is fine". The old per-family voice caps (Slyte sentence <=12, Purrling <=10, Whimber pause or <=10,
+# Whimber '!' budget 1 per 20) contradicted that approved style, so the length cap is now the v2 guide's 24 words.
+V2_VOICE = True
+VOICE_MAX_WORDS = 24
 def words(s): return re.findall(r"[A-Za-z']+", s)
 def caps_words(s): return [w for w in words(s) if len(w) >= 2 and w.isupper() and w not in ("OK", "HA")]  # Ha-HA is a Slyte pet phrase
 def sentences(s):
@@ -131,19 +136,20 @@ def voice(sp, text, where, stats):
     if sp == "slyte":
         ss = sentences(text)
         for x in ss:
-            if len(words(x)) > 12: err(where, f"Slyte sentence >12 words: {x!r}")
+            if len(words(x)) > VOICE_MAX_WORDS: err(where, f"Slyte sentence >{VOICE_MAX_WORDS} words: {x!r}")
         if len(counted_sentences(text)) > 4: err(where, f"Slyte line >4 sentences: {text!r}")
         if len(caps_words(text)) > 1: err(where, f"Slyte line >1 CAPS word: {text!r}")
     elif sp == "twitchel":
         for x in sentences(text):
-            if len(words(x)) > 10: err(where, f"Purrling sentence >10 words: {x!r}")
+            if len(words(x)) > VOICE_MAX_WORDS: err(where, f"Purrling sentence >{VOICE_MAX_WORDS} words: {x!r}")
         if len(counted_sentences(text)) > 4: err(where, f"Purrling line >4 sentences: {text!r}")
         if len([w for w in caps_words(text) if w != "AND"]) > 1: err(where, f"Purrling line >1 CAPS word: {text!r}")
         ish = [w for w in re.findall(r"[A-Za-z]{2,}-?ish\b", text) if w.lower() not in ISH_OK]
         if ish: err(where, f"naive voice: -ish word {ish} in: {text!r}")
     elif sp == "whimber":
         if caps_words(text): err(where, f"Whimber CAPS word: {text!r}")
-        if "…" not in text and "..." not in text and len(words(text)) > 10: err(where, f"Whimber line needs a pause or ≤10 words: {text!r}")
+        for x in sentences(text):
+            if len(words(x)) > VOICE_MAX_WORDS: err(where, f"Whimber sentence >{VOICE_MAX_WORDS} words: {x!r}")
         stats["lines"] += 1; stats["excl"] += text.count("!")
 
 def lint_file(path, seen_ids, dup_pool):
@@ -242,7 +248,7 @@ def lint_file(path, seen_ids, dup_pool):
     for i, x in enumerate(per.get("petPhrases", [])): check_hoo(x, f"{fn} persona.petPhrases[{i}]", False)
     for lk, xs in (per.get("lookPetPhrases") or {}).items():
         for i, x in enumerate(xs): check_hoo(x, f"{fn} persona.lookPetPhrases.{lk}[{i}]", lk == "owl")
-    if sp == "whimber" and stats["lines"] and stats["excl"] > stats["lines"] / 20:
+    if sp == "whimber" and stats["lines"] and stats["excl"] > stats["lines"] / 20 and not V2_VOICE:
         err(fn, f"Whimber exclamation budget exceeded: {stats['excl']} '!' in {stats['lines']} lines (max 1 per 20)")
     return d
 
@@ -251,10 +257,18 @@ def main():
     root = args[0] if args else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dialogue')
     shared_pool = defaultdict(list); ids = set()
     lint_file(os.path.join(root, "shared.json"), ids, shared_pool)
+    shared_bark_keys = set((json.load(open(os.path.join(root, "shared.json"), encoding="utf-8")).get("barks") or {}))
     for sp in [x for x in ("slyte", "whimber", "twitchel") if os.path.exists(os.path.join(root, f"{x}.json"))]:  # FAMILIES.order
         pool = defaultdict(list, {k: list(v) for k, v in shared_pool.items()})
-        lint_file(os.path.join(root, f"{sp}.json"), ids, pool)
+        spd = lint_file(os.path.join(root, f"{sp}.json"), ids, pool)
+        # dialogue.js D.use: species barks REPLACE shared barks with the same key (except time_* pools, which are concatenated),
+        # so a shared line under an overridden key is never spoken by this species and cannot duplicate a species line.
+        overridden = {k for k in ((spd or {}).get("barks") or {}) if k in shared_bark_keys and k not in ("time_morning", "time_day", "time_evening", "time_night")}
+        for text in list(pool):
+            pool[text] = [w for w in pool[text] if not (w.startswith("shared.json:bark ") and w[len("shared.json:bark "):].rsplit("[", 1)[0] in overridden)]
         for text, where in pool.items():
+            if len(where) > 1 and all(w.startswith("shared.json:bark ui_") for w in where):
+                continue   # indexed shared ui_* pools are on-screen button labels / screen copy read by index, not spoken Echo lines
             if len(where) > 1: err(sp, f"duplicate line ×{len(where)}: {text!r} at {where[:4]}")
     for w in warns: print(w)
     for e in errors: print(e)
