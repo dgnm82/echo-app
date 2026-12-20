@@ -32,7 +32,10 @@ OY=57   # den wrap top in #sc (pixel.js DEN_OY)
 out={}
 for f in sorted(os.listdir(os.path.join(R,'px/dens/layers'))):
   if not f.endswith('_L0_sky.png'):continue
-  d=f[:-len('_L0_sky.png')];im=Image.open(os.path.join(R,'px/dens/layers',f)).convert('RGBA');W,H=im.size
+  d=f[:-len('_L0_sky.png')]
+  # Wave 2: the meadow dens (moss_hollow, sunbeam_attic) show Pixal's approved scenery; its sun sits at the same spot by day and night
+  src=os.path.join(R,'px/dens/scenery/day_L0_sky.png') if d in ('moss_hollow','sunbeam_attic') else os.path.join(R,'px/dens/layers',f)
+  im=Image.open(src).convert('RGBA');W,H=im.size
   b=disc(im.load(),W,H)
   if len(b)<40:out[d]=None;continue
   xs=[p[0] for p in b];ys=[p[1] for p in b];x0,y0,x1,y1=min(xs),min(ys),max(xs),max(ys)
