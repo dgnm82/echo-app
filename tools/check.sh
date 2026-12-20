@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== cache-bust stamps"; python3 tools/bust.py --check   # after set -e: a stale stamp fails the gate
-echo "== JS syntax"; for f in missions.js families.js config.js games_tuning.js needs.js catch.js stack.js art.js dialogue.js dialogue_engine.js game.js lines.js affection.js memory.js runner.js bondup.js scenes.js postcards.js pixel.js sound.js alive.js need_select.js foods.js need_tags.js echoback.js difficulty.js camera_match.js weather_engine.js musiclevel.js press.js warmup.js; do node -e "new (require('vm').Script)(require('fs').readFileSync('$f','utf8'),{filename:'$f'})"; done; echo ok
+echo "== JS syntax"; for f in missions.js families.js config.js games_tuning.js needs.js catch.js stack.js art.js dialogue.js dialogue_engine.js game.js lines.js affection.js memory.js runner.js bondup.js scenes.js postcards.js pixel.js sound.js alive.js need_select.js foods.js need_tags.js songjar.js echoback.js difficulty.js camera_match.js weather_engine.js musiclevel.js press.js warmup.js; do node -e "new (require('vm').Script)(require('fs').readFileSync('$f','utf8'),{filename:'$f'})"; done; echo ok
 echo "== lint_dialogue.py"; python3 tools/lint_dialogue.py dialogue | tail -4
 echo "== guardrail lint"; node tools/lint-dialogue.js dialogue --js game.js --js dialogue_engine.js --js config.js --js postcards.js --js tools/engine_composer.js | tail -1
 echo "== engine unit tests"; node tools/test-engine.js | tail -1
@@ -19,6 +19,7 @@ echo "== catch / stack tests"; node tools/test-catch.js | tail -1; node tools/te
 echo "== shiny pairs tests"; node tools/test-memory.js | tail -1
 echo "== postcard tests"; node tools/test-postcards.js | tail -1
 echo "== runner tests"; node tools/test-runner.js && node tools/test-runner-paths.js | tail -1
+echo "== song jar + purrling dash tests (Wave 2)"; node tools/test-songjar-dash.js | tail -1
 echo "== family words"; node tools/test-family-words.js
 echo "== third family (dummy manifest)"; node tools/test-third-family.js | tail -1
 echo "== whimber rename"; node tools/test-whimber-rename.js | tail -1

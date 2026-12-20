@@ -132,3 +132,11 @@
 @media (prefers-reduced-motion:reduce){#gs.eibgame .eibecho.eibhit{animation:none}}
 /* Wave 1: the Ancient Echo stage can make two pad rows; lift the round beads above them (they sat on the top row at bottom 24%). */
 .eib:has(.eibpads.stage.two) .eibbeads{bottom:42%}
+
+/* Wave 2: Song Jar swappable instrument voice pill + discovered phrase tag */
+.eibvoice{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:12;pointer-events:auto;display:inline-flex;align-items:center;gap:3px;padding:3px 7px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:600;line-height:1.15;box-shadow:0 1.5px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.75);cursor:pointer;white-space:nowrap}
+.eibvoice:active{transform:translate(-50%,1px);box-shadow:0 .5px 0 #C9A96A}
+.eibvoice[hidden]{display:none}
+.eibvoice .eibvi{font-size:8.5px;line-height:1}
+.eibjartag{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:2px 7px;border-radius:999px;background:rgba(255,246,214,.94);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;box-shadow:0 1px 3px rgba(46,36,82,.2);white-space:nowrap}
+.eibjartag[hidden]{display:none}

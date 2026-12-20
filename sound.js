@@ -139,6 +139,37 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
       s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(sfxOut());s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
       
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
+    // Wave 2: clean Web Audio instrument timbres for Song Jar swappable voices (respects S.music + S.musicQuiet)
+    synthNote(voiceId,midi,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;
+      const t0=o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01;
+      const freq=440*Math.pow(2,((midi||60)-69)/12);
+      const gainBase=(o.vol==null?.5:o.vol)*vf();
+      const outG=ctx.createGain(),flt=ctx.createBiquadFilter(),oscs=[];
+      outG.connect(flt);flt.connect(sfxOut());
+      let dur=.65;
+      if(voiceId==='musicbox'){
+        dur=.75;flt.type='lowpass';flt.frequency.setValueAtTime(5200,t0);
+        outG.gain.setValueAtTime(.0001,t0);outG.gain.linearRampToValueAtTime(.55*gainBase,t0+.004);
+        outG.gain.exponentialRampToValueAtTime(.0008,t0+dur);
+        [[1,1],[2,.35],[3,.12]].forEach(([m,a])=>{const osc=ctx.createOscillator(),g=ctx.createGain();
+          osc.type='sine';osc.frequency.setValueAtTime(freq*m,t0);g.gain.setValueAtTime(a,t0);
+          osc.connect(g);g.connect(outG);osc.start(t0);osc.stop(t0+dur+.02);oscs.push(osc)});
+      }else if(voiceId==='marimba'){
+        dur=.36;flt.type='lowpass';flt.frequency.setValueAtTime(2800,t0);
+        outG.gain.setValueAtTime(.0001,t0);outG.gain.linearRampToValueAtTime(.7*gainBase,t0+.003);
+        outG.gain.exponentialRampToValueAtTime(.0008,t0+dur);
+        [[1,1,'sine',dur],[4,.22,'triangle',.06]].forEach(([m,a,tp,d])=>{const osc=ctx.createOscillator(),g=ctx.createGain();
+          osc.type=tp;osc.frequency.setValueAtTime(freq*m,t0);g.gain.setValueAtTime(a,t0);
+          g.gain.exponentialRampToValueAtTime(.0008,t0+d);osc.connect(g);g.connect(outG);osc.start(t0);osc.stop(t0+d+.02);oscs.push(osc)});
+      }else{ // soft flute
+        dur=.58;flt.type='lowpass';flt.frequency.setValueAtTime(2200,t0);
+        outG.gain.setValueAtTime(.0001,t0);outG.gain.linearRampToValueAtTime(.48*gainBase,t0+.045);
+        outG.gain.setValueAtTime(.42*gainBase,t0+.22);outG.gain.exponentialRampToValueAtTime(.0008,t0+dur);
+        [[1,1,'triangle'],[2,.16,'sine']].forEach(([m,a,tp])=>{const osc=ctx.createOscillator(),g=ctx.createGain();
+          osc.type=tp;osc.frequency.setValueAtTime(freq*m,t0);g.gain.setValueAtTime(a,t0);
+          osc.connect(g);g.connect(outG);osc.start(t0);osc.stop(t0+dur+.02);oscs.push(osc)});
+      }
+      return Promise.resolve({stop(){oscs.forEach(osc=>{try{osc.stop()}catch(_){}})}})},
     stop(){want=null;stopAll()},
     // Dec 13: tunes are timed on the audio clock, not setTimeout. seq([{t:sec,fn(when)}]) calls fn ~LOOK s ahead of each note
     // with its exact start time (pass it as o.when); a busy main thread only shifts a note if it blocks longer than LOOK.
