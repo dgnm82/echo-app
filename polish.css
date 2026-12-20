@@ -12,6 +12,7 @@
   --toy-green:#A8E29A; --toy-green-top:#C9F0B8; --toy-green-lip:#6DB274;
   --toy-pink:#FF8FB8; --toy-pink-top:#FFB3CE; --toy-pink-lip:#D8558A;
   --toy-blue:#5FB8F2; --toy-blue-top:#8FD3FF; --toy-blue-lip:#3A86BE;
+  --toy-purple:#B49CFF; --toy-purple-top:#D0C2FF; --toy-purple-lip:#8368D6;   /* Rest: the rest need hue #B49CFF */
   --toy-off:#E4DCCB; --toy-off-lip:#BFB39C; --toy-off-ink:#4E4070;
   /* spacing */
   --toy-sp-1:2px; --toy-sp-2:4px; --toy-sp-3:6px; --toy-sp-4:8px;
@@ -57,7 +58,7 @@
 #screen .dock .btn{min-height:32px;height:auto;border-radius:12px;font-size:var(--toy-fs-body);line-height:var(--toy-lh-body);padding:2px 0 3px;gap:1px}
 #screen .dock .btn:nth-child(2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip)}
 #screen .dock .btn:nth-child(3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip)}
-#screen .dock .btn:nth-child(4){--bt-top:var(--toy-blue-top);--bt-face:var(--toy-blue);--bt-lip:var(--toy-blue-lip)}
+#screen .dock .btn:nth-child(4){--bt-top:var(--toy-purple-top);--bt-face:var(--toy-purple);--bt-lip:var(--toy-purple-lip)}
 
 /* ---- top bar: 18px icon buttons become 22px (44 CSS px) targets; the bar grows with them ---- */
 #screen .top{height:auto;min-height:var(--toy-tap);padding:1px 2px;gap:var(--toy-sp-1)}
@@ -68,8 +69,10 @@
 /* ---- choice menus (Feed, Play, Hug ...) ---- */
 #screen .choices .btn,#overlay .choices .btn{min-height:var(--toy-btn);border-radius:var(--toy-r-pill);font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);padding:3px 8px;gap:5px}
 #overlay .choices .btn{--bt-top:var(--toy-gold-top);--bt-face:var(--toy-gold);--bt-lip:var(--toy-gold-lip);border:0;color:var(--toy-ink);background:linear-gradient(var(--bt-top),var(--bt-face));box-shadow:0 var(--toy-lip) 0 var(--bt-lip),inset 0 1.5px 0 rgba(255,255,255,.55);font-family:var(--toy-font);font-weight:600}
-#overlay .choices .btn:nth-child(2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
-#overlay .choices .btn:nth-child(3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
+#overlay .choices .btn:nth-child(5n+2){--bt-top:var(--toy-green-top);--bt-face:var(--toy-green);--bt-lip:var(--toy-green-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
+#overlay .choices .btn:nth-child(5n+3){--bt-top:var(--toy-pink-top);--bt-face:var(--toy-pink);--bt-lip:var(--toy-pink-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
+#overlay .choices .btn:nth-child(5n+4){--bt-top:var(--toy-blue-top);--bt-face:var(--toy-blue);--bt-lip:var(--toy-blue-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}   /* buttons 4+ were gold like button 1 */
+#overlay .choices .btn:nth-child(5n+5){--bt-top:var(--toy-purple-top);--bt-face:var(--toy-purple);--bt-lip:var(--toy-purple-lip);background:linear-gradient(var(--bt-top),var(--bt-face))}
 #overlay .choices .btn:active{transform:translateY(var(--toy-press));box-shadow:0 calc(var(--toy-lip) - var(--toy-press)) 0 var(--bt-lip)}
 #screen .choices .hint,#overlay .choices .hint{font-family:var(--toy-font);font-size:var(--toy-fs-body);font-weight:500}
 
@@ -110,7 +113,7 @@
    stacked and centred, with clear space between the buttons and from the screen edges */
 #overlay:has(> .choices){display:flex;justify-content:center}   /* .choices has margin:0!important, so centre the shrink-wrapped panel from the overlay */
 /* p2b: the panel shrinks to its widest option (width:max-content) and every button stretches to that width, so the stack is even */
-#overlay .choices{display:flex;flex-direction:column;align-items:stretch;width:max-content;max-width:100%;box-sizing:border-box;gap:3px;padding:3px 12px calc(4px + var(--px-safe-b,0px));background:transparent;border-top:0}
+#overlay .choices{display:flex;flex-direction:column;align-items:stretch;width:max-content;max-width:100%;box-sizing:border-box;gap:3px;padding:3px 12px calc(10px + var(--px-safe-b,0px));background:transparent;border-top:0}
 #overlay .choices .btn{width:auto;max-width:100%;padding:3px 14px;justify-content:center}
 #overlay .choices .lbl{white-space:nowrap}
 /* the dock stays laid out but hidden while a choice panel is open (the old plum panel covered it; without it the dock showed through and overlapped the options) */
@@ -126,3 +129,16 @@
 #sc .msncard img.msnc{position:static;width:72px;height:40px}
 #sc .msncard .msnline{width:100%;background:transparent;border:0;border-radius:0;padding:0;text-align:center;color:var(--toy-ink)}
 #sc .msncard .msnok{position:relative;width:auto;height:auto;min-height:var(--toy-btn);padding:3px 12px;background:linear-gradient(var(--bt-top),var(--bt-face));font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);white-space:nowrap}
+
+/* ---- Wave 1 (Dec 19): dock buttons glow in their own colour the more their need wants attention (replaces the four corner glows) ---- */
+#screen .dock .btn[data-need]{position:relative;isolation:isolate}
+#screen .dock .btn[data-need]::after{content:"";position:absolute;inset:-2px -2px calc(-2px - var(--toy-lip));border-radius:14px;pointer-events:none;z-index:-1;opacity:0;
+  box-shadow:0 0 0 1.5px var(--bt-face),0 0 5px 2px var(--bt-face),0 0 11px 5px var(--bt-face)}   /* behind the button, down to the bottom lip */
+#screen .dock .btn[data-need="3"]::after{opacity:.35}
+#screen .dock .btn[data-need="2"]::after{opacity:.7}
+#screen .dock .btn[data-need="1"]::after{opacity:1;animation:dockneed 1.6s ease-in-out infinite}
+@keyframes dockneed{50%{opacity:.6}}
+#screen .dock.still .btn[data-need="1"]::after{animation:none}   /* lowFx / calm: steady glow */
+@media (prefers-reduced-motion:reduce){#screen .dock .btn[data-need="1"]::after{animation:none}}
+/* a full need (step 4): Feed, Hug and Rest settle to soft cream and stay tappable; Play keeps its calm green */
+#screen .dock .btn[data-need="4"]:not(#play){--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip)}
