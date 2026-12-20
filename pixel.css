@@ -336,24 +336,12 @@ canvas.bondup{position:absolute;left:0;top:0;width:180px;height:320px;z-index:60
 .g2hud{display:inline-flex;align-items:center;gap:2px;color:#FFF6E6}.g2hud i{width:6px;height:8px;background:#FFD27A;clip-path:polygon(0 0,100% 50%,0 100%)}.g2hud.gold,.gold{color:#FFD27A}
 .fbmeter{display:flex;flex-direction:column-reverse;gap:1px;width:10px}.fbmeter i{height:4px;background:#3B2A5C}.fbmeter i.on{background:#FFD27A}.fbmeter i.best{box-shadow:0 -1px 0 #F2A65A}
 .g2game #cc,.g2game #stc{position:absolute;left:0;top:0;width:180px;height:300px;image-rendering:pixelated;touch-action:none;z-index:0}
-/* needs v2 corner glows (handoff needs_v2.md §6): inside #sc, so the bottom pair sits above the dock; below the Echo (z>=10) */
-#screen:has(#sc .meters){overflow:visible}#screen:has(#sc .meters) #app{overflow:visible}#screen:has(#sc .meters) #app>#sc{overflow:visible}   /* corner glows may reach the real screen edges (side bars) */
-#sc .meters{position:absolute;inset:0;pointer-events:none;z-index:5}
-/* Corner level glows sit in the visible corners of the filled screen: left/right at the viewport edges (--px-ml/--px-mr = side bars, virtual px, set by pixel.js bleedFit),
-   top pair right under the header (the --px-ext rows between header and #sc), bottom pair right above the dock (#sc already ends at the dock). Still inside #sc, so the z-order under the Echo is unchanged. */
-#screen:has(#sc .meters) #sc .meters{left:calc(-1*var(--px-ml,0px));right:calc(-1*var(--px-mr,0px));top:calc(-1*var(--px-ext,0px))}#sc .meters.off{display:none}
-#sc .mt{position:absolute;background-repeat:no-repeat;image-rendering:pixelated}
-#sc .mt[data-s="1"]{width:27px;height:27px}#sc .mt[data-s="2"]{width:35px;height:35px}#sc .mt[data-s="3"]{width:45px;height:45px}#sc .mt[data-s="4"]{width:57px;height:57px}
-#sc .mt-food{left:0;top:0}#sc .mt-play{right:0;top:0}#sc .mt-comfort{left:0;bottom:0}#sc .mt-rest{right:0;bottom:0}
-#sc .mti{position:absolute;width:16px;height:16px;background-size:16px 16px;image-rendering:pixelated}
-#sc .mti-food{left:3px;top:3px}#sc .mti-play{right:3px;top:3px}#sc .mti-comfort{left:3px;bottom:3px}#sc .mti-rest{right:3px;bottom:3px}
 /* P5 dialogue: soft voice, caption, tap bob, hum note */
 .bubble.soft{font-style:italic;opacity:.92}.bubble .cap{display:block;font-size:7px;opacity:.75;margin-top:2px}
 #sc .creature.altap{animation:altap 332ms steps(1,end) 2}@keyframes altap{50%{margin-bottom:1px}}
 #sc .alnote{position:absolute;color:#3B2A5C;font-size:8px;z-index:30;pointer-events:none}
 #sc>#b{top:60px!important}   /* playtest: the speech bubble sits below the top corner glows (57 px at step 4) */
 canvas.aura{position:absolute;left:-13px;top:-13px;width:74px;height:65px;pointer-events:none;image-rendering:pixelated}   /* glow v1: behind the sprite */
-#sc .mt.under{z-index:-1}   /* glow v1 §6 keep-out */
 /* home_log_hollow v1: foreground home; the Echo sits between back and front while it naps inside */
 .home{position:absolute;pointer-events:auto}.home>*{position:absolute;left:0;top:0;display:block;background:no-repeat;image-rendering:pixelated}
 .home-log{width:84px;height:46px}.home-log>i,.home-log>canvas{width:84px;height:46px}.home-hollow{width:64px;height:112px}.home-hollow>i,.home-hollow>canvas{width:64px;height:112px}

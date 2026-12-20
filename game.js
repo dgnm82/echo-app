@@ -69,13 +69,12 @@ function thoughtSync(){const t=document.querySelector('#sc .thought'),c=document
   const R=sc.getBoundingClientRect(),k=R.width/(sc.offsetWidth||1),bt=c.classList.contains('beat');if(bt)c.classList.remove('beat');const cr=c.getBoundingClientRect();if(bt)c.classList.add('beat');const cx=(cr.left-R.left)/k,cy=(cr.top-R.top)/k;
   if(!c.style.left){const tr=t.getBoundingClientRect();THO=[(tr.left-cr.left)/k,(tr.top-cr.top)/k];return}if(!THO)return;
   t.style.left=Math.round(cx+THO[0])+'px';t.style.top=Math.round(cy+THO[1])+'px';t.style.bottom='auto';if(t.style.visibility==='hidden'){clearTimeout(thoughtSync._t);thoughtSync._t=setTimeout(()=>{const u=document.querySelector('#sc .thought');if(u){u.style.visibility='';thoughtSync()}},1000)}}
-// needs v2 §6: corner glows inside #sc (bottom pair sits above the dock); step rises one level per 166 ms, at once under lowFx
-const MT_IC={food:'feed',play:'play',comfort:'pet',rest:'sleep'};
-function meterHTML(){const m=NeedsV2.meter(S.needs),sl=mood()==='sleep';return `<div class="meters${sl?' off':''}" aria-hidden="true">${Object.keys(MT_IC).map(k=>`<i class="mt mt-${k}" data-s="${m[k].step}" style="background-image:url(px/meter/${k}_s${m[k].step}.png)"></i><b class="mti mti-${k}" style="background-image:url(px/icon_${MT_IC[k]}.png)"></b>`).join('')}</div>`}
-function meterRefresh(){const box=document.querySelector('#sc .meters');if(!box)return;glowSync();{const au=document.querySelector('#cr canvas.aura'),r=au&&au.getBoundingClientRect();   // glow v1 §6 keep-out: a corner the aura box touches goes under the Echo layer
-    box.querySelectorAll('.mt').forEach(e=>{const q=e.getBoundingClientRect();e.classList.toggle('under',!!r&&!(r.right<=q.left||r.left>=q.right||r.bottom<=q.top||r.top>=q.bottom))})}box.classList.toggle('off',mood()==='sleep');const m=NeedsV2.meter(S.needs);
-  for(const k in MT_IC){const el=box.querySelector('.mt-'+k),to=m[k].step;if(!el)continue;clearInterval(el._t);const set=v=>{el.dataset.s=v;el.style.backgroundImage=`url(px/meter/${k}_s${v}.png)`};
-    let cur=+el.dataset.s;if(lowFx()||to<=cur){set(to);continue}el._t=setInterval(()=>{cur++;set(cur);if(cur>=to)clearInterval(el._t)},166)}}
+// Wave 1 (Dec 19): the four corner need glows moved onto the home dock buttons. Feed=food, Play=play, Hug=comfort, Rest=rest.
+// data-need = the need's step (1 = wants attention most ... 4 = full); no data-need while the Echo sleeps, as the corner glows hid then.
+const DOCK_NEED={feed:'food',play:'play',comfort:'comfort',rest:'rest'};
+function meterRefresh(){glowSync();const dock=document.querySelector('#app .dock');if(!dock||!dock.querySelector('#feed'))return;const m=NeedsV2.meter(S.needs),sl=mood()==='sleep';
+  for(const id in DOCK_NEED){const b=dock.querySelector('#'+id);if(!b)continue;if(sl)b.removeAttribute('data-need');else b.dataset.need=m[DOCK_NEED[id]].step}
+  dock.classList.toggle('still',lowFx()||!!S.calm)}
 function thoughtRefresh(){meterRefresh();const sc=document.getElementById('sc'),c=document.getElementById('cr');if(!sc||!c)return;let t=sc.querySelector('.thought');const w=want(),show=w&&mood()!=='sleep';
   if(!show){if(t)t.remove();return}
   if(t&&t.dataset.w===w)return;if(t){t.dataset.w=w;t.innerHTML=thoughtIcon(w)}else{c.insertAdjacentHTML('afterend',thoughtHTML(w));thoughtSync()}}
@@ -676,7 +675,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();
   const e=E(), m=mood(), w=want(), ready=fwShowPath();
   h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="bye" aria-label="Bye for now">${PI('👋')}</button><button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
    <div class="scene ${e.bg} pxscene sc-${curScene().id}" id="sc" style="${scStyle()}">${fwHomeBits()}
-   ${curScene()===scHome()?homeProp():''}   ${meterHTML()}<div class="creature idle" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
+   ${curScene()===scHome()?homeProp():''}   <div class="creature idle" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
    <div class="bubble" id="b" style="display:none"></div>
    ${ready?`<button class="btn rel" id="rel">${PI('🌲')}<span class="lbl">${fwUI('ui_path_button',FUI().pathIndex)}</span></button>`:''}</div>
    <div class="dock"><button class="btn" id="feed">${window.PIXEL?PIXEL.icon('feed'):'🍎'}Feed</button><button class="btn" id="play">${window.PIXEL?PIXEL.icon('play'):'🎲'}Play</button><button class="btn" id="comfort">${window.PIXEL?PIXEL.icon('pet'):'💗'}Hug</button><button class="btn" id="rest">${window.PIXEL?PIXEL.icon('sleep'):'🛏️'}Rest</button></div>
@@ -700,6 +699,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();
   if(sess.holidayStart){sess.holidayStart=0;setTimeout(()=>talk(nvB('holidayStart'),3200),600)}else if(greet&&(sess.holidayBack||sess.awayNote||sess.awayTreasure))setTimeout(()=>{if(document.getElementById('feed'))awayOnHome()},3000);
   if(window.Music)Music.home(S.kind,glowNow());
   setTimeout(()=>{if(!maybeBondUp())flushMilestones()},400);scheduleAmbient();wuInviteMaybe();setTimeout(missionHome,window.__msnFast?300:2400);
+meterRefresh();   // dock need glows on the fresh Home
 }
 // ---------- Music School step 4: listening missions (missions.js). Asked once per session on a later session's Home; offered at Home after a game.
 // step 4b (Cole): at a between moment, first a reaction to a music moment of the last 15 min (once per event), else music_ambient

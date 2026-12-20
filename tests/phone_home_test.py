@@ -1,4 +1,4 @@
-# home_log_hollow v1: nap end beat (inside, tail, Zzz, glow), masks recoloured (no raw key colours), clear of corner glows/dock, sleep sheet
+# home_log_hollow v1: nap end beat (inside, tail, Zzz, glow), masks recoloured (no raw key colours), clear of the dock, sleep sheet
 import asyncio,sys
 from playwright.async_api import async_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
@@ -16,7 +16,7 @@ async def main():
         h.querySelectorAll('canvas.hgl').forEach(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;for(let i=0;i<d.length;i+=4)if(d[i+3]){px++;if(keys.has(d[i]+','+d[i+1]+','+d[i+2]))raw++}});
         const hr=h.querySelector('.hb').getBoundingClientRect(),k=hr.width/(h.querySelector('.hb').offsetWidth||1),hit=(q)=>{const a=q.getBoundingClientRect();return !(hr.right+4*k<=a.left||hr.left-4*k>=a.right||hr.bottom+4*k<=a.top||hr.top-4*k>=a.bottom)};
         return {in:h.classList.contains('in'),glow:h.classList.contains('glow'),tail:!!h.querySelector('.htail.on'),hid:document.getElementById('cr').style.visibility,raw,px,
-          over:[...document.querySelectorAll('#sc .mt-comfort,#sc .mt-rest,.dock')].filter(hit).map(e=>e.className)}}""")
+          over:[...document.querySelectorAll('.dock')].filter(hit).map(e=>e.className)}}""")
       print(kind,r);assert r['in'] and r['glow'] and r['tail']==(kind=='fox') and r['hid']=='hidden' and r['px']>0 and r['raw']==0,r
       assert not r['over'],r['over']
       await pg.evaluate("__echo.homeTap()");await pg.wait_for_timeout(300)
