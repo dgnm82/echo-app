@@ -47,7 +47,8 @@ T('no persona yet: no raw {pet_phrase} / {word:x} left on screen',()=>{const sv=
 T('the corpus never shows a raw placeholder for any family persona (every pet phrase, budget on and off)',()=>{
   const fs=require('fs'),path=require('path');const J=f=>JSON.parse(fs.readFileSync(path.join(__dirname,'..','dialogue',f+'.json'),'utf8'));const sh=J('shared');let n=0;
   for(const fam of ['slyte','whimber','twitchel']){const sp=J(fam);D.use(fam,sh,sp);const pets=sp.persona.petPhrases;
-    for(let s=0;s<pets.length;s++){D.setPersona(s);for(const k in sp.barks)for(const l of sp.barks[k]){if(!l||!l.text||!l.text.includes('{pet_phrase}'))continue;
+    for(let s=0;s<pets.length;s++){D.setPersona(s);const C=[];for(const c of sp.conversations||[])for(const nd of Object.values(c.nodes||{})){if(nd.say)C.push({text:nd.say});for(const ch of nd.choices||[])if(ch.reply)C.push({text:ch.reply})}   // v2 barks dropped {pet_phrase}; conversations still carry it
+    for(const k in sp.barks)for(const l of sp.barks[k].concat(k===Object.keys(sp.barks)[0]?C:[])){if(!l||!l.text||!l.text.includes('{pet_phrase}'))continue;
       for(const pb of [99,0]){D.mem={petSince:pb};ctx={vars:{origin_animal:'fox'},fill:{name:'Pip',child:'Mia',fav:'berries'}};const o=D.fill(l.text);n++;
         assert(!/\{pet_phrase\}|\s[.,!?;:](?!\.)|\s{2}|^\s|\s$/.test(o),`${fam}:${k}: "${o}"`)}}}}
   assert(n>50,'checked '+n);});
