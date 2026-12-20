@@ -197,9 +197,16 @@ EB.setSongbook=sb=>{SB=sb||null;return SB};EB.songbook=()=>SB;
 const voices=[];
 const instOf=o=>(INST&&INST.instruments&&INST.instruments[(o&&o.inst)||INST.default])||{sample:'notes/{fam}_{note}',gain:.5};
 const sampleOf=(fam,s,o)=>{const I=instOf(o);return I.sample?I.sample.replace('{fam}',fam).replace('{note}',o&&o.midi!=null?fileOfMidi(fam,o.midi):fileOf(fam,s)):null};
-function play(fam,s,o){o=o||{};if(!W.Music||!Music.oneShot)return;const I=instOf(o);
-  if(!I.sample)return;const cap=(INST&&INST.voices)||3;
-  const p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5),when:o.when});
+function play(fam,s,o){o=o||{};if(!W.Music)return;const I=instOf(o);
+  const cap=(INST&&INST.voices)||3;
+  const vid=o.voice||(W.SongJar&&SongJar.activeVoice().id)||'natural';
+  let p=null;
+  if(vid!=='natural'&&Music.synthNote){
+    const m=o.midi!=null?o.midi:midiOf(fam,s);
+    p=Music.synthNote(vid,m,{vol:(o.vol||1)*(I.gain||.5),when:o.when});
+  }else if(Music.oneShot&&I.sample){
+    p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5),when:o.when});
+  }else return;
   if(p&&p.then)p.then(src=>{if(!src)return;voices.push(src);while(voices.length>cap){const v=voices.shift();try{v.stop()}catch(e){}}
     src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}});return p}
 // Nov 3 (LIST #11): a tune is scheduled only once its note samples are decoded. Music.oneShot fetches a sample the first time it
@@ -259,12 +266,19 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   const LIM=(ML&&ML.data.levels[String(lvl)]&&ML.data.levels[String(lvl)].songbook)||{max_distinct:4,phrases:1};   // Ancient Echoes: what this music level copies
   const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return `<button class="eibpad" data-pad="${s}"${sol!=='none'?` data-sol="${SOL[((s%7)+7)%7]}"`:''} style="--c:${colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')}"></button>`}).join('');
   const root=document.createElement('div');root.className='eib'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='eib';if(api.color)api.gs.style.setProperty('--ec',api.color);
-  root.innerHTML=`<div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div>
+  root.innerHTML=`<div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div><button class="eibvoice" id="eibvoice" type="button" hidden></button>
+    <div class="eibjartag" id="eibjartag" hidden></div>
     <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
     <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>
     <div class="eibtiles" hidden></div><i class="eibflo" hidden aria-hidden="true"></i>`;
   api.gs.appendChild(root);if(RM)api.gs.classList.add('eibrm');const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
-    beads=[...root.querySelectorAll('.eibbeads i')],slots=root.querySelector('.eibslots'),puff=root.querySelector('.eibpuff'),tiles=root.querySelector('.eibtiles');
+    beads=[...root.querySelectorAll('.eibbeads i')],slots=root.querySelector('.eibslots'),puff=root.querySelector('.eibpuff'),tiles=root.querySelector('.eibtiles'),
+    voiceBtn=root.querySelector('#eibvoice'),jarTag=root.querySelector('#eibjartag');
+  function syncVoiceBtn(){if(!voiceBtn||!W.SongJar)return;const U=SongJar.unlockedVoices();if(U.length<=1){voiceBtn.hidden=true;return}
+    const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML=`<span class="eibvi">${v.icon}</span><span>${v.short}</span>`;
+    voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
+  syncVoiceBtn();
+  if(voiceBtn)voiceBtn.onclick=()=>{if(!W.SongJar)return;SongJar.cycleVoice();syncVoiceBtn();play(fam,4,{vol:.75})};
   padsLayout(padBox,pads.length);const padEl=s=>padBox.querySelector(`[data-pad="${s}"]`);
   const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),ms||260)};
   const say=(k,ms,x)=>{const l=api.line&&api.line(k,x);if(l)api.talk(l,ms||2200)};   // x = {ancient: tune} for eib_ancient_* (the shell adds eib_band + the spoken title)
@@ -346,13 +360,16 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     return Object.assign(sbTune(t,c),{first})}
   function nextTune(){if(R.pendingAnc){const a=R.pendingAnc;R.pendingAnc=null;return ancEpilogue(a,nextTune)}
     if(R.matches>=V.round)return roundEnd();if(R.tunes>=V.soft_stop_tunes)return softStop();
-    R.tunes++;retried=false;ph=-1;pres=[];hideStage();
+    R.tunes++;retried=false;ph=-1;pres=[];hideStage();if(jarTag){jarTag.hidden=true;jarTag.textContent=''}
     const A=R.anc&&R.anc[R.tunes-1];
     if(A){tune=ancTune(A);grooveAt(tune.bpm);const k=seqKey(tune.n);R.seen.push(k);st.lastSeq=k;st.lastAnc=A.t.id;lastId=tune.id;api.save&&api.save();ans.innerHTML='';slots.innerHTML=tune.phrases?tune.labels.map(()=>'<i></i>').join(''):'';
       const need=new Set(tune.n.map(x=>step(x)));padBox.querySelectorAll('.eibpad').forEach(z=>z.classList.toggle('need',need.has(+z.dataset.pad)));
       flourish();say('eib_ancient_echo',2200,{ancient:A.t});
       return later(1500,()=>singEcho(A.t,()=>{say('eib_my_turn',1400);if(tune.phrases)return later(900,()=>phrase(0));curNotes=tune.n;asked=norm(tune.n);later(700,()=>sing(tune.n,tune.bpm,yourTurn))}))}
-    const t=pick(R.len);tune=Object.assign({},t,{bpm:bpmAt(P.tempoStep,t.bpm)});grooveAt(tune.bpm);ans.innerHTML='';
+    const J=R.jar&&R.jar[R.tunes-1];
+    const t=J||pick(R.len);tune=Object.assign({},t,{bpm:bpmAt(P.tempoStep,t.bpm)});
+    if(J&&jarTag){jarTag.hidden=false;jarTag.textContent='🎵 Found tune: '+J.title}
+    grooveAt(tune.bpm);ans.innerHTML='';
     slots.innerHTML=tune.phrases?tune.labels.map((l,i)=>`<i class="${tune.labels.indexOf(l)<i?'rep':''}"></i>`).join(''):'';
     let k='eib_my_turn';if(R.tunes===1&&R.intro)k=R.intro;else if(R.sayLittle){R.sayLittle=false;k='eib_little'}
     if(tune.phrases&&!st.saidBreath){st.saidBreath=1;api.save&&api.save();k='eib_breath'}
@@ -380,6 +397,10 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     beads.forEach(b=>b.classList.remove('on'));
     // the new-note intro only counts the child's own pads (an Ancient Echo's extra pads are just for that tune)
     const own=basePads;R.anc=planAnc(len,chosen);
+    R.jar={};
+    if(W.SongJar){const jt=SongJar.eibTunes(basePads);if(jt.length){
+      const slot=[1,2,0,3,4].find(i=>!(R.anc&&R.anc[i]));
+      if(slot!=null)R.jar[slot]=jt[(P.roundsDone||0)%jt.length]}}
     // opening: hello the first time; a new note (tier unlock) is played once on its own before the first tune
     const fresh=own.filter(s=>!st.heard.includes(s));
     if(!st.heard.length){st.heard=own.slice();say('eib_hello',2600);later(2200,nextTune)}
@@ -429,7 +450,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
       if(answer.length>=asked.length+DATA.timing.extra_notes)return finish();
       gapT=later(eq(asked,answer.map(a=>a.s))?900:DATA.timing.answer_gap_ms,finish)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
-  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get stage(){return stageOn},get progress(){return P},get phraseIdx(){return ph},finish,lastCopy:null};
+  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get stage(){return stageOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
   if(api.mode==='invite'||!P.roundsDone)newRound(P.len,false);else showTiles();
   api.save&&api.save();return cur}
 // grown-ups + age band hooks (game.js) and the Memory Book sticker tune

@@ -495,3 +495,5 @@ html.px-l4cut .den-l4{clip-path:inset(26px 0 0 0)}   /* tall screens: the L4 cor
 @keyframes echobounce{0%{scale:1 1}18%{scale:1.07 .9}42%{scale:.95 1.08}66%{scale:1.02 .98}100%{scale:1 1}}
 html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.echo-calm #sc .creature#cr .px-echo,html.echo-calm .den-flies{animation:none}
 @media (prefers-reduced-motion:reduce){.den-flies,.env-star-glow,.env-star-core,#sc .creature#cr .px-echo{animation:none}}
+/* Purrling Meadow Dash: the speech bubble sits clearly below the burst dots + momentum bar (which end ~6px into #gs) */
+.rungame.purrdash .bubble{top:22px!important}
