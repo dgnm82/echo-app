@@ -40,7 +40,7 @@ async def main():
         await pg.wait_for_timeout(800);await pg.evaluate("document.getElementById('b').style.display='none'")
       await pg.mouse.click(10,200);await pg.wait_for_timeout(300)
       # conversation choices: tapping away = nobody answered -> carry-on line now, the talk goes on to its end
-      cid='whimber_puddle_drop' if kind=='owl' else 'slyte_puddle_talk'
+      cid='echo2.whimber.cloud_teacup' if kind=='owl' else 'echo2.slyte.leaf_pile'
       await pg.evaluate(f"window.__said=[];window.__d=0;new MutationObserver(()=>{{const b=document.getElementById('b');if(b&&b.style.display!=='none'&&__said[__said.length-1]!==b.textContent)__said.push(b.textContent)}}).observe(document.body,{{subtree:true,childList:true,characterData:true,attributes:true}});Dialogue.cfg.lostThoughtChance=0;Dialogue.cfg.driftChances=[0,0,0];const c=Dialogue.lib.conversations.find(c=>c.trigger!=='x'&&c.nodes&&Object.values(c.nodes).some(n=>n.choices));__echo.runConv(Dialogue.lib.conversations.find(x=>x.id==='{cid}')?'{cid}':c.id,()=>window.__d=1)")
       await pg.wait_for_selector('#overlay .choices',timeout=8000);await pg.wait_for_timeout(300)
       await pg.mouse.click(20,250);await pg.wait_for_timeout(300);assert await pg.locator('#overlay .choices').count()==0,'conv choices closed'

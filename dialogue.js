@@ -35,14 +35,14 @@ D.use=function(species,sh,sp){
   const own=x=>!x||!x.family||x.family===species,shB={};for(const k in sh.barks||{})shB[k]=Array.isArray(sh.barks[k])?live(sh.barks[k]).filter(own):sh.barks[k];sh={...sh,barks:shB,conversations:(sh.conversations||[]).filter(own)};
   sp={...sp,barks:liveB(sp.barks)};
   const barks={...sh.barks,...sp.barks};
-  for(const k of ['time_morning','time_day','time_evening','time_night'])if(sh.barks[k]&&sp.barks[k])barks[k]=sp.barks[k].concat(sh.barks[k]);
+  for(const k of ['time_morning','time_day','time_evening','time_night','callback'])if(sh.barks[k]&&sp.barks[k])barks[k]=sp.barks[k].concat(sh.barks[k]);
   const convs=[...(sh.conversations||[]),...(sp.conversations||[])];
   const groups=sp.topicGroups||{};const groupOf={};for(const g in groups)for(const t of groups[g])groupOf[t]=g;
   D.lib={species,barks,conversations:convs,vars:{...(sh.vars||{}),...(sp.vars||{})},replyPools:sh.replyPools||{},intentMap:sh.intentMap||{},
     persona:sp.persona||{petPhrases:[],words:[]},groupOf};
   return D.lib;
 };
-// topic = explicit conv.topic, else the second id segment (slyte_puddle_talk → puddle)
+// topic = explicit conv.topic, else the second id segment (echo2.slyte.leaf_pile → explicit topic)
 D.topic=c=>c.topic||(c.id.split('_')[1]||c.id);
 // pick this Echo's pet phrase and invented word deterministically from its seed (Overhaul D3)
 // Batch H / H14: persona.lookPetPhrases[look] (look = arg, else ctx vars.origin_animal) wins over the family list, so only owls say "Hoo"
@@ -192,7 +192,7 @@ D.run=function(conv,ui,done){
     if(n.branch){const b=n.branch.find(x=>check(x.cond,ctx));return go(b?b.goto:n.next)}
     apply(n);
     const line={text:D.fill(n.say||''),expr:n.expr||'neutral',react:n.react,gesture:n.gesture,caption:n.caption&&D.fill(n.caption),voice:n.voice};D.countLine();
-    const ch=(n.choices||[]).filter(c=>check(c.cond,ctx)).slice(0,4);
+    const ch=(n.choices||[]).filter(c=>check(c.cond,ctx)).slice(0,3);
     if(ch.length){
       ui.say(line,600000);const shown=D.present(ch);let carry=null,answered=false;
       const pickChoice=(i,auto)=>{if(answered)return;answered=true;T.clear(carry);const c=ch[i];apply(c);

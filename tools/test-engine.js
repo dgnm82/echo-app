@@ -29,9 +29,9 @@ T('b) after 45 s with no input the Echo carries on (listen choice) and a tap res
   advance(16000);assert(log.some(x=>x[0]==='cancel'));const said=log.filter(x=>x[0]==='say').map(x=>x[1]);
   assert(J('slyte').barks.carry_on.some(l=>said.includes(l.text)),'carry_on line');advance(10000);assert(said.length>=2&&log.filter(x=>x[0]==='say').some(x=>x[1]==='Okay so…'));advance(20000);assert(done);
   const l3=[];let d3=null;D.run({id:'t_w_1',nodes:{a:{say:'?',choices:[{icon:'1',label:'A'},{icon:'2',label:'B'}]}}},ui(l3),i=>d3=i);advance(60000);assert(d3&&d3.carriedOn,'no listen option → gentle end');});
-T('b) drift follows a linked topic (0.6 → 0.3 → 0); ~1 in 8 lose the thought',()=>{fresh('slyte');const conv=D.lib.conversations.find(c=>c.id==='slyte_puddle_talk');
+T('b) drift follows a linked topic (0.6 → 0.3 → 0); ~1 in 8 lose the thought',()=>{fresh('slyte');const conv=D.lib.conversations.find(c=>c.id==='echo2.slyte.leaf_pile');
   let r;D.rand=()=>0.05;r=D.afterConversation(conv,0);assert.equal(r.type,'lost');assert(J('slyte').barks.lost_thought.some(l=>l.text===r.line.text));
-  let k=0;D.rand=()=>[0.5,0.2][k++%2]??0.1;r=D.afterConversation(conv,0);assert.equal(r&&r.type,'drift');assert.equal(D.lib.groupOf[D.topic(r.conv)],D.lib.groupOf['puddle']);assert.notEqual(D.topic(r.conv),'puddle');
+  let k=0;D.rand=()=>[0.5,0.2][k++%2]??0.1;r=D.afterConversation(conv,0);assert.equal(r&&r.type,'drift');assert.equal(D.lib.groupOf[D.topic(r.conv)],D.lib.groupOf[D.topic(conv)]);assert.notEqual(D.topic(r.conv),D.topic(conv));
   D.rand=()=>0.5;assert.equal(D.afterConversation(conv,1),null,'0.3 at depth 1');D.rand=()=>0.2;k=0;D.rand=()=>[0.5,0.2][k++%2];assert(D.afterConversation(conv,1));
   D.rand=()=>0.15;assert.equal(D.afterConversation(conv,2),null,'no drift at depth 2');});
 T('c) no-repeat: a line is not reused within 7 days (core reactions 24 h)',()=>{fresh('slyte');const n=J('slyte').barks.ambient.filter(l=>!l.cut).length;const got=new Set();

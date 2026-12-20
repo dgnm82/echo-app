@@ -16,14 +16,14 @@ async def main():
     # dialogue_v3: weather idle (except puddle) needs bondMin ≥70; at bond 0 after nosetup there is nothing to drift to
     await pg.evaluate("__echo.state.bond=400;__echo.state.bondShown=5")
     # 1) carry-on: nobody answers
-    await pg.evaluate("window.__echo.runConv('slyte_puddle_wonder',()=>window.__d=1)")
+    await pg.evaluate("window.__echo.runConv('echo2.slyte.rock_potato',()=>window.__d=1)")
     # Batch H / H13: every line stays up >= 6.5 s x age band; tap the bubble to advance (Dialogue.advance), never answer a choice
     for _ in range(240):
       if await pg.evaluate('window.__d===1'):break
       await pg.evaluate("Dialogue.waiting&&Dialogue.waiting()&&Dialogue.advance()");await pg.wait_for_timeout(250)
     assert await pg.evaluate('window.__d===1'),'carry-on conversation never ended'
     # 2) drift: the child answers every question (one tap), engine then drifts to a linked topic
-    await pg.evaluate("Dialogue.cfg.carryOnMs=600000;window.__d=0;window.__echo.runConv('slyte_puddle_talk',()=>window.__d=1)")
+    await pg.evaluate("Dialogue.cfg.carryOnMs=600000;window.__d=0;window.__echo.runConv('echo2.slyte.leaf_pile',()=>window.__d=1)")
     for _ in range(80):
       if await pg.evaluate('window.__d===1'):break
       await pg.evaluate("Dialogue.waiting&&Dialogue.waiting()&&Dialogue.advance()")   # H13 tap-to-advance
@@ -38,7 +38,7 @@ async def main():
     c1=any(any(x in s for x in carry) for s in said);c2=any(any(x in s for x in bridge) for s in said)
     topics=[k for k in st['dlg']['topicAt']];print('carry-on said:',c1,'| drift bridge said:',c2,'| topics this run:',topics)
     print('pet phrase / word:',await pg.evaluate('JSON.stringify(Dialogue.persona)'))
-    ok&=c1 and c2 and len(topics)>=2 and 'puddle' in topics
+    ok&=c1 and c2 and len(topics)>=2 and 'slyte_leaf_pile' in topics
     print('ERR',errs);ok&=not errs;await b.close()
   print('PASS' if ok else 'FAIL');sys.exit(0 if ok else 1)
 asyncio.run(main())
