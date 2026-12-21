@@ -1226,13 +1226,22 @@ function play(){
   if(S.needs.play>=NeedsV2.full)talk(B('play_full'),1800);   // games are never refused
   SFX('ui_panel_open');const start=g=>{sess.games++;S.needs.rest=clamp(S.needs.rest-5);g(0)};
   // Play picker (spec v0.3 §0; Night Sky cut): signature Pairs game (daily +3) + Builder on day 1, the runner at bond 70 (spec v0.6; bond 140 unlocks no game)
-  const G=gamesFor();choices(G.map(x=>[x[0],x[1],null]),i=>start(G[i][2]));
-  if(window.SongJar){const ch=ov.querySelector('.choices');if(ch){const j=SongJar.load();
-    const jb=document.createElement('button');jb.type='button';jb.className='sjplaypill';jb.id='playjar';
-    jb.innerHTML=`<span>🎵 Song Jar</span><small>${j.notes} note${j.notes===1?'':'s'}${j.phrases.length?' · '+j.phrases.length+' tune'+(j.phrases.length===1?'':'s'):''}</small>`;
-    jb.onclick=e=>{e.stopPropagation();ov.innerHTML='';openSongJar()};
-    ch.insertBefore(jb,ch.firstChild)}}
-}
+  playMenu(start)}   // Wave 3 (Dec 20): the Play menu is 3 options: Music / Games / Song Jar
+// Wave 3: Music = Echo It Back (the only music game today; a later 2nd/3rd music game would get a <=3 option Music sub-menu).
+// Games = the family games (Pairs, Dig, Catch, Run, Stack as unlocked), paged so each page shows <=3 options, plus a Back pill.
+function playChoices(list,cb){choices(list,cb);const ch=ov.querySelector('.choices');if(ch)ch.classList.add('playmenu');
+  return ch}
+function playMenu(start){start=start||(g=>{sess.games++;S.needs.rest=clamp(S.needs.rest-5);g(0)});
+  const top=[['🎵','Music'],[GROUND()?'⚽':'✨','Games'],['♪','Song Jar']];
+  const ch=playChoices(top,i=>{if(i===0){const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)start(e[2]);else gamesMenu(start,0)}else if(i===1)gamesMenu(start,0);else if(window.SongJar)openSongJar()});
+  if(ch&&window.PIXEL){const g=ch.querySelector('.btn[data-i="1"] .pxi');if(g)g.outerHTML=PIXEL.icon('play')}}
+function gamesMenu(start,page){const G=gamesFor().filter(x=>x[2]!==echoBackGame),P=[];   // pages of <=3 options: all on one page if <=3, else 2 games + "More games" until <=3 remain
+  if(G.length<=3)P.push(G);else{let i=0;while(G.length-i>3){P.push(G.slice(i,i+2));i+=2}P.push(G.slice(i))}
+  const p=Math.min(page,P.length-1),more=p<P.length-1,L=P[p].map(x=>[x[0],x[1],null]);if(more)L.push(['⏩','More games',null]);
+  playChoices(L,i=>{if(more&&i===L.length-1)gamesMenu(start,p+1);else start(P[p][i][2])});
+  const ch=ov.querySelector('.choices');if(!ch)return;const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
+  bk.innerHTML=`<span class="lbl">${p>0?'Back to games':'Back'}</span>`;ch.insertBefore(bk,hint);
+  pickTap(bk,null,()=>{ov.innerHTML='';if(p>0)gamesMenu(start,p-1);else playMenu(start)})}
 let GT=0;   // game token: a pending next-round timer is dropped if the child left the game
 function gamesFor(){const fox=GROUND(),G=GG(),L=[[G.icons.pairs,G.titles.pairs,memoryGame],[G.icons.dig,G.titles.dig,linesGame]];
   if(S.bond>=C.unlock.catch)L.push([G.icons.catch||(fox?'🍓':'🌟'),G.titles.catch,catchGame]);
