@@ -131,15 +131,18 @@
 #sc .msncard .msnok{position:relative;width:auto;height:auto;min-height:var(--toy-btn);padding:3px 12px;background:linear-gradient(var(--bt-top),var(--bt-face));font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);white-space:nowrap}
 
 /* ---- Wave 1 (Dec 19): dock buttons glow in their own colour the more their need wants attention (replaces the four corner glows) ---- */
-#screen .dock .btn[data-need]{position:relative;isolation:isolate}
-#screen .dock .btn[data-need]::after{content:"";position:absolute;inset:-2px -2px calc(-2px - var(--toy-lip));border-radius:14px;pointer-events:none;z-index:-1;opacity:0;
-  box-shadow:0 0 0 1.5px var(--bt-face),0 0 5px 2px var(--bt-face),0 0 11px 5px var(--bt-face)}   /* behind the button, down to the bottom lip */
-#screen .dock .btn[data-need="3"]::after{opacity:.35}
-#screen .dock .btn[data-need="2"]::after{opacity:.7}
-#screen .dock .btn[data-need="1"]::after{opacity:1;animation:dockneed 1.6s ease-in-out infinite}
-@keyframes dockneed{50%{opacity:.6}}
-#screen .dock.still .btn[data-need="1"]::after{animation:none}   /* lowFx / calm: steady glow */
-@media (prefers-reduced-motion:reduce){#screen .dock .btn[data-need="1"]::after{animation:none}}
+/* ---- Wave 3 (Dec 20): "lit from within". The outer halo bled sideways into the neighbouring buttons (4px gap), so the glow now lives
+   inside each button as inset shadows on the button itself (under its icon and label): a crisp coloured ring just inside the edge +
+   a soft inner highlight. Nothing is drawn outside the button, so there is zero sideways bleed. ---- */
+#screen .dock .btn[data-need="3"],#screen .dock .btn[data-need="2"],#screen .dock .btn[data-need="1"]{
+  box-shadow:0 var(--toy-lip) 0 var(--bt-lip),inset 0 0 0 var(--dl-ring,2px) var(--bt-lip),inset 0 0 var(--dl-blur,9px) 2px rgba(255,255,255,var(--dl-a,.9)),inset 0 1.5px 0 rgba(255,255,255,.55)}
+#screen .dock .btn[data-need="3"]{--dl-ring:1.5px;--dl-blur:4px;--dl-a:.55}
+#screen .dock .btn[data-need="2"]{--dl-ring:2px;--dl-blur:6px;--dl-a:.85}
+#screen .dock .btn[data-need="1"]{--dl-ring:2px;--dl-blur:8px;--dl-a:1;transform:translateY(-2.5px);animation:dockneed 1.6s ease-in-out infinite}   /* urgent: pulse + a small upward lift */
+#screen .dock .btn[data-need="1"]:active{transform:translateY(var(--toy-press))}
+@keyframes dockneed{50%{box-shadow:0 var(--toy-lip) 0 var(--bt-lip),inset 0 0 0 2px var(--bt-lip),inset 0 0 5px 1px rgba(255,255,255,.45),inset 0 1.5px 0 rgba(255,255,255,.55)}}
+#screen .dock.still .btn[data-need="1"]{animation:none}   /* lowFx / calm: steady glow */
+@media (prefers-reduced-motion:reduce){#screen .dock .btn[data-need="1"]{animation:none}}
 /* a full need (step 4): Feed, Hug and Rest settle to soft cream and stay tappable; Play keeps its calm green */
 #screen .dock .btn[data-need="4"]:not(#play){--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip)}
 
@@ -176,3 +179,12 @@
 .sjempty{font-size:7px;color:#6E5B8E;margin:2px 0;line-height:1.3}
 .g2jar{display:block;width:100%;margin:4px 0 3px;padding:4px 6px;border:0;border-radius:999px;background:linear-gradient(#FFF8DC,#FFE29E);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;box-shadow:0 1.5px 0 #C9A154;cursor:pointer}
 .g2jar:active{transform:translateY(1px)}
+
+/* ---- Wave 3 (Dec 20): Play menu regrouped to 3 options (Music / Games / Song Jar); Games sub-menu pages of <=3 games + a Back pill ---- */
+#overlay .choices .btn.playnav{--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip);background:linear-gradient(var(--bt-top),var(--bt-face));font-size:var(--toy-fs-body);min-height:var(--toy-tap)}
+/* ---- Wave 3 (Dec 20): Feed / Hug choice panels: each button hugs its own icon + words (no stretched dead space), centred, even padding ---- */
+#overlay .choices:not(.playmenu){align-items:center;gap:4px;padding:4px 6px calc(8px + var(--px-safe-b,0px))}
+#overlay .choices:not(.playmenu) .btn{align-self:center;min-width:96px;padding:3px 16px}
+/* ---- Wave 3 (Dec 20): listening card: nothing of the speech bubble peeks out beside the card ---- */
+#sc:has(.msncard) > .bubble{visibility:hidden}
+#sc .msncard img.msnc{width:84px;height:47px}

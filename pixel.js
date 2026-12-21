@@ -290,7 +290,11 @@ function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.
   // art scenes: mirror outward (sky up, ground down, sides out)
   const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
     if(vert){for(let y=T-1,i=0;y>=0;y--,i++)g.drawImage(t,0,T+(i%(B-T+1)),E.ew,1,0,y,E.ew,1);
-      for(let y=B+1,i=0;y<E.eh;y++,i++)g.drawImage(t,0,B-(i%(B-T+1)),E.ew,1,0,y,E.ew,1)}
+      // Wave 3 (Dec 20): while a choice panel lifts the home scene (chipLift), the gap below the lifted scene is deep, and mirroring the
+      // whole picture downward brought the trees and sky back as a vertical repeat behind the panel. Below a lifted scene, continue only
+      // the bottom ground band (ping-pong over its last rows), so the grass just carries on.
+      const lift=(document.getElementById('sc')||{dataset:{}}).dataset.lift|0,band=Math.min(12,B-T+1);
+      for(let y=B+1,i=0;y<E.eh;y++,i++){const k=i%(2*band),src=lift>0?B-(k<band?k:2*band-1-k):B-(i%(B-T+1));g.drawImage(t,0,src,E.ew,1,0,y,E.ew,1)}}
     else{for(let x=Lf-1,i=0;x>=0;x--,i++)g.drawImage(t,Lf+(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh);
       for(let x=Rt+1,i=0;x<E.ew;x++,i++)g.drawImage(t,Rt-(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh)}};
   if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false);tint()}
