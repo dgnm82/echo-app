@@ -4,6 +4,8 @@
 # Music School step 1: an 'auto' run plays at the child's dial and keeps its best under the nearest preset, so a best of 5 is seeded for every level.
 import asyncio,sys,os
 from playwright.async_api import async_playwright
+import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/runtest';os.makedirs(OUT,exist_ok=True)
 async def main():
   async with async_playwright() as p:
@@ -17,11 +19,11 @@ async def main():
       c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(2500)
       await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;const s=__echo.state;s.bond=80;s.bondShown=2;s.run={best:{},runs:1};s.best={run:{easy:{score:5},standard:{score:5},bigkid:{score:5}}};s.v2={run:{games:0,short:0}};document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML='';__echo.home()")
       await pg.wait_for_timeout(800);await pg.click('#play');await pg.wait_for_selector('.choices button');await pg.wait_for_timeout(400)
-      labels=await pg.locator('.choices button').all_inner_texts();print(kind,'picker',labels)
+      labels=await play_labels(pg);print(kind,'picker',labels)
       assert any(name in l for l in labels) and not any(('Trail' in l or 'Parade' in l or 'Connect' in l) for l in labels),labels
       await pg.screenshot(path=f'{OUT}/{sp}-picker.png')
       b0=await pg.evaluate("__echo.state.bond")
-      cb=pg.locator('.choices button',has_text=name).first;await cb.click()
+      await play_pick(pg,name)
       await pg.wait_for_selector('#rc',state='attached',timeout=5000)
       assert await pg.evaluate("!window.__runHome"),"no home rest stop before the place badge"
       await pg.wait_for_timeout(1200);await pg.screenshot(path=f'{OUT}/{sp}-start.png')
@@ -54,7 +56,7 @@ async def main():
       assert s['run']['runs']==2 and s['best']['score']>=30 and s['gc'].get('run')==1,s
       # second run: HUD shows the best, Done at once books 1 round and shows "Best N"
       await pg.wait_for_timeout(800);await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML='';__echo.state.needs.rest=100");await pg.click('#play');await pg.wait_for_selector('.choices button')
-      cb=pg.locator('.choices button',has_text=name).first;await cb.click();await pg.wait_for_selector('#rc',state='attached',timeout=5000)
+      await play_pick(pg,name);await pg.wait_for_selector('#rc',state='attached',timeout=5000)
       assert await pg.locator('#g2best').count()
       await pg.wait_for_timeout(300);await pg.click('#quit');await pg.wait_for_selector('.g2card',timeout=5000);card=await pg.inner_text('.g2card')
       assert 'Best' in card and await pg.evaluate("__g2rounds")==1,card

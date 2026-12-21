@@ -2,6 +2,8 @@
 # Usage: python3 tests/phone_memory_test.py [base-url] [screenshot-dir]
 import asyncio,sys,os
 from playwright.async_api import async_playwright
+import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/memtest';os.makedirs(OUT,exist_ok=True)
 async def main():
   async with async_playwright() as p:
@@ -16,8 +18,8 @@ async def main():
     c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(3000)
     await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;document.getElementById('overlay').innerHTML=''")
     await pg.click('#play');await pg.wait_for_timeout(300);await shot('picker')
-    labels=await pg.locator('.choices button').all_inner_texts();assert any('Shiny Pairs' in l for l in labels) and any('Den Dig' in l for l in labels) and not any('Shiny Search' in l for l in labels),labels
-    await pick('Shiny Pairs');await pg.wait_for_timeout(600)
+    labels=await play_labels(pg);assert any('Shiny Pairs' in l for l in labels) and any('Den Dig' in l for l in labels) and not any('Shiny Search' in l for l in labels),labels
+    await play_pick(pg,'Shiny Pairs');await pg.wait_for_timeout(600)
     g=await pg.evaluate("({n:__mem.cards.length,level:__mem.level})");assert g['level']=='easy' and g['n']==12,g   # first game ever is Easy
     # a miss (two different cards), shown, then turned back by the next tap
     a,bb=await pg.evaluate("(()=>{const c=__mem.cards;const a=0;const b=c.findIndex((x,j)=>j>0&&x.item!==c[0].item);return [a,b]})()")

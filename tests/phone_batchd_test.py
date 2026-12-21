@@ -3,6 +3,8 @@
 # Pairs chimes, Dig ladder, Snack Catch tune, Cushion Tower sparkle, runner pulse, postcard stamp, Memory Book sounds, Quieter music, no errors / 404s.
 import asyncio,sys,os,re
 from playwright.async_api import async_playwright
+import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batchd';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,msg):
@@ -61,9 +63,8 @@ async def home(b,p,kind,errs):
   await pg.evaluate("__echo.state.bond=300");names=await pg.evaluate("__echo.games()")
   async def open_game(word,sel):
     await pg.evaluate("CONFIG.sessionLimits.games=99;__echo.state.needs.rest=100;__echo.state.needs.food=100");await pg.evaluate("document.getElementById('overlay').innerHTML='';document.querySelectorAll('.full').forEach(f=>f.remove())")
-    await pg.click('#play');await pg.wait_for_timeout(300);cb=pg.locator('.choices button',has_text=word).first
-    if not await cb.count():await pg.screenshot(path=f'{OUT}/nogame_{word}.png');print('choices',await pg.locator('.choices button').all_inner_texts(),await pg.locator('#gs').count())
-    await cb.click();await pg.wait_for_selector(sel,timeout=6000);await pg.wait_for_timeout(500)
+    await pg.click('#play');await pg.wait_for_timeout(300)
+    await play_pick(pg,word);await pg.wait_for_selector(sel,timeout=6000);await pg.wait_for_timeout(500)
   async def leave():
     for i in range(3):
       if not await pg.locator('#gs').count():break

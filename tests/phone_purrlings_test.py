@@ -3,6 +3,7 @@
 import asyncio,sys,os,re
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick,nocam,to_family, through_invite
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/purrtest';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,m):
@@ -67,10 +68,10 @@ async def main():
         # games menu
         await pg.evaluate("__echo.state.bond=CONFIG.unlock.stack+5;__echo.state.bondShown=3;__echo.home()");await pg.wait_for_timeout(600);await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''")
         await pg.click('#play');await pg.wait_for_timeout(500)
-        labels=await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent)")
+        labels=await play_labels(pg)
         check(all(any(t in l for l in labels) for t in ('Cozy Pairs','Yarn Tumble','Meadow Dash','Snack Catch','Cushion Tower')),'cat games menu '+str(labels))
         await pg.screenshot(path=f'{OUT}/games-menu.png')
-        c=pg.locator('.choices button',has_text='Yarn Tumble').first;await c.click();await pg.wait_for_timeout(1500)
+        await play_pick(pg,'Yarn Tumble',1500)
         if await pg.locator('.choices button').count():
           c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(1500)
         top=await pg.evaluate("(document.querySelector('.top b')||{}).textContent||''");cap=await pg.evaluate("(document.querySelector('.dgcap')||{}).textContent||''")
@@ -81,9 +82,9 @@ async def main():
         check(await pg.evaluate(RES+"('px/scenes/twitchel_wild_clearing_')") or await pg.evaluate(RES+"('px/scenes/twitchel_sunbeam_room_')"),'loaded the twitchel home scene (twitchel_clearing is retired: wild clearing or sunbeam room)')
         for title,shot,keys in (('Snack Catch','snack-catch',('twitchel_garden_day','catch/awning','game_snack_catch_loop')),('Cushion Tower','cushion-tower',('stack/cushion_','stack/rug_base','twitchel_meadow_day','game_cushion_tower_loop')),('Meadow Dash','meadow-dash',('run/garden_sky','run/garden_gnd','/twitchel_run0','game_meadow_dash_twitchel_loop'))):
           await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML='';CONFIG.sessionLimits.games=99;Object.assign(__echo.state,{bond:CONFIG.unlock.stack+5,bondShown:3,napUntil:0});Object.assign(__echo.state.needs,{food:80,play:20,rest:90,comfort:80});__echo.home()");await pg.wait_for_timeout(800);await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''");await pg.click('#play');await pg.wait_for_timeout(500)
-          L=await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent)")
+          L=await play_labels(pg)
           if not any(title in l for l in L):check(False,f'{title} in menu {L} bond {await pg.evaluate("__echo.state.bond")}');continue
-          c=pg.locator('.choices button',has_text=title).first;await c.click();await pg.wait_for_timeout(1200)
+          await play_pick(pg,title,1200)
           if await pg.locator('.choices button').count():
             c=pg.locator('.choices button').first;await c.click()
           await pg.wait_for_timeout(2500);await pg.mouse.click(195,500);await pg.wait_for_timeout(800);await pg.screenshot(path=f'{OUT}/{shot}.png')

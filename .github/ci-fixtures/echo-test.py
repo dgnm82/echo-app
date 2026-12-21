@@ -26,7 +26,7 @@ async def main():
       await pg.click('#feed');await pg.locator('.choices button').first.click();await pg.wait_for_timeout(500);await dismiss();await clearov()
       await pg.click('#play')
       if True:
-        await choose('Shiny Pairs' if kind=='fox' else 'Moonlight Pairs');await pg.wait_for_timeout(500)
+        await choose('Games');await pg.wait_for_timeout(400);await choose('Shiny Pairs' if kind=='fox' else 'Moonlight Pairs');await pg.wait_for_timeout(500)   # Wave 3: Play menu is Music / Games / Song Jar
         n=await pg.evaluate("__mem.cards.length");print('shiny pairs cards',n,'level',await pg.evaluate("__mem.level"))
         for i in range(n):
           if await pg.evaluate(f"__mem.cards[{i}].paired"):continue

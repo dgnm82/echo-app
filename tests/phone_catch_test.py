@@ -2,6 +2,8 @@
 # flat reward, NEW BEST on the second game, lowFx = no sway. Usage: python3 tests/phone_catch_test.py [base-url]
 import asyncio,sys
 from playwright.async_api import async_playwright
+import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
 async def setup(b,p,kind,errs):
   pg=await b.new_page(**p.devices['iPhone 13']);pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('response',lambda r:r.status>=400 and errs.append('404 '+r.url))
@@ -17,7 +19,7 @@ async def main():
       pg=await setup(b,p,kind,errs)
       await pg.evaluate("__echo.state.bond=19");assert name not in await pg.evaluate("__echo.games()")
       await pg.evaluate("__echo.state.bond=20");assert name in await pg.evaluate("__echo.games()")
-      await pg.click('#play');cb=pg.locator('.choices button',has_text=name).first;await cb.click()
+      await pg.click('#play');await play_pick(pg,name)
       await pg.wait_for_selector('#cc',timeout=5000);b0=await pg.evaluate("__echo.state.bond")
       await pg.wait_for_timeout(600);mu=await pg.evaluate("Music.playing||'nomusic'");print(kind,'music',mu);assert mu in ('nomusic',f"game_{'berry_catch' if kind=='fox' else 'starfall_catch'}_loop")
       # C4: quick left-then-right touch drag (real touches via CDP) + a held-finger wobble: one turn each way, no facing/position jitter

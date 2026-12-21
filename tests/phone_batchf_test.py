@@ -3,6 +3,7 @@
 import asyncio,sys,os,json
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick as orpick,nocam, through_invite
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batchf';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,m):
@@ -63,8 +64,8 @@ async def main():
     check(s2==['snow',True],'in January the snow chat is back '+str(s2))
     # ---------------------------------------------------------------- Play list entry, always open (decision 4)
     await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
-    await T('#play',500);L=await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent)");check(any('Echo It Back' in l for l in L),'Echo It Back in the Play list '+str(L))
-    await pg.evaluate("__os.length=0");b0=await pg.evaluate("__echo.state.bond");await pick('Echo It Back',300)
+    await T('#play',500);L=await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent)");check(any('Music' in l for l in L),'Echo It Back reachable from the Play menu (Music) '+str(L))
+    await pg.evaluate("__os.length=0");b0=await pg.evaluate("__echo.state.bond");await play_pick(pg,'Echo It Back',300)
     check(await wait("!!document.querySelector('#gs.eibgame #eib .eibpads')",5000),'game screen')
     pl=await pg.evaluate("(()=>{for(const o of [window.Music,window.Sound])if(o&&typeof o.playing==='function')return o.playing()||null;return null})()");check(pl is None,'no game loop under the tune '+str(pl))
     pads=await pg.evaluate("[...document.querySelectorAll('.eibpad')].map(p=>p.dataset.pad)");check(pads==['0','1','2','4','5'],'T2: 5 pads do re mi sol la '+str(pads))
@@ -116,7 +117,7 @@ async def main():
     check(await pg.evaluate("(__echo.state.gameCounts||{}).eib")>=1,'game counted as eib')
     # T4: 8 pads, long-short rhythm shown; reduced motion
     await pg.evaluate(CLEAN+";__echo.state.bond=400;__echo.glow();__echo.state.lowfx=true;__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
-    await T('#play',500);await pick('Echo It Back',300)
+    await T('#play',500);await play_pick(pg,'Echo It Back',300)
     await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",15000)
     pads=await pg.evaluate("[...document.querySelectorAll('.eibpad')].map(p=>p.dataset.pad)");check(len(pads)==8,'T4: 8 pads '+str(pads))
     check(await pg.evaluate("document.querySelector('#gs').classList.contains('eibrm')&&getComputedStyle(document.querySelector('.eibpad')).animationName==='none'"),'reduced motion: no pad bob')

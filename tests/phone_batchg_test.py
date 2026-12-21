@@ -4,6 +4,7 @@
 import asyncio,sys,os,re
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick as orpick,nocam, through_invite
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batchg';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,m):
@@ -43,7 +44,7 @@ async def main():
           if not await wait(f"EchoBack.cur&&EchoBack.cur.phase==='child'&&EchoBack.cur.phraseIdx>{ph[1]}",20000):return False
       async def play_eib(ms=300):
         await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
-        await T('#play',500);await pick('Echo It Back',ms);await wait("!!document.querySelector('#eib')",5000)
+        await T('#play',500);await play_pick(pg,'Echo It Back',ms);await wait("!!document.querySelector('#eib')",5000)
       await pg.goto(URL);await pg.evaluate("window.__wiped=1;localStorage.clear()");await pg.reload();await pg.wait_for_timeout(600);await T('#obgo',400)
       for _ in range(6):
         if await pg.locator('#obnm').count():break

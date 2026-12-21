@@ -3,6 +3,7 @@
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick,nocam,to_family, through_invite, to_ask
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batche';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,m):
@@ -66,8 +67,8 @@ async def main():
     check(await pg.evaluate("document.getElementById('b').textContent")=="I'm not sleepy yet! Let's play?",'E7 not-sleepy line')
     for i in range(4):
       await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
-      await T('#play',500);L=await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent)");check(any('Cozy Pairs' in l for l in L),f'E7 game {i+1} picker opens')
-      b0=await pg.evaluate("({bond:__echo.state.bond,care:(__echo.sess().c||{}).care||0,game:(__echo.sess().c||{}).game||0})");c=pg.locator('.choices button',has_text='Cozy Pairs').first;await c.click();await pg.wait_for_timeout(1200)
+      await T('#play',500);L=await play_labels(pg);check(any('Cozy Pairs' in l for l in L),f'E7 game {i+1} picker opens')
+      b0=await pg.evaluate("({bond:__echo.state.bond,care:(__echo.sess().c||{}).care||0,game:(__echo.sess().c||{}).game||0})");await play_pick(pg,'Cozy Pairs',1200)
       if i>=2:check(await pg.evaluate("__echo.funOnly()"),f'E7 game {i+1} is just for fun')
       else:check(not await pg.evaluate("__echo.funOnly()"),f'E7 game {i+1} gives bond')
       await T('#quit',2500)
@@ -77,7 +78,7 @@ async def main():
         check('bond' not in e7['vis'].lower(),'E7 visible text never says bond')
     # E8: tower trims fall in world space and leave quickly
     await pg.evaluate(CLEAN+";__echo.state.bond=CONFIG.unlock.stack+5;__echo.state.lowfx=false;__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
-    await T('#play',500);c=pg.locator('.choices button',has_text='Cushion Tower').first;await c.click();await pg.wait_for_timeout(1500)
+    await T('#play',500);await play_pick(pg,'Cushion Tower',1500)
     if await pg.locator('.choices button').count():
       c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(800)
     await pg.evaluate("__stack.sx=__stack.top+(__stack.w/3);__stackPress()");w=await pg.evaluate("__stackBits()");check(len(w)>=1,'E8 a trim piece')

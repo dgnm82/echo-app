@@ -4,6 +4,7 @@
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick as orpick,nocam, through_invite
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/list2';os.makedirs(OUT,exist_ok=True)
 CLEAN="document.querySelectorAll('.full,.book,.panel').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''"
 DEVICE=dict(viewport={'width':240,'height':320},device_scale_factor=1,has_touch=True,is_mobile=True)
@@ -47,7 +48,7 @@ async def main():
       for ln in (6,8):
         await home()
         if ln==8:await pg.evaluate("(()=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));b.progress[__echo.state.kidId].len=8;localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})()")
-        await T('#play',500);c=pg.locator('.choices button',has_text='Echo It Back').first;await c.click()
+        await T('#play',500);await play_pick(pg,'Echo It Back')
         if await pg.locator('#eibsame').count():await T('#eibsame')
         check(await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000),tag+f' EIB {ln}: your turn')
         if await pg.locator('#eibsame').count()==0 and await pg.evaluate("!!document.querySelector('.eibtiles:not([hidden])')"):await T('#eibsame')
@@ -99,9 +100,9 @@ async def main():
           await pg.evaluate(f"Object.assign(__echo.state.pairs=__echo.state.pairs||{{games:3,slow:0,boards:3}},{{games:3,stage:{st},good:0,bad:0,clean:0}})");await home()
           for _ in range(8):
             await pg.evaluate(CLEAN);await T('#play',500)
-            if await pg.locator('.choices button',has_text='Pairs').count():break
+            if any('Pairs' in l for l in await play_labels(pg)):break
             print(tag,'picker',await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent).join('|')"));await home()
-          c=pg.locator('.choices button',has_text='Pairs').first;await c.click();await wait("!!window.__mem&&!!document.getElementById('mg')",5000)
+          await play_pick(pg,'Pairs');await wait("!!window.__mem&&!!document.getElementById('mg')",5000)
           check(await pg.evaluate("__mem.stage")==st and await pg.evaluate("document.getElementById('gs').classList.contains('mem-'+__mem.morph.face)"),tag+f' pairs stage {st} board')
           await pg.evaluate("__os.length=0");i0=0;j=await pg.evaluate("(()=>{const c=__mem.cards;return c.findIndex((x,k)=>k>0&&x.item!==c[0].item)})()")
           await pg.evaluate("__memTap(0)");await pg.wait_for_timeout(450)

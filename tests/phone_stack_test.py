@@ -2,6 +2,8 @@
 # flat reward; owl pass runs with lowFx on. Usage: python3 tests/phone_stack_test.py [base-url]
 import asyncio,sys
 from playwright.async_api import async_playwright
+import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
+from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
 async def main():
   async with async_playwright() as p:
@@ -15,7 +17,7 @@ async def main():
       assert name not in await pg.evaluate("__echo.games()")
       await pg.evaluate("__echo.state.bond=210;__echo.state.stackLevel='standard';__echo.state.lowfx=%s" % ('true' if kind=='owl' else 'false'))
       assert name in await pg.evaluate("__echo.games()")
-      await pg.click('#play');cb=pg.locator('.choices button',has_text=name).first;await cb.click()
+      await pg.click('#play');await play_pick(pg,name)
       await pg.wait_for_selector('#stc',timeout=5000);b0=await pg.evaluate("__echo.state.bond")
       await pg.wait_for_timeout(600);mu=await pg.evaluate("Music.playing||'nomusic'");print(kind,'music',mu);assert mu in ('nomusic',f"game_{'pancake_tower' if kind=='fox' else 'cloud_steps'}_loop")
       await pg.evaluate("__stack.w=50");
