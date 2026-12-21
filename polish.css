@@ -188,3 +188,15 @@
 /* ---- Wave 3 (Dec 20): listening card: nothing of the speech bubble peeks out beside the card ---- */
 #sc:has(.msncard) > .bubble{visibility:hidden}
 #sc .msncard img.msnc{width:84px;height:47px}
+/* ---- Wave 3: 44 CSS px tap targets (22 virtual px at the phone scale of 2) ---- */
+/* Grown-Ups settings: rows were 18 virtual px (36 CSS px) tall; age buttons 16 virtual px (32 CSS px) */
+#screen .pcset .pcrow{min-height:var(--toy-tap)}
+#screen .pcset .pcagebtn{min-height:var(--toy-tap);min-width:var(--toy-tap);padding:2px 6px;border-radius:6px}
+#screen .pcset .pcpad .pck{min-height:var(--toy-tap);min-width:var(--toy-tap)}
+#screen .pcset .row .btn{min-height:var(--toy-tap)}
+/* Memory Book: the Listening tab picture was 20x16 virtual px (40x32 CSS px) */
+#screen .book .msntab{min-width:var(--toy-tap);min-height:var(--toy-tap);background-position:center;background-size:40px 16px}
+/* Echo It Back: the instrument-voice pill was 18 virtual px (36 CSS px) tall */
+#screen .eibvoice{min-height:var(--toy-tap);min-width:var(--toy-tap);justify-content:center;box-sizing:border-box}
+/* game header Done (44 CSS px via the shared .btn min-height) */
+#screen .top #quit{min-height:var(--toy-tap);min-width:var(--toy-tap)}

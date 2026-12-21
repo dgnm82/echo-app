@@ -85,7 +85,10 @@ const SFX=(n,o)=>{try{window.Sound&&Sound.play(n,o)}catch(e){}};
 // playtest: on the home scene the tip sits below the top corner glows (57 UI px at the largest step) and below a showing
 // speech bubble, and never reaches the bottom glows or the dock. It stays a low-z toast, so modals cover it.
 const GLOW_MAX=57;function toastPlace(el){const sc=document.getElementById('sc');el.style.top='';if(!sc||!el)return;const R=sc.getBoundingClientRect(),k=R.width/(sc.offsetWidth||1);
-  let y=R.top+(GLOW_MAX+4)*k;const b=document.getElementById('b');if(b&&b.style.display!=='none'&&b.offsetParent){const br=b.getBoundingClientRect();if(br.bottom>y-4*k&&br.top<y+el.getBoundingClientRect().height)y=br.bottom+4*k}
+  // Wave 3: the four top corner glows are gone (their glow lives on the dock now), so the tip no longer waits below them (57 UI px).
+  // It sits just under the top bar, and under the small dev button when that reaches lower, with a 4 UI px gap.
+  const hd=document.querySelector('#app>.top'),hr=hd&&hd.getBoundingClientRect(),db=document.getElementById('dbg'),dr=db&&db.offsetParent?db.getBoundingClientRect():null;
+  let y=(hr&&hr.height?hr.bottom:R.top)+4*k;if(dr&&dr.height&&dr.bottom+4*k>y)y=dr.bottom+4*k;const b=document.getElementById('b');if(b&&b.style.display!=='none'&&b.offsetParent){const br=b.getBoundingClientRect();if(br.bottom>y-4*k&&br.top<y+el.getBoundingClientRect().height)y=br.bottom+4*k}
   const h=el.getBoundingClientRect().height;y=Math.min(y,R.bottom-(GLOW_MAX+4)*k-h);
   el.style.top='0px';const t0=el.getBoundingClientRect().top;el.style.top=Math.round((y-t0)/k)+'px'}   // #toast is fixed inside a scaled shell: convert screen y to its own px
 function toast(t,isTip){const el=$('#toast');el.textContent=t;el.classList.toggle('tip',!!isTip);toastPlace(el);el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
@@ -1980,7 +1983,7 @@ function feelings(){
   d.querySelector('#ok').onclick=()=>{d.remove();const d2=full(`<div class="mcard"><div class="mtop">${PI('❤️')}</div><p class="mline">It's okay to feel more than one thing.</p><button class="btn">${PI('📖')}<span class="lbl">Memory Book</span></button></div>`);d2.classList.add('milestone');say("It's okay to feel more than one thing.");d2.querySelector('button').onclick=()=>{d2.remove();afterHome();book()}};
 }
 function buildCheckins(){ // Echo_Postcards.docx v0.5: six postcards (days 1, 3, 7, 14, 30, 60)
-  return Postcards.build({kind:S.kind,child:S.child,name:S.g&&S.g.name,gift:S.gift,memories:S.memories,constellation:(S.constellations||[])[0]})}
+  return Postcards.build({kind:S.kind,child:S.child,named:!!(S.vars&&S.vars.child_named),name:S.g&&S.g.name,gift:S.gift,memories:S.memories,constellation:(S.constellations||[])[0]})}
 // migrate a v0.3 check-in schedule (postcards, notes, signs) to the v0.5 postcards; keep how far the child has got
 function migrateCheckins(){if(!S||!S.released||S.pcv===Postcards.VERSION)return;const old=S.checkins||[];
   const upTo=Math.max(0,...old.filter(k=>k.delivered).map(k=>k.day));S.checkins=buildCheckins();S.checkins.forEach(k=>{if(k.day<=upTo)k.delivered=true});
