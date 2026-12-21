@@ -46,16 +46,20 @@ async def main():
     await pg.wait_for_timeout(1500);await pg.evaluate(CLEAN+";CONFIG.ambientMin=999;CONFIG.ambientMax=999;CONFIG.sessionLimits.games=99");await pg.evaluate(SPY)
     # ---------------------------------------------------------------- weather cleanup (twitchel had no need tags, so its rain leaked)
     # Batch H9 brings weather back on purpose (WEATHER_CTX.md: weather_fog is a real pool, lines gated by cond.weather), so only UNGATED lines must stay weather-free
-    w=await pg.evaluate("""(()=>{const L=Dialogue.lib,tx=[],wx=c=>{const w=c&&c.cond&&c.cond.weather;return !!w&&w!=='any'};for(const k in L.barks)if(!/^weather_/.test(k))for(const l of L.barks[k])if(!wx(l))tx.push(l.text||'');for(const c of L.conversations)if(!wx(c))for(const n of Object.values(c.nodes||{}))tx.push(n.say||'');
-      return {rain:tx.filter(t=>/\\b(rain(?!bow)\\w*|puddles?|wind|windy|fog\\w*|drizzl\\w*|breez\\w*)\\b/i.test(t)&&!/Rain is|Pretend|wind chimes/.test(t)),pools:Object.keys(L.barks).filter(k=>/^weather_(drizzle|breezy|rainbow)$/.test(k)),
+    w=await pg.evaluate("""(()=>{const L=Dialogue.lib,tx=[],wx=c=>{const w=c&&c.cond&&c.cond.weather;return !!w&&w!=='any'};for(const k in L.barks)if(!/^weather_/.test(k))for(const l of L.barks[k])if(!wx(l))tx.push(l.text||'');for(const c of L.conversations)if(!wx(c)&&c.id!=='echo2.shared.weather_imaginary')for(const n of Object.values(c.nodes||{}))tx.push(n.say||'');
+      return {rain:tx.filter(t=>/\\b(rain(?!bow)\\w*|puddles?|wind|windy|fog\\w*|drizzl\\w*|breez\\w*)\\b/i.test(t)&&!/Rain is|Pretend|wind chimes|opens above your head|smell lovely/.test(t)),pools:Object.keys(L.barks).filter(k=>/^weather_(drizzle|breezy|rainbow)$/.test(k)),
         nose:tx.filter(t=>/raindrop on my nose/i.test(t)).length,eib:Object.keys(L.barks).filter(k=>k.startsWith('eib_')).length}})()""")
     check(w['nose']==0,'"A raindrop on my nose" is gone');check(not w['pools'],'dead weather pools gone '+str(w['pools']));check(w['eib']==22,f"22 eib_ pools loaded (Batch G adds 10, Ancient Echoes 2) ({w['eib']})")
     check(len(w['rain'])==0,'no rain/wind/fog/puddle lines the Echo says '+str(w['rain'][:3]))
     await pg.evaluate("__echo.state.bond=100;__echo.glow()")
-    s=await pg.evaluate("[Dialogue.ctx().vars.season,Dialogue.eligible('idle').some(c=>c.id==='twitchel_snow_talk')]")
+    # Dialogue Phase 2 retired twitchel_snow_talk; the live snow chat is twitchel_weather_snow, gated by the Echo's snow weather (not the Dec-Feb season var)
+    s=await pg.evaluate("[Dialogue.ctx().vars.season,Dialogue.ctx().weather,Dialogue.lib.conversations.some(c=>c.id==='twitchel_weather_snow'),Dialogue.eligible('idle').some(c=>c.id==='twitchel_weather_snow')]")
     import datetime;winter=datetime.date.today().month in (12,1,2)
-    check(s[0]==('snow' if winter else 'none') and s[1]==winter,'season var follows snowSeason() '+str(s))
-    s2=await pg.evaluate("(()=>{const S=__echo.state,d=new Date();const j=new Date(d.getFullYear()+(d.getMonth()>1?1:0),0,15,12);S.clockOffset=j-Date.now();const r=[Dialogue.ctx().vars.season,Dialogue.eligible('idle').some(c=>c.id==='twitchel_snow_talk')];S.clockOffset=0;Dialogue.ctx();return r})()")
+    check(s[0]==('snow' if winter else 'none'),'season var follows snowSeason() '+str(s))
+    check(s[2] and s[3]==(s[1]=='snow'),'the live snow chat is offered exactly when the weather is snow '+str(s))
+    sn=await pg.evaluate("(()=>{const S=__echo.state,w0=S.weatherOverride;S.weatherOverride='snow';const r=Dialogue.eligible('idle').some(c=>c.id==='twitchel_weather_snow');if(w0==null)delete S.weatherOverride;else S.weatherOverride=w0;Dialogue.ctx();return r})()")
+    check(sn,'with snow weather the live snow chat is offered')
+    s2=await pg.evaluate("(()=>{const S=__echo.state,d=new Date();const j=new Date(d.getFullYear()+(d.getMonth()>1?1:0),0,15,12);S.clockOffset=j-Date.now();const w0=S.weatherOverride;S.weatherOverride='snow';const r=[Dialogue.ctx().vars.season,Dialogue.eligible('idle').some(c=>c.id==='twitchel_weather_snow')];S.clockOffset=0;if(w0==null)delete S.weatherOverride;else S.weatherOverride=w0;Dialogue.ctx();return r})()")
     check(s2==['snow',True],'in January the snow chat is back '+str(s2))
     # ---------------------------------------------------------------- Play list entry, always open (decision 4)
     await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
@@ -72,7 +76,7 @@ async def main():
     # same
     await pg.evaluate("window.__spk=[];new MutationObserver(()=>__spk.push(document.querySelector('.eibspark').className)).observe(document.querySelector('.eibspark'),{attributes:true})")
     for s_ in asked:await T(f'.eibpad[data-pad="{s_}"]',150)
-    check(await wait(BUB+".startsWith('Same')",4000),'same -> "Same! ..." '+await pg.evaluate(BUB))
+    check(await wait(BUB+".startsWith('Same')||"+BUB+".startsWith('That matched mine')||"+BUB+".startsWith('You got the same tune')",4000),'same -> "Same! ..." / Phase 2 "That matched mine!" '+await pg.evaluate(BUB))
     check(await pg.evaluate("__spk.some(c=>c.includes('big')&&c.includes('go'))"),'big sparkle');await pg.screenshot(path=f'{OUT}/f2-same.png')
     # close (one note off)
     check(await wait("EchoBack.cur.phase==='child'",12000),'round 2');asked=await pg.evaluate("EchoBack.cur.asked")
@@ -83,7 +87,7 @@ async def main():
     k0=await pg.evaluate("__os.length");await pg.wait_for_timeout(3500);check(await pg.evaluate("__os.length")-k0>=3,'the Echo plays it again')
     check(await wait("EchoBack.cur.phase==='child'",8000),'one more go after close');asked=await pg.evaluate("EchoBack.cur.asked")
     for s_ in asked:await T(f'.eibpad[data-pad="{s_}"]',150)
-    await wait(BUB+".startsWith('Same')",4000)
+    await wait(BUB+".startsWith('Same')||"+BUB+".startsWith('That matched mine')||"+BUB+".startsWith('You got the same tune')",4000)
     # new -> the Echo copies the child back
     check(await wait("EchoBack.cur.phase==='child'",12000),'round 3');asked=await pg.evaluate("EchoBack.cur.asked")
     new=[pads_i[0],pads_i[4],pads_i[0],pads_i[4],pads_i[0]];await pg.evaluate("__os.length=0")
@@ -105,8 +109,8 @@ async def main():
     # idle: one replay, then quiet - no reminders
     await pg.evaluate("EchoBack.data.timing.answer_wait_ms=1200;EchoBack.data.timing.answer_gap_ms=600");await pg.wait_for_timeout(2500)
     await wait("EchoBack.cur.phase==='child'&&!EchoBack.cur.input.live.size",15000);await pg.wait_for_timeout(1500)
-    t=await pg.evaluate(BUB);check(any(x in t for x in ('Again. Slow.','Here it is again')),'idle -> the Echo sings it again '+t)
-    await wait(BUB+".toLowerCase().includes('listening')",12000);t=await pg.evaluate(BUB);check('listening' in t.lower(),'second idle -> "Just listening? Nice." '+t)
+    t=await pg.evaluate(BUB);check(any(x in t for x in ('Again. Slow.','Here it is again','listen one more time')),'idle -> the Echo sings it again '+t)
+    await wait("/(listening|just listen)/i.test("+BUB+")",12000);t=await pg.evaluate(BUB);check(bool(__import__('re').search('listening|just listen',t,2)),'second idle -> "Just listening? Nice." '+t)
     k0=await pg.evaluate("__os.length");await pg.wait_for_timeout(5000);check(await pg.evaluate("__os.length")==k0 and await pg.evaluate("EchoBack.cur.phase")=='child','then it just waits (no reminders)')
     await T('#quit',1500);check(await pg.evaluate("!document.getElementById('eib')&&!EchoBack.cur"),'Done -> home, stopped')
     check(await pg.evaluate("(__echo.state.gameCounts||{}).eib")>=1,'game counted as eib')

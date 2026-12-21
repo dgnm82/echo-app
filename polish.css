@@ -176,3 +176,16 @@
 .sjempty{font-size:7px;color:#6E5B8E;margin:2px 0;line-height:1.3}
 .g2jar{display:block;width:100%;margin:4px 0 3px;padding:4px 6px;border:0;border-radius:999px;background:linear-gradient(#FFF8DC,#FFE29E);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;box-shadow:0 1.5px 0 #C9A154;cursor:pointer}
 .g2jar:active{transform:translateY(1px)}
+
+/* ---- Wave 3: 44 CSS px tap targets (22 virtual px at the phone scale of 2) ---- */
+/* Grown-Ups settings: rows were 18 virtual px (36 CSS px) tall; age buttons 16 virtual px (32 CSS px) */
+#screen .pcset .pcrow{min-height:var(--toy-tap)}
+#screen .pcset .pcagebtn{min-height:var(--toy-tap);min-width:var(--toy-tap);padding:2px 6px;border-radius:6px}
+#screen .pcset .pcpad .pck{min-height:var(--toy-tap);min-width:var(--toy-tap)}
+#screen .pcset .row .btn{min-height:var(--toy-tap)}
+/* Memory Book: the Listening tab picture was 20x16 virtual px (40x32 CSS px) */
+#screen .book .msntab{min-width:var(--toy-tap);min-height:var(--toy-tap);background-position:center;background-size:40px 16px}
+/* Echo It Back: the instrument-voice pill was 18 virtual px (36 CSS px) tall */
+#screen .eibvoice{min-height:var(--toy-tap);min-width:var(--toy-tap);justify-content:center;box-sizing:border-box}
+/* game header Done (44 CSS px via the shared .btn min-height) */
+#screen .top #quit{min-height:var(--toy-tap);min-width:var(--toy-tap)}

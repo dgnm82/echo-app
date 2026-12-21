@@ -46,6 +46,7 @@ function build(o){const sp=FAMS?FAMS.of(o.kind).dialogue:(o.kind==='owl'||o.kind
   return T[sp].map(c=>{let tpl=c.text;
     if(tpl.includes('{shared_memory}')){if(mi<mem.length)tpl=tpl.replace('{shared_memory}',mem[mi++]);else tpl=c.alt||tpl.replace('{shared_memory}','you')}
     if(c.trinket&&/trinket|shiny/i.test(o.gift||''))tpl=c.trinket;
+    const named=o.named!=null?!!o.named:!!(o.child&&String(o.child).trim()&&String(o.child).trim().toLowerCase()!=='friend');if(!named)tpl=tpl.replace(/^Hi, \{child_name\}!/,'Hello, friend!');   // Wave 3: no-name greeting is the consultant's 'Hello, friend!' (named stays 'Hi, <name>!')
     const text=tpl.replace(/\{child_name\}/g,o.child||'friend').replace(/\{parting_gift\}/g,gift).replace(/\{constellation_name\}/g,o.constellation||'the shy little star we found');
     const text2=sign(text,o.name);
     return {day:c.day,type:'postcard',scene:c.scene,pose:c.pose,text:text2,delivered:false}})}

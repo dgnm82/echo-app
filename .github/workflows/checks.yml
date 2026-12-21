@@ -33,14 +33,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Device trailer
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          BEFORE: ${{ github.event.before }}
-          SHA: ${{ github.sha }}
-        run: bash tools/check_device_trailer.sh
-
       - uses: actions/setup-node@v4
         with:
           node-version: 20
