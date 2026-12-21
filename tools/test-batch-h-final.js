@@ -106,7 +106,7 @@ ok(/const go=\(\)=>\{if\(\(sess\.wxReact\|\|0\)>=WX_REACT_MAX\|\|!window\.WEATHE
   ok(run({})===true,'H6: den on by default (fresh save, parallaxDen unset)');ok(run({parallaxDen:true})===true,'H6: den on when toggled on');
   ok(run({lowfx:true})===false,'H6: off under lowFx');ok(run({},true)===false,'H6: off under prefers-reduced-motion');ok(run({parallaxDen:false})===false,'H6: off via the Grown-Ups toggle');
   ok(/tog\('pcden','Moving 3D den',!\(S&&S\.parallaxDen===false\)\)/.test(game)&&/#pcden'\)\.onclick=\(\)=>\{need\(\);S\.parallaxDen=S\.parallaxDen===false\?true:false;save\(\);re\(\)\}/.test(game),'H6: Grown-Ups "Moving 3D den" toggle flips parallaxDen and shows on by default');
-  ok(/if\(denOn\(\)\)DEN\.mount/.test(game),'H6: DEN.mount only when denOn()')}
+  ok(/if\(denOn\(\)\|\|\(DEN\.flatArt/.test(game),'H6: DEN.mount when denOn(), and also for the scenery homes when it is off (Wave 3 static layered scenery)')}
 // ---------------- H17 hum a song (PM re-verify): starred Songbook song > latest sticker (EIB) song > family song; real notes; sing pose + floating notes
 {const fsrc=(game.match(/function humSong\(\)\{[\s\S]*?return played\}/)||[''])[0];ok(!!fsrc,'H17: humSong found');
   const T=JSON.parse(rd('music/tunes.json')).families,NOTE=/^[a-g](#|b)?[3-6]$/;
@@ -129,7 +129,9 @@ ok(/const go=\(\)=>\{if\(\(sess\.wxReact\|\|0\)>=WX_REACT_MAX\|\|!window\.WEATHE
 // ---------------- H6 x item 7: the den parallax never paints its (outdoor) layers over an indoor room (found in the Batch H screenshots)
 {const DEN=W.DEN,mk=()=>{const html=[];return {className:'',html,querySelector:()=>null,insertAdjacentHTML:(w,h)=>html.push(h),style:{setProperty(){}}}};
   for(const [sid,fam] of [['sunbeam_room','cat'],['sunbeam_room','twitchel'],['twitchel_sunbeam_room','twitchel'],['basket_room','twitchel'],['library','slyte'],['window','whimber'],['shelf','twitchel']]){
-    const e=mk();let r;try{r=DEN.mount(e,{fam,sceneId:sid})}catch(x){r='threw '+x.message}ok(r===null&&!e.html.length,`H6: no den layers over indoor ${sid} (${fam})`)}
+    const e=mk();let r;try{r=DEN.mount(e,{fam,sceneId:sid})}catch(x){r='threw '+x.message}
+    if(/sunbeam_room/.test(sid)){ok(!e.html.some(h=>/class="den-wrap/.test(h))&&e.html.some(h=>/room-wrap/.test(h)&&/room_(day|night)_L1_room/.test(h)),`Wave 3: the house cat room ${sid} (${fam}) gets its own room scenery, never the outdoor den layers`);continue}
+    ok(r===null&&!e.html.length,`H6: no den layers over indoor ${sid} (${fam})`)}
   for(const [sid,fam] of [['clearing','slyte'],['branch','whimber'],['wild_clearing','twitchel']]){const e=mk();try{DEN.mount(e,{fam,sceneId:sid})}catch(x){}ok(e.html.some(h=>/den-wrap/.test(h)),`H6: den parallax still mounts outdoors (${sid}, ${fam})`)}}
 // ---------------- PM (Oct 25): the tappable sun / moon and its flare sit on the disc PAINTED in the mounted den's L0 sky art
 {const H=W.ENV_HOTSPOTS,B=H.DEN_SKY_BODY,art=JSON.parse(require('child_process').execFileSync('python3',[path.join(R,'tools/den_sky_bodies.py')]).toString());

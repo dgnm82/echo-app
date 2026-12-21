@@ -109,8 +109,8 @@ function wxReactOk(){return !!(document.getElementById('feed')&&!document.queryS
 function wxReactSched(){clearTimeout(wxReactSched.t);clearInterval(wxReactSched.i);const go=()=>{if((sess.wxReact||0)>=WX_REACT_MAX||!window.WEATHER||!WEATHER.react)return;const w=wxNow();if(!w||!WEATHER.reactionFor(w)||!wxReactOk())return;if(WEATHER.react(w))sess.wxReact=(sess.wxReact||0)+1};
   wxReactSched.t=setTimeout(go,12000);wxReactSched.i=setInterval(()=>{if(Math.random()<.5)go()},90000)}
 function todTick(){clearInterval(todTick.t);todTick.last=solarNow()&&solarNow().phase;todTick.t=setInterval(()=>{const so=solarNow();if(!so||so.phase===todTick.last)return;todTick.last=so.phase;
-  const sc=document.getElementById('sc');if(!sc||!document.getElementById('feed'))return;try{sc.style.setProperty('background',`url(${SCART(curScene().id,scVariant())}) center bottom/180px 320px no-repeat`,'important')}catch(e){}
-  if(window.DEN){DEN.setPreset(tod());if(denOn())DEN.mount(sc,{fam:FID(),sceneId:curScene().id,tod:tod()})}sc.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.refresh)WEATHER.refresh(sc)},60000)}
+  const sc=document.getElementById('sc');if(!sc||!document.getElementById('feed'))return;try{sc.style.setProperty('background',scStyle().replace(/^background:/,'').replace(/ !important$/,''),'important')}catch(e){}
+  if(window.DEN){DEN.setPreset(tod());if(denOn()||(DEN.flatArt&&DEN.flatArt(FID(),curScene().id,tod())))DEN.mount(sc,{fam:FID(),sceneId:curScene().id,tod:tod()})}sc.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.refresh)WEATHER.refresh(sc)},60000)}
 function remember(t,tag){S.memories.push(t);if(tag){S.memTags=S.memTags||[];if(!S.memTags.includes(tag))S.memTags.push(tag);(S.memTagAt=S.memTagAt||{})[tag]=S.memTagAt[tag]||now()}save()}
 // callbacks (Overhaul B8): memory >= callbackMinAgeHours old, each memory <= 3 callbacks, <= 1 per session moment
 function callbackLine(){const at=S.memTagAt||{},cnt=S.cbCount||{};
@@ -687,7 +687,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();
   // stroke to pet
   let strokes=0;$('#cr').addEventListener('pointermove',ev=>{if(ev.buttons||ev.pointerType==='touch'){strokes++;if(window.MusicFX&&!asleep())MusicFX.petMove(ev,FID());if(strokes%25===0)pet()}});
   $('#cr').addEventListener('click',()=>{sess.careAt=now();pet()});
-  {try{document.documentElement.classList.toggle('echo-calm',!!(S&&S.calm))}catch(e){}const scEl=document.getElementById('sc');if(scEl){if(window.DEN){DEN.setPreset(tod());if(denOn())DEN.mount(scEl,{fam:FID(),sceneId:curScene().id,tod:tod()});else DEN.syncDom(scEl)}if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.mount(scEl,curScene().id,FID());const so=solarNow();if(so)scEl.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.mount)WEATHER.mount(scEl,{fam:FID(),sceneId:curScene().id});todTick();wxReactSched()}}if(window.Alive)Alive.twinkle();
+  {try{document.documentElement.classList.toggle('echo-calm',!!(S&&S.calm))}catch(e){}const scEl=document.getElementById('sc');if(scEl){if(window.DEN){DEN.setPreset(tod());if(denOn()||(DEN.flatArt&&DEN.flatArt(FID(),curScene().id,tod())))DEN.mount(scEl,{fam:FID(),sceneId:curScene().id,tod:tod()});else DEN.syncDom(scEl)}if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.mount(scEl,curScene().id,FID());const so=solarNow();if(so)scEl.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.mount)WEATHER.mount(scEl,{fam:FID(),sceneId:curScene().id});todTick();wxReactSched()}}if(window.Alive)Alive.twinkle();
   if(greet)fwSession();   // a session-day counts even when the session opens onto a nap (the sleep branch below returns); fwSession() is once-per-day, so a repeat is harmless
   if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
   if(sess.woke){sess.woke=0;const px=$('#cr .px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);wakeUp(px)}}
@@ -747,7 +747,8 @@ function scPickSession(){const L=scUnlocked(),seen=S.scenesSeen=S.scenesSeen||[s
   let t=Math.random()*opts.reduce((a,o)=>a+o[1],0);for(const [id,w] of opts){t-=w;if(t<=0){S.scene=id;break}}if(t>0)S.scene=opts[0][0];return null}
 function scWp(id){const w=curScene().wp.find(x=>x.id===id);return w?[w.xy[0],Math.max(52,w.xy[1]-SC_OY)]:null}
 const SCART=(id,v)=>`px/scenes/${((FAMD().scene||{}).borrow||{}).art||''}${id}_${v}.png`;   // a borrowed scene can carry its own art (manifest scene.borrow.art prefix)
-function scStyle(){const s=curScene();return `background:url(${SCART(s.id,scVariant())}) center bottom/180px 320px no-repeat !important`}
+function scStyle(){const s=curScene();let flat=null;try{if(!denOn()&&window.DEN&&DEN.flatArt)flat=DEN.flatArt(FID(),s.id,tod())}catch(e){}   // Wave 3: lowFx / reduced motion / den off show the flattened new scenery
+  return `background:url(${flat||SCART(s.id,scVariant())}) center bottom/180px 320px no-repeat !important`}
 function scPicker(){   // 'Our places' (bond 140, the place badge): thumbnails of unlocked scenes; picking one travels there
   const L=scUnlocked();const d=full(`<div class="mcard places"><div class="mtop">${PI('🌲')}<span class="mt">Our places</span></div><div class="plist">${L.map((s,i)=>`<button class="btn place${s.id===curScene().id?' on':''}" data-i="${i}"><i style="background-image:url(${SCART(s.id,scVariant())})"></i><span>${s.title}</span></button>`).join('')}</div><button class="btn small" id="pclose">Close</button></div>`);
   d.style.zIndex=95;d.querySelector('#pclose').onclick=()=>d.remove();
@@ -880,7 +881,7 @@ function bondBg(){   // freeze the Home scene (background layers + props, withou
     if(el.id==='sc'&&el.classList.contains('pxscene')){const u=(cs.backgroundImage.match(/url\("?([^")]+)"?\)/)||[])[1];if(u)jobs.push({u,x:(r.left-R.left)/z,y:(r.bottom-R.top)/z-320-oy,w:180,h:320});return}if(cs.backgroundColor&&cs.backgroundColor!=='rgba(0, 0, 0, 0)'){k.fillStyle=cs.backgroundColor;k.fillRect((r.left-R.left)/z,(r.top-R.top)/z-oy,r.width/z,r.height/z)}
     const urls=[...cs.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse();urls.forEach(u=>jobs.push({u,x:(r.left-R.left)/z,y:(r.top-R.top)/z-oy,w:r.width/z,h:r.height/z}))});
   return Promise.all(jobs.map(j=>new Promise(res=>{const im=new Image();im.onload=()=>res([j,im]);im.onerror=()=>res(null);im.src=j.u}))).then(L=>{
-    if(window.DEN&&DEN.compositeBack){const w=scr.querySelector('#sc .den-wrap'),wr=w&&w.getBoundingClientRect();DEN.compositeBack(k,scr.querySelector('#sc'),wr?{x:(wr.left-R.left)/z,y:(wr.top-R.top)/z-oy}:null)}
+    if(window.DEN&&DEN.compositeBack){const w=scr.querySelector('#sc .den-wrap,#sc .room-wrap'),wr=w&&w.getBoundingClientRect();DEN.compositeBack(k,scr.querySelector('#sc'),wr?{x:(wr.left-R.left)/z,y:(wr.top-R.top)/z-oy}:null)}
     L.forEach(x=>{if(!x)return;const [j,im]=x;k.drawImage(im,Math.round(j.x),Math.round(j.y),Math.min(im.width,Math.round(j.w))||im.width,Math.min(im.height,Math.round(j.h))||im.height)});return c})}
 function playBondUp(from,to,live,done){
   const scr=SCR(),cr=document.querySelector('#cr .px-echo')||document.querySelector('.px-echo');if(!cr){done&&done();return}

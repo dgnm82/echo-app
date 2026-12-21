@@ -497,3 +497,5 @@ html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.echo-calm #sc .c
 @media (prefers-reduced-motion:reduce){.den-flies,.env-star-glow,.env-star-core,#sc .creature#cr .px-echo{animation:none}}
 /* Purrling Meadow Dash: the speech bubble sits clearly below the burst dots + momentum bar (which end ~6px into #gs) */
 .rungame.purrdash .bubble{top:22px!important}
+/* Wave 3: the house cat's layered room scenery (same geometry as .den-wrap; its own class so indoor checks still see no outdoor den) */
+.room-wrap{position:absolute;left:0;top:-57px;width:180px;height:320px;overflow:hidden;pointer-events:none;z-index:0;isolation:isolate}
