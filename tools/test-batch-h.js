@@ -85,7 +85,7 @@ ok(/function readMs\(t\)\{[^\n]*Math\.max\(6500,n\*120\)\*f/.test(game)&&/now\(\
 ok(/#sc>#b\{pointer-events:auto;cursor:pointer\}/.test(css)&&/#sc>#b\.tapnext::before/.test(css),'H13: tappable bubble with a corner cue');
 ok(!/Math\.max\(1800,|Math\.min\(wait,2500\)/.test(rd('dialogue.js')),'H13: no 1.8 s / 2.5 s conversation timers left');
 // ---------------- H6 den on by default
-ok(/function denOn\(\)\{return S\.parallaxDen!==false&&!lowFx\(\)\}/.test(game)&&/if\(denOn\(\)\)DEN\.mount/.test(game),'H6: 5-layer den mounts unless turned off / low-fx');
+ok(/function denOn\(\)\{return S\.parallaxDen!==false&&!lowFx\(\)\}/.test(game)&&/if\(denOn\(\)\|\|\(DEN\.flatArt/.test(game),'H6: 5-layer den mounts unless turned off / low-fx');
 ok(/function live\(scEl\)/.test(pix)&&/deviceorientation/.test(pix)&&/requestPermission/.test(pix),'H6: gyro + spring + motes loop');
 // ---------------- H8 solar clock (no location; season shift from date + clock + time zone)
 {const S=W.SOLAR,EQ=(h,m)=>S.at(new Date(2026,2,20,h,m||0),'America/Los_Angeles');   // equinox: the base table exactly

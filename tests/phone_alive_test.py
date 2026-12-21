@@ -73,7 +73,7 @@ async def main():
       await pg.evaluate(CL);await pg.evaluate("document.querySelectorAll('.book,.panel').forEach(x=>x.remove())")
       if kind=='owl':   # twilight twinkle on the v2 branch
         await pg.evaluate("__echo.state.clockOffset=(()=>{const d=new Date();return ((19-d.getHours()+24)%24)*36e5-d.getMinutes()*6e4})();__echo.state.scene='branch';__echo.home()");await pg.wait_for_timeout(600)
-        assert await pg.locator('#sc .altwinkle').count()==1;await frames(pg,'whimber-twinkle',13)
+        assert await pg.locator('#sc .altwinkle').count()==(0 if await pg.locator('#sc .den-wrap.den-scenery').count() else 1);await frames(pg,'whimber-twinkle',13)   # Wave 3: layered branch scenery replaces the old twilight overlay
       await pg.close()
     await b.close();print('ERR',errs,'404',bad);assert not errs and not bad
   # GIFs from the frame series

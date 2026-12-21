@@ -98,6 +98,6 @@ A.food=function(food,tier,done){const p=scenePos(),s=sc(),S=W.__echo.state;if(!p
     done&&done()}};
 A.sparkleAt=function(x,y){const e=fx('alspark','i_sparkle',x,y,16,16);if(e)anim(e,4,i=>{e.style.opacity=i%2?'.4':'1'},()=>e.remove())};
 // ---- Whimber's twilight twinkle on the v2 branch: a 2-frame overlay, 500 ms each (twinkle_timing.json)
-A.twinkle=function(){const s=sc();if(!s||!s.classList.contains('sc-branch')||!/branch_twi/.test(s.getAttribute('style')||''))return;if(s.querySelector('.altwinkle'))return;
+A.twinkle=function(){const s=sc();if(!s||!s.classList.contains('sc-branch')||!/branch_twi/.test(s.getAttribute('style')||''))return;if(s.querySelector('.den-wrap.den-scenery'))return;   // Wave 3: the layered branch scenery has its own moon + stars; the old twilight overlay would paint a second crescent moonif(s.querySelector('.altwinkle'))return;
   const o=document.createElement('div');o.className='altwinkle';s.appendChild(o)};
 })();
