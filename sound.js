@@ -136,7 +136,7 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
       if(cur.tone){const T=TE.T,x=T.getTransport().getSecondsAtTime(T.immediate())-cur.tp0;return {name:cur.n,t:(x%L+L)%L}}   // Tone on: a shim over Transport time (immediate(): no look-ahead)
       return {name:cur.n,t:((ctx.currentTime-cur.t0)%L+L)%L}},   // Batch D: position in the playing loop (s)
     oneShot(n,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;return get(n).then(b=>{if(!b)return null;const s=ctx.createBufferSource(),g=ctx.createGain();   // Batch D: tune notes, hums, home sounds
-      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(sfxOut());s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
+      s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(o.out||sfxOut());s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
       
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
     // Wave 2: clean Web Audio instrument timbres for Song Jar swappable voices (respects S.music + S.musicQuiet)

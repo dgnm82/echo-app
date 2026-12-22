@@ -205,7 +205,8 @@ function play(fam,s,o){o=o||{};if(!W.Music)return;const I=instOf(o);
     const m=o.midi!=null?o.midi:midiOf(fam,s);
     p=Music.synthNote(vid,m,{vol:(o.vol||1)*(I.gain||.5),when:o.when});
   }else if(Music.oneShot&&I.sample){
-    p=Music.oneShot(sampleOf(fam,s,o),{vol:(o.vol||1)*(I.gain||.5),when:o.when});
+    const TV=W.ToneVoices,tn=TV&&TV.native?TV.native():null;   // Wave 4.1: Echo's own notes share the warm Tone chain (reverb + limiter) when it is ready
+    p=Music.oneShot(sampleOf(fam,s,o),tn?{vol:(o.vol||1)*(I.gain||.5),when:o.when,out:tn}:{vol:(o.vol||1)*(I.gain||.5),when:o.when});if(tn&&TV.notePlayed)TV.notePlayed();
   }else return;
   if(p&&p.then)p.then(src=>{if(!src)return;voices.push(src);while(voices.length>cap){const v=voices.shift();try{v.stop()}catch(e){}}
     src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}});return p}
