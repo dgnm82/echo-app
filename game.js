@@ -469,7 +469,7 @@ function orCamera(){const F=FAM();orCamStop();
   const armPick=()=>{const p=$('#orpick');if(p)p.onclick=()=>{SFX('ui_tap');orSeenPicker()}};armPick();
   const unmatched=why=>{orCamera.sess=null;orCamera.misses=(orCamera.misses||0)+1;if(why==='denied'||why==='no_camera')return orSeenPicker();   // no camera / declined -> straight to the picker
     const h=$('#orcamhint');if(h)h.hidden=true;const miss=$('#orcammiss'),retry=$('#orretry');if(miss)miss.hidden=false;if(retry){retry.hidden=false;retry.onclick=()=>{SFX('ui_tap');orCamera()}}armPick()};
-  orCamera.sess=CamMatch.start(vid,F,{onPerson:on=>{if(badge)badge.hidden=!on},onUnmatched:unmatched,
+  orCamera.sess=CamMatch.start(vid,F,{onState:st=>{const h=$('#orcamhint');if(!h||h.classList.contains('found'))return;h.textContent=st==='loading'?'✨ Waking up the Magic Window...':UB('ui_or_cam_hint')},onPerson:on=>{if(badge)badge.hidden=!on},onUnmatched:unmatched,
     onMatch:m=>orCamMatched(m,vid)})}
 // Stage 3: freeze 120 ms -> 24 glowing notes within 450 ms -> home sound + family motif -> orInvite() with family, animal, ramp
 function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];if(!A||!f)return orSeenPicker();
