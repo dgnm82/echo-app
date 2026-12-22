@@ -56,7 +56,9 @@ function synthNote(voiceId,midi,o){o=o||{};const s=TV.synths[voiceId];if(TV.stat
 // native(): the native AudioNode Echo's recorded notes connect to (null = not ready, caller keeps the old output)
 function native(){if(TV.state!=='ready'||!TV.input)return null;try{return TV.input.input||TV.input}catch(e){return null}}
 function notePlayed(){TV.played.natural=(TV.played.natural||0)+1}
-TV.load=load;TV.synthNote=synthNote;TV.native=native;TV.notePlayed=notePlayed;TV.start=start;
+function bus(){return TV.state==='ready'&&TV.input?TV.input:null}
+function tone(){return TV.state==='ready'&&TV.T?TV.T:null}
+TV.load=load;TV.synthNote=synthNote;TV.native=native;TV.notePlayed=notePlayed;TV.start=start;TV.bus=bus;TV.tone=tone;
 TV.info=()=>({state:TV.state,why:TV.why||null,context:ctx()?ctx().state:null,toneContext:(()=>{try{return TV.T?TV.T.getContext().state:null}catch(e){return null}})(),
   shared:(()=>{try{return !!TV.T&&(TV.T.getContext().rawContext||TV.T.getContext()._context)===ctx()}catch(e){return false}})(),
   voices:Object.keys(TV.synths),played:Object.assign({},TV.played),errors:TV.errors,wet:TV.wet});

@@ -37,7 +37,8 @@ const SPARKLE={need:3,label:'Sparkle Notes',
   low:{slyte:[-1],twitchel:[-3,-2,-1],whimber:[-3,-2,-1]}};
 const sparkleSteps=fam=>((SPARKLE.high[fam]||[]).concat(SPARKLE.low[fam]||[])).sort((a,b)=>a-b);
 
-function empty(){return {v:1,notes:0,voice:'natural',voices:['natural'],phrases:[],sparkle:true}}
+const MAX_MY_TUNES=12;
+function empty(){return {v:1,notes:0,voice:'natural',voices:['natural'],phrases:[],myTunes:[],sparkle:true}}
 
 function voiceIds(){return VOICES.map(v=>v.id)}
 function voiceById(id){return VOICES.find(v=>v.id===id)||VOICES[0]}
@@ -59,6 +60,22 @@ function normPhrase(p){
   };
 }
 
+function normMyTune(t,idx){
+  if(!t||typeof t!=='object')return null;
+  const steps=Array.isArray(t.steps)&&t.steps.length>=2?t.steps.slice(0,16).map(x=>Math.max(-6,Math.min(13,x|0))):null;
+  if(!steps)return null;
+  const ticks=Array.isArray(t.ticks)&&t.ticks.length===steps.length?t.ticks.map(x=>Math.max(6,Math.min(48,x|0))):steps.map(()=>12);
+  return {
+    id:String(t.id||('my_'+Date.now()+'_'+(idx||0))),
+    title:String(t.title||('My Tune '+((idx||0)+1))),
+    steps,
+    ticks,
+    bpm:Math.max(60,Math.min(160,(t.bpm||100)|0)),
+    fam:String(t.fam||'twitchel'),
+    savedAt:typeof t.savedAt==='number'?t.savedAt:Date.now()
+  };
+}
+
 function repair(j){
   if(!j||typeof j!=='object')return empty();
   const notes=Math.max(0,Math.floor(+j.notes||0));
@@ -75,7 +92,14 @@ function repair(j){
       if(np&&!seen.has(np.id)){seen.add(np.id);phrases.push(np)}
     }
   }
-  return {v:1,notes,voice,voices,phrases,sparkle:j.sparkle!==false};   // Phase 1 jars (no sparkle field) start with sparkle notes on
+  const mySeen=new Set(),myTunes=[];
+  if(Array.isArray(j.myTunes)){
+    for(let i=0;i<j.myTunes.length&&myTunes.length<MAX_MY_TUNES;i++){
+      const mt=normMyTune(j.myTunes[i],i);
+      if(mt&&!mySeen.has(mt.id)){mySeen.add(mt.id);myTunes.push(mt)}
+    }
+  }
+  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false};   // Phase 1 jars (no sparkle field) start with sparkle notes on
 }
 
 function storage(){try{return W.localStorage}catch(e){return null}}
@@ -225,7 +249,42 @@ function unlockAll(withPhrases){
   return saved;
 }
 
-const SJ={KEY,VOICES,PHRASES,SPARKLE,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
+// Wave 5.1A: optional Save for child's invented "a new one" tunes (never auto-saved; survives cross-Echo farewells)
+function myTunes(jar){const j=jar?repair(jar):load();return j.myTunes.slice()}
+function saveMyTune(opts){
+  opts=opts||{};
+  const jar=load();
+  const steps=Array.isArray(opts.steps)?opts.steps.slice(0,16).map(x=>Math.max(-6,Math.min(13,x|0))):[];
+  if(steps.length<2)return {tune:null,isNew:false,jar};
+  const key=steps.join(',');
+  const existing=jar.myTunes.find(t=>t.steps.join(',')===key);
+  if(existing)return {tune:existing,isNew:false,jar};
+  const num=jar.myTunes.length+1;
+  const entry=normMyTune({
+    id:opts.id||('my_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*1000)),
+    title:opts.title||('My Tune '+num),
+    steps,
+    ticks:Array.isArray(opts.ticks)&&opts.ticks.length===steps.length?opts.ticks:steps.map(()=>12),
+    bpm:opts.bpm||100,
+    fam:opts.fam||'twitchel',
+    savedAt:typeof opts.now==='number'?opts.now:Date.now()
+  },jar.myTunes.length);
+  jar.myTunes.unshift(entry);
+  if(jar.myTunes.length>MAX_MY_TUNES)jar.myTunes.length=MAX_MY_TUNES;
+  const saved=repair(jar);
+  save(saved);
+  return {tune:entry,isNew:true,jar:saved};
+}
+function removeMyTune(id){
+  const jar=load();
+  const before=jar.myTunes.length;
+  jar.myTunes=jar.myTunes.filter(t=>t.id!==id);
+  const saved=repair(jar);
+  save(saved);
+  return {removed:jar.myTunes.length<before,jar:saved};
+}
+
+const SJ={KEY,VOICES,PHRASES,SPARKLE,MAX_MY_TUNES,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,myTunes,saveMyTune,removeMyTune,
   unlockedVoices,nextVoice,activeVoice,setVoice,cycleVoice,voiceById,phraseById,
   toEibNotes,eibTunes,unlockAll};
 

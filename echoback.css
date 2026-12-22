@@ -237,3 +237,18 @@
 #screen .top:has(> #eibvoice){padding-left:1px;padding-right:1px;gap:1px}
 #screen .top:has(> #eibvoice) > b{flex:none;overflow:visible}
 #screen .top > #eibvoice{padding-left:3px;padding-right:3px}
+
+/* Wave 5.1A: Optional "Save tune" pill after inventing a tune + Round-end Band Jam bar */
+.eibsavewrap{display:flex;justify-content:center;margin-top:4px;z-index:6;pointer-events:auto}
+.eibsavewrap[hidden]{display:none}
+.eibsave{display:inline-flex;align-items:center;gap:3px;padding:3px 9px;border:0;border-radius:999px;background:linear-gradient(#FFFDF4,#FFE5A3);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.15;box-shadow:0 1.5px 0 #C99D44,inset 0 1px 0 rgba(255,255,255,.8);cursor:pointer}
+.eibsave:active{transform:translateY(1px);box-shadow:0 .5px 0 #C99D44}
+.eibsave.saved{background:linear-gradient(#E8FBE8,#B9F0C4);color:#1E5B32;box-shadow:0 1px 0 #6BB37E;cursor:default}
+.eibband{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:5px;width:100%;z-index:7;pointer-events:auto}
+.eibband[hidden]{display:none}
+.eibband-row{display:flex;align-items:center;justify-content:center;gap:3.5px;width:100%}
+.bjbtn{display:inline-flex;align-items:center;justify-content:center;gap:2px;min-height:20px;padding:3px 6px;border:0;border-radius:999px;background:linear-gradient(#FFFDF7,#F5E7C4);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;line-height:1.1;box-shadow:0 1.5px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.8);cursor:pointer;white-space:nowrap}
+.bjbtn:active{transform:translateY(1px);box-shadow:0 .5px 0 #C9A96A}
+.bjbtn.on{background:linear-gradient(#FFF1B8,#FFD166);color:#2E1F4D;box-shadow:0 1.5px 0 #B88424,inset 0 0 0 1.2px #C9942A}
+.eibdone{display:inline-flex;align-items:center;justify-content:center;min-height:18px;padding:2.5px 12px;border:0;border-radius:999px;background:linear-gradient(#FFFFFF,#ECE6F8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:700;box-shadow:0 1.5px 0 #B4A5D6;cursor:pointer}
+.eibdone:active{transform:translateY(1px);box-shadow:0 .5px 0 #B4A5D6}

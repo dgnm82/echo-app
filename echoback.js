@@ -288,6 +288,8 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
       <div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div>
       <div class="eibjartag" id="eibjartag" hidden></div>
       <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
+      <div class="eibsavewrap" id="eibsavewrap" hidden><button type="button" class="eibsave" id="eibsave">✨ Save tune</button></div>
+      <div class="eibband" id="eibband" hidden role="group" aria-label="Play with a band"></div>
     </div>
     <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>
     <div class="eibtiles" hidden></div><i class="eibflo" hidden aria-hidden="true"></i>`;
@@ -298,7 +300,36 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   if(topBar&&quitBtn)topBar.insertBefore(voiceBtn,quitBtn);else root.appendChild(voiceBtn);
   const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
     beads=[...root.querySelectorAll('.eibbeads i')],slots=root.querySelector('.eibslots'),puff=root.querySelector('.eibpuff'),tiles=root.querySelector('.eibtiles'),
-    jarTag=root.querySelector('#eibjartag');
+    jarTag=root.querySelector('#eibjartag'),saveWrap=root.querySelector('#eibsavewrap'),saveBtn=root.querySelector('#eibsave'),bandBar=root.querySelector('#eibband');
+  let saveHideTm=null;
+  function hideSave(){clearTimeout(saveHideTm);saveHideTm=null;if(saveWrap)saveWrap.hidden=true;if(saveBtn){saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune';saveBtn.onclick=null}}
+  function showSave(steps,cp){if(!saveWrap||!saveBtn||!W.SongJar||!SongJar.saveMyTune||!steps||steps.length<2)return;
+    clearTimeout(saveHideTm);saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune';saveWrap.hidden=false;
+    saveBtn.onclick=()=>{const ticks=cp&&Array.isArray(cp.n)?cp.n.map(x=>x[2]||TPB):steps.map(()=>TPB);
+      SongJar.saveMyTune({steps:steps.slice(),ticks,bpm:(cp&&cp.bpm)||100,fam});
+      saveBtn.disabled=true;saveBtn.classList.add('saved');saveBtn.textContent='Saved in Jar! ✓';
+      saveHideTm=later(1800,hideSave)}}
+  function showRoundEndBand(t){if(!bandBar||!W.BandJam||!t)return;
+    const mel=BandJam.fromEib(fam,t);if(!mel)return;
+    const btns=BandJam.STYLES.map(s=>`<button type="button" class="bjbtn" data-bj="${s.id}" aria-pressed="false"><span>${s.icon}</span><span>${s.label}</span></button>`).join('');
+    bandBar.innerHTML=`<div class="eibband-row">${btns}</div><button type="button" class="eibdone" id="eibdone">Done</button>`;
+    bandBar.hidden=false;
+    const sync=active=>bandBar.querySelectorAll('[data-bj]').forEach(b=>{const on=b.dataset.bj===active;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+    const noteEls=()=>[...ask.children];
+    bandBar.querySelectorAll('[data-bj]').forEach(b=>b.onclick=()=>{
+      const stId=b.dataset.bj,curSt=BandJam.status();
+      if(curSt.playing&&curSt.style===stId){BandJam.stop();sync(null);return}
+      BandJam.play(mel,stId,{
+        onStyle:s=>sync(s),
+        onNote:ev=>{const els=noteEls();els.forEach(z=>z.classList.remove('lit'));if(els[ev.idx])els[ev.idx].classList.add('lit');if(ev.step!=null)light(ev.step,260);if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing')},
+        onBeat:()=>{const e=echoEl();if(!e||RM)return;e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit');later(260,()=>e.classList.remove('eibhit'))},
+        onStop:()=>{sync(null);noteEls().forEach(z=>z.classList.remove('lit'))},
+        onEnd:()=>{sync(null);noteEls().forEach(z=>z.classList.remove('lit'))}
+      });
+    });
+    const db=bandBar.querySelector('#eibdone');
+    if(db)db.onclick=()=>{BandJam.stop();phase='done';api.onDone&&api.onDone(true)};
+  }
   function syncVoiceBtn(){if(!voiceBtn||!W.SongJar)return;const U=SongJar.unlockedVoices();if(U.length<=1){voiceBtn.hidden=true;return}
     const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML=`<span class="eibvi">${v.icon}</span><span>${v.short}</span>`;
     voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
@@ -362,7 +393,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     n++;st.rounds++;tuneDone(r);
     if(r==='same'){sparkle('big');api.react&&api.react('happy');say('eib_same');if(tune.ancient)later(2600,nextTune);else later(900,()=>duetPayoff(tune,()=>later(300,nextTune)))}
     else if(r==='close'){sparkle('small');say('eib_close',1800);later(1400,()=>sing(tune.n,tune.bpm,()=>{retried=true;asked=norm(tune.n);yourTurn()},{slow:true,soft:true}))}
-    else{api.react&&api.react('delighted');say('eib_new',1800);const cp=copyBack(answer,tune.bpm);cur.lastCopy=cp;later(1400,()=>sing(cp.n,cp.bpm,()=>later(900,nextTune),{row:ans}))}}
+    else{api.react&&api.react('delighted');say('eib_new',1800);const ansSteps=answer.map(a=>a.s);const cp=copyBack(answer,tune.bpm);cur.lastCopy=cp;showSave(ansSteps,cp);later(1400,()=>sing(cp.n,cp.bpm,()=>later(900,nextTune),{row:ans}))}}
   function phraseDone(r){pres.push(r);const sl=slots.children[ph];if(sl)sl.classList.add('done');
     if(r==='new'){api.react&&api.react('delighted');say('eib_new',1800);const cp=copyBack(answer,tune.bpm);cur.lastCopy=cp;n++;st.rounds++;tuneDone('new');later(1400,()=>sing(cp.n,cp.bpm,()=>later(900,nextTune),{row:ans}));return}   // a new bit ends this tune (no step up)
     const go=()=>{if(ph+1<tune.phrases.length)later(300,()=>phrase(ph+1));else{const m=matchPhrased(pres);n++;st.rounds++;tuneDone(m);sparkle('big');api.react&&api.react('happy');say('eib_same');if(tune.ancient)later(2600,nextTune);else later(900,()=>duetPayoff(tune,()=>later(300,nextTune)))}};
@@ -403,7 +434,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     say(k,1600);if(tune.phrases)return later(1500,()=>phrase(0));
     curNotes=tune.n;asked=norm(tune.n);later(900,()=>sing(tune.n,tune.bpm,yourTurn))}
   // ---- round end: the duet (last matched tune, pads + Echo lit), "Five! We sang five!", progress, stickers, then Home
-  function roundEnd(){grooveStop();phase='end';const t=R.last,was=P.len;padBox.classList.add('duet');root.classList.add('duet');
+  function roundEnd(){grooveStop();hideSave();phase='end';const t=R.last,was=P.len;padBox.classList.add('duet');root.classList.add('duet');
     sing(t.n,t.bpm,()=>{phase='end';padBox.classList.remove('duet');root.classList.remove('duet');api.react&&api.react('delighted');say('eib_five',2400);
       const succ=R.tunes?R.matches/R.tunes:0;Progress.finish(P,{perfect:R.perfect&&!R.eased,played:R.played,little:R.little,success:succ},ML?ML.rampBand(lvl):band);
       if(ML&&P.ml)ML.eibRound(P.ml,P.len,succ);
@@ -411,8 +442,8 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
       got.forEach(title=>api.onSticker&&api.onSticker(title,{fam,song:Song.make(t.bpm,t.n)}));
       const lines=[];if(got.length)lines.push('eib_sticker');if(was<V.max_len&&P.len>=V.max_len)lines.push('eib_sixteen');
       api.onRound&&api.onRound({finished:true,perfect:R.perfect,len:R.played,grew:P.grew||0,stickers:got});
-      let w=2600;lines.forEach(k=>{later(w,()=>say(k,2400));w+=2600});later(w,()=>{phase='done';api.onDone&&api.onDone(true)})},{phase:'end'})}
-  function softStop(){grooveStop();phase='end';say('eib_rest_ears',2400);Progress.finish(P,{soft:true},band);if(ML&&P.ml)ML.report(P.ml,'eib',R.tunes?R.matches/R.tunes:0);saveBook();
+      let w=2600;lines.forEach(k=>{later(w,()=>say(k,2400));w+=2600});if(W.BandJam){later(400,()=>showRoundEndBand(t))}else{later(w,()=>{phase='done';api.onDone&&api.onDone(true)})}},{phase:'end'})}
+  function softStop(){grooveStop();hideSave();phase='end';say('eib_rest_ears',2400);Progress.finish(P,{soft:true},band);if(ML&&P.ml)ML.report(P.ml,'eib',R.tunes?R.matches/R.tunes:0);saveBook();
     api.onRound&&api.onRound({finished:true,soft:true});later(2600,()=>{phase='done';api.onDone&&api.onDone(true)})}   // counts as finished, takes one speed step back
   function planAnc(len,chosen){const out={};if(!SB)return out;const seed=(Math.imul((P.seed||0)+1,2654435761)^Math.imul((P.roundsDone||0)+1,40503)^(kid.length*97+lvl))>>>0;   // P.seed is NOT advanced: the tune picker's seeds (and the firmware vectors) stay as they were
     let t=null;if(chosen){const c=sbById(chosen);t=c&&c.fam===fam&&sbChild(c,len,lvl,LIM)?c:null}
@@ -476,7 +507,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     later(Math.max(tt+300,2000),()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}
       root.classList.remove('duet');padBox.classList.remove('duet');done&&done()})}
   const input=PadInput(padBox,{down(s){play(fam,s);const p=padEl(s);if(p)p.classList.add('on');
-      if(phase!=='child')return;if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));fitRow(ans);const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
+      if(phase!=='child')return;if(!answer.length)hideSave();if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));fitRow(ans);const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
       clearTimeout(waitT);clearTimeout(gapT);
       if(answer.length>=asked.length+DATA.timing.extra_notes)return finish();
       gapT=later(eq(asked,answer.map(a=>a.s))?900:DATA.timing.answer_gap_ms,finish)},
@@ -509,7 +540,7 @@ EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bp
 // Dec 13: notes on the audio clock (Music.seq), setTimeout only when there is no audio clock (tests in node, locked audio)
 let ESEQS=[];   // running round sequences (audio clock), silenced by stop()
 function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
-function stop(){TOK++;ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
+function stop(){TOK++;if(W.BandJam)try{BandJam.stop()}catch(e){}ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   const vb=typeof document!=='undefined'&&document.getElementById('eibvoice');if(vb)vb.remove();
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
