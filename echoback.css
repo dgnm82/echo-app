@@ -140,3 +140,49 @@
 .eibvoice .eibvi{font-size:8.5px;line-height:1}
 .eibjartag{position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:6;pointer-events:none;padding:2px 7px;border-radius:999px;background:rgba(255,246,214,.94);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;box-shadow:0 1px 3px rgba(46,36,82,.2);white-space:nowrap}
 .eibjartag[hidden]{display:none}
+/* Wave 4 (Dec 21): row fitting. --ns = note size, --hs = held-note tail, set by echoback.js fitRow only when a row would spill past the strip. */
+.eibstrip{left:4%;right:4%}
+.eibrow.fit .eibn{width:var(--ns,30px);height:var(--ns,30px)}
+.eibrow.fit .eibn.short{width:calc(var(--ns,30px) * .8);height:calc(var(--ns,30px) * .8)}
+.eibrow.fit .eibn.long{margin-right:var(--hs,22px)}
+.eibrow.fit .eibn.long::after{width:var(--hs,22px);height:calc(var(--hs,22px) * .34);top:calc(var(--ns,30px) * .4)}
+.eibrow.fit{gap:3px}
+.eibrow.two.fit{column-gap:3px}
+/* Wave 4: clear headroom under the voice pill (top 14%) and the Found tune pill (top 22%) so neither sits on the note rows. */
+.eibstrip{top:27%}
+.eib:has(.eibvoice:not([hidden])) .eibstrip,.eib:has(.eibjartag:not([hidden])) .eibstrip{top:28.5%}
+/* Wave 4 (Dec 21): the empty phrase-slot row (no slots on most tunes) reserved 8px + a 6px gap above the Echo's notes, which pushed the
+   child's row and its solfege labels down onto the Echo's ears while leaving a big empty band above the pills. Drop it when empty and
+   start the strip a touch lower, and tighten the gaps around the Echo / You divider, so the rows sit higher, clear of the ears,
+   with the Found tune pill still clear above them. */
+.eibslots:empty{display:none}
+.eibstrip:has(> .eibslots:empty){gap:4px}
+.eibstrip:has(> .eibslots:empty){top:28%}
+.eib:has(.eibvoice:not([hidden])) .eibstrip:has(> .eibslots:empty),.eib:has(.eibjartag:not([hidden])) .eibstrip:has(> .eibslots:empty){top:29.5%}
+/* Wave 4: divider between the Echo's notes (above) and the child's notes (below), with small row names a 5-10 year old can read. */
+.eibdiv{display:flex;align-items:center;gap:5px;width:78%;pointer-events:none;opacity:.95}
+.eibdiv i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,246,230,0),#FFF6E6 18%,#FFF6E6 82%,rgba(255,246,230,0));box-shadow:0 1px 0 rgba(35,24,58,.45)}
+.eibdiv span{font:6px/8px PS2P,monospace;color:#FFF6E6;text-shadow:0 1px 0 #23183a;letter-spacing:.5px}
+.eibask{padding:2px 4px;border-radius:9px;background:rgba(255,246,230,.13)}
+.eibans{padding:2px 4px;border-radius:9px;background:rgba(35,24,58,.16);box-shadow:inset 0 0 0 1px rgba(255,246,230,.22)}
+.eibans:empty{background:none;box-shadow:none;min-height:30px}   /* empty: keep the space for the child's row, no stray pill */
+/* Wave 4: high-octave notes (do', re', mi') get a bright dot above the shape; low-octave notes a dot below. Both on pads and floating notes. */
+.eibpad.hi,.eibpad.lo,.eibn.hi,.eibn.lo{position:relative}
+.eiboct{position:absolute;left:50%;top:-7px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#FFF7C2;box-shadow:0 0 0 1px #3B2A5C,0 0 3px 1px rgba(255,236,140,.9);pointer-events:none;z-index:2}
+.eiboct.lo{top:auto;bottom:-7px;background:#FFF6E6;box-shadow:0 0 0 1px #3B2A5C}
+.eibn .eiboct{top:-4px;width:4px;height:4px;margin-left:-2px}
+.eibn .eiboct.lo{top:auto;bottom:-4px}
+/* high-octave pads: lighter, crisp highlight along the top so high vs low reads at a glance (filter only; the sprite art is unchanged) */
+.eibpad.hi{filter:brightness(1.22) saturate(.9);box-shadow:inset 0 3px 0 rgba(255,255,255,.85),0 0 0 1px rgba(255,247,194,.7)}
+.eibpad.hi.on{filter:brightness(1.32) saturate(.95)}
+.eibpad.lo{box-shadow:inset 0 -3px 0 rgba(35,24,58,.35)}
+.eibpads.listen .eibpad.hi{filter:brightness(1.14) saturate(.78)}
+.eibn.hi{filter:brightness(1.18) saturate(.92)}
+/* Wave 4: Song Jar sparkle notes can make 9+ pads (two pad rows). Keep the round beads above both rows, and give the octave dots room between the rows. */
+.eib:has(.eibpads.two) .eibbeads{bottom:30%}
+.eibpads.two{row-gap:15px}
+/* solfege labels under the pads: keep the octave dots clear of them (high dot above the pad stays; low dot moves under the label) */
+.eib.solpads .eibpads.two{row-gap:19px}
+.eib.solpads .eibpad .eiboct.lo{bottom:-19px}
+.eib.solpads .eibpads.crowd .eibpad .eiboct.lo{bottom:-17px}
+.eib:has(.eibpads.two) .eibpads{bottom:2%}

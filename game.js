@@ -1169,6 +1169,12 @@ function openSongJar(){
       const on=jar.voices.includes(v.id),sel=act.id===v.id;
       return `<button type="button" class="sjv${on?' unlocked':' locked'}${sel?' active':''}" data-sjv="${v.id}" ${on?'':'disabled'} aria-pressed="${sel?'true':'false'}"><span class="sjvi">${v.icon}</span><span class="sjvn">${v.label}</span><small>${on?(sel?'Active':'Tap to use'):`${v.need} notes`}</small></button>`;
     }).join('');
+    const FIDJ=FID(),sjSol=s=>{const N=['do','re','mi','fa','sol','la','ti'],o=Math.floor(s/7);return N[((s%7)+7)%7]+(o>0?String.fromCharCode(39):o<0?',':'')};
+    const spUn=SongJar.sparkleUnlocked(jar),spOn=SongJar.sparkleOn(jar),spSteps=SongJar.sparkleSteps(FIDJ),spNeed=SongJar.SPARKLE.need;
+    const spLeft=Math.max(0,spNeed-jar.phrases.length);
+    const sparkleHtml=`<h2 class="sjh">Sparkle Notes</h2><div class="sjsp${spUn?' unlocked':' locked'}"><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i><small>${sjSol(s)}</small></span>`).join('')}</div>`+
+      (spUn?`<button type="button" class="sjtoggle${spOn?' on':''}" id="sjspk" role="switch" aria-checked="${spOn?'true':'false'}"><span>Sparkle notes in Echo It Back</span><b>${spOn?'On':'Off'}</b></button>`
+        :`<small class="sjsp-hint">Find ${spLeft} more tune${spLeft===1?'':'s'} to unlock high and low sparkle notes!</small>`)+`</div>`;
     const phrasesHtml=jar.phrases.length?jar.phrases.map((p,i)=>{
       const dots=p.steps.map(s=>{const c=noteHex(s);return `<i class="sjdot" style="background:${c}"></i>`}).join('');
       return `<button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${p.source}</small></span><span class="sjph-d">${dots}</span></button>`;
@@ -1178,6 +1184,7 @@ function openSongJar(){
       <div class="sjmeter"><div class="sjcount"><b>${jar.notes}</b> glowing note${jar.notes===1?'':'s'}</div><div class="sjbar"><i style="width:${pct}%"></i></div><small>${progTxt}</small></div>
       <h2 class="sjh">Voices in Echo It Back</h2>
       <div class="sjvoices">${voicesHtml}</div>
+      ${sparkleHtml}
       <h2 class="sjh">Found Tunes (${jar.phrases.length})</h2>
       <div class="sjphrases">${phrasesHtml}</div>
     </div>`;
@@ -1187,6 +1194,7 @@ function openSongJar(){
       playJarPhrase([0,2,4],132);
       render();
     });
+    const spb=d.querySelector('#sjspk');if(spb)spb.onclick=()=>{const on=!SongJar.sparkleOn();SongJar.setSparkle(on);if(on)playJarPhrase([7,8,9],132);render()};
     d.querySelectorAll('[data-sjph]').forEach(b=>b.onclick=()=>{
       const p=jar.phrases[+b.dataset.sjph];
       if(!p)return;
