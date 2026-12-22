@@ -1,0 +1,31 @@
+/* Duet with a Friend (Wave 5.1C). Reuses the Echo It Back screen (#gs.eibgame, .eib skeleton, pads, note strip, voice pill);
+   only the pair of Echoes, the turn glow and the friend's turn icon live here. */
+#gs.eibgame.duetgame .duetpair{display:flex;align-items:flex-end;justify-content:center;gap:9%;width:100%;flex:none;margin:78px auto 0;position:relative;z-index:3}
+#gs.eibgame.duetgame .duetpair .eibecho{margin:0!important;width:31%!important;max-width:124px;position:relative!important}
+#gs.eibgame.duetgame .duetfriend{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;width:20%!important;max-width:80px;flex:none;pointer-events:none;transform:scaleX(-.72) scaleY(.72)!important;transform-origin:50% 100%}   /* faces the child's Echo */
+#gs.eibgame.duetgame .duetfriend > *{display:block}
+#gs.eibgame.duetgame .duetpair > .creature{transition:filter .4s ease,opacity .4s ease}
+#gs.eibgame.duetgame .duetpair.turn-friend .eibecho,#gs.eibgame.duetgame .duetpair.turn-child .duetfriend{opacity:.82;filter:saturate(.85)}
+/* the soft turn glow: a warm pool of light under whoever's turn it is */
+#gs.eibgame.duetgame .duetpair > .creature::after{content:"";position:absolute;left:8%;right:8%;bottom:-5%;height:16%;border-radius:50%;
+  background:radial-gradient(ellipse at center,rgba(255,226,130,.95) 0%,rgba(255,214,100,.55) 45%,rgba(255,214,100,0) 75%);
+  opacity:0;transform:scale(.7);transition:opacity .4s ease,transform .4s ease;z-index:-1;pointer-events:none}
+#gs.eibgame.duetgame .duetpair.turn-friend .duetfriend::after,
+#gs.eibgame.duetgame .duetpair.turn-child .eibecho::after,
+#gs.eibgame.duetgame .duetpair.turn-both > .creature::after{opacity:1;transform:scale(1.15)}
+#gs.eibgame.duetgame .duetpair.turn-friend .duetfriend,
+#gs.eibgame.duetgame .duetpair.turn-child .eibecho,
+#gs.eibgame.duetgame .duetpair.turn-both > .creature{filter:drop-shadow(0 0 6px #FFE28A) brightness(1.06)}
+#gs.eibgame.duetgame .duetfriend.eibsing{animation:eibsway .9s steps(1,end) infinite}
+/* the friend's turn icon over its head: two matching notes (sing it back) or a note with a ? sparkle (finish the song) */
+#gs.eibgame.duetgame .dueticon{position:absolute;left:50%;bottom:100%;transform:translateX(-50%) scaleX(-1);margin-bottom:2px;padding:2px 5px;border-radius:8px;
+  background:#FFF6E6;border:2px solid #3B2A5C;color:#3B2A5C;font:8px/10px PS2P,monospace;white-space:nowrap;z-index:4}
+#gs.eibgame.duetgame .dueticon[hidden]{display:none}
+#gs.eibgame.duetgame .dueticon.echo::before{content:"\266A\266A"}
+#gs.eibgame.duetgame .dueticon.finish::before{content:"\266A?"}
+#gs.eibgame.duetgame .eibans:empty{min-height:24px}
+#gs.eibgame.duetgame > .bubble#b:empty{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#gs.eibgame.duetgame .duetfriend.eibsing{animation:none}
+  #gs.eibgame.duetgame .duetpair > .creature,#gs.eibgame.duetgame .duetpair > .creature::after{transition:none}}
+#gs.eibrm.duetgame .duetfriend.eibsing{animation:none}
+/* the friend is a little smaller than the child's Echo (clear pecking order); scaled from its feet so both stand on the same ground */
