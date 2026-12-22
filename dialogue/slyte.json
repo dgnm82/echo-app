@@ -3709,36 +3709,36 @@
     ],
     "hug_full": [
       {
-        "text": "I've had plenty of hugs for now. Time to stretch my legs.",
+        "text": "Hug received! My tail is wagging like crazy.",
         "expr": "love"
       },
       {
-        "text": "That hug was wonderful! My tail is wagging like crazy.",
+        "text": "Best squeeze ever! Want to play Shiny Pairs?",
         "expr": "love"
       },
       {
-        "text": "Thank you for the hugs. Want to go exploring together?",
+        "text": "That hug was wonderful! Shall we jam on the Jam Pad?",
+        "expr": "love"
+      },
+      {
+        "text": "Cozy from head to tail! Want to play Echo It Back?",
         "expr": "happy"
       },
       {
-        "text": "My ears are all happy and floppy from that hug.",
+        "text": "Thank you for the hugs! Hug accepted with a happy wag.",
         "expr": "love"
       },
       {
-        "text": "I'm cozy from head to tail. Shall we play a game?",
-        "expr": "happy"
+        "text": "My ears are all happy and floppy from that hug. Want to try a Duet?",
+        "expr": "love"
       },
       {
-        "text": "Hugs make my whole tail wag! Let's find something fun to do.",
+        "text": "Warm hug, happy tail! Shall we check the Song Jar?",
+        "expr": "love"
+      },
+      {
+        "text": "Great hug! Want to play Meadow Dash?",
         "expr": "excited"
-      },
-      {
-        "text": "That was a great hug. Want to sing a song together?",
-        "expr": "love"
-      },
-      {
-        "text": "I'm warm and happy all over. Shall we run around the meadow?",
-        "expr": "happy"
       }
     ],
     "play_full": [
@@ -3747,27 +3747,27 @@
         "expr": "excited"
       },
       {
-        "text": "That was a great romp! My paws could use a rest.",
+        "text": "Playtime complete! Want to make music on the Jam Pad?",
         "expr": "happy"
       },
       {
-        "text": "I've played lots. Want to sit together for a bit?",
+        "text": "That was a great romp! Shall we play Echo It Back?",
         "expr": "happy"
       },
       {
-        "text": "My tail is happy and a little tired from playing.",
+        "text": "My tail is happy and a little tired from playing. Want to check the Song Jar?",
         "expr": "happy"
       },
       {
-        "text": "Whew! Let's slow down and look around together.",
+        "text": "Whew! Great playing. Shall we have a Duet?",
         "expr": "happy"
       },
       {
-        "text": "Plenty of play for now. A song would be lovely.",
+        "text": "Plenty of play for now. A song on the Jam Pad would be lovely.",
         "expr": "love"
       },
       {
-        "text": "My ears are happy, and ready for something calm.",
+        "text": "My ears are happy. Want to play Shiny Pairs?",
         "expr": "happy"
       }
     ],
@@ -8107,15 +8107,15 @@
         "expr": "happy"
       },
       {
-        "text": "My tummy is happy. My paws are ready for a game!",
+        "text": "Snack time complete! My paws are ready for a game.",
         "expr": "excited"
       },
       {
-        "text": "No more snacks for now, thank you. Want to run around?",
+        "text": "No more snacks for now, thank you. Want to play Den Dig?",
         "expr": "happy"
       },
       {
-        "text": "I'm content. Shall we play or go exploring?",
+        "text": "Tummy happy! Shall we play Echo It Back?",
         "expr": "happy"
       },
       {
@@ -8123,11 +8123,11 @@
         "expr": "happy"
       },
       {
-        "text": "I'm all set. Let's stretch our legs together.",
+        "text": "I'm all set for snacks. Want to jam on the Jam Pad?",
         "expr": "happy"
       },
       {
-        "text": "Happy tummy, happy paws. Shall we sing a little?",
+        "text": "Happy tummy, happy paws. Shall we sing a little in Echo It Back?",
         "expr": "love"
       }
     ],
@@ -8137,7 +8137,7 @@
         "expr": "happy"
       },
       {
-        "text": "A nap can wait. I've still got some zoomies!",
+        "text": "A nap can wait. I've still got some zoomies! Want to play Meadow Dash?",
         "expr": "excited"
       },
       {
@@ -8145,11 +8145,11 @@
         "expr": "excited"
       },
       {
-        "text": "Not sleepy right now. Want to stretch our legs?",
+        "text": "Not sleepy right now. Want to play Berry Catch?",
         "expr": "happy"
       },
       {
-        "text": "I'm bright and ready. Let's go exploring!",
+        "text": "I'm bright and ready. Let's play Echo It Back!",
         "expr": "excited"
       },
       {
@@ -8157,7 +8157,7 @@
         "expr": "happy"
       },
       {
-        "text": "My tail is wagging. Want to play or sing?",
+        "text": "My tail is wagging. Want to play a game or jam on the Jam Pad?",
         "expr": "happy"
       }
     ]

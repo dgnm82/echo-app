@@ -9,7 +9,7 @@
         "expr": "happy"
       },
       {
-        "text": "My tummy is happy. Want to play instead?",
+        "text": "My tummy is happy. Want to play a game instead?",
         "expr": "happy"
       },
       {
@@ -17,19 +17,19 @@
         "expr": "happy"
       },
       {
-        "text": "I'm all set for snacks. Shall we play or sing?",
+        "text": "I'm all set for snacks. Shall we play Echo It Back?",
         "expr": "happy"
       },
       {
-        "text": "Thank you, I'm happy with what I had. Let's do something fun!",
+        "text": "Thank you, I'm happy with what I had. Let's play a game!",
         "expr": "happy"
       },
       {
-        "text": "Snack time can wait. Want to explore a little?",
+        "text": "Snack time can wait. Want to make music on the Jam Pad?",
         "expr": "happy"
       },
       {
-        "text": "I'm content. A little game would be lovely.",
+        "text": "Snack time complete! A little game would be lovely.",
         "expr": "love"
       }
     ],
@@ -53,11 +53,11 @@
         "expr": "happy"
       },
       {
-        "text": "I'm not sleepy right now. Let's do something fun!",
+        "text": "I'm not sleepy right now. Let's play Echo It Back!",
         "expr": "excited"
       },
       {
-        "text": "Rest can wait a bit. Want to explore?",
+        "text": "Rest can wait a bit. Want to play the Jam Pad?",
         "expr": "happy"
       },
       {
@@ -65,7 +65,7 @@
         "expr": "happy"
       },
       {
-        "text": "No nap just yet. Shall we hang out together?",
+        "text": "No nap just yet. Shall we have a Duet?",
         "expr": "happy"
       }
     ],

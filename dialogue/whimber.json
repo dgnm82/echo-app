@@ -4359,35 +4359,35 @@
     ],
     "hug_full": [
       {
-        "text": "That was plenty of hugs for now. Shall we do something else?",
+        "text": "Chirp! Hug received. My feathers feel soft and cozy.",
         "expr": "love"
       },
       {
-        "text": "Chirp! That hug was lovely. Want to sing together?",
+        "text": "Best wing hug ever! Want to play Moonlight Pairs?",
         "expr": "love"
       },
       {
-        "text": "My feathers feel soft and cozy. Shall we flutter around a bit?",
-        "expr": "happy"
-      },
-      {
-        "text": "Thank you for the hugs. My wings feel light and cheerful.",
+        "text": "That hug was lovely. Shall we make music on the Jam Pad?",
         "expr": "love"
       },
       {
-        "text": "I'm warm and happy. Maybe we could play a little game?",
-        "expr": "happy"
+        "text": "Thank you for the hugs. Want to play Echo It Back?",
+        "expr": "love"
       },
       {
-        "text": "That hug made me want to chirp a happy tune!",
+        "text": "Cozy all the way to my beak! Let's have a Duet.",
+        "expr": "love"
+      },
+      {
+        "text": "That hug made me want to chirp a happy tune! Want to check the Song Jar?",
         "expr": "excited"
       },
       {
-        "text": "I'm cozy all the way to my beak. Shall we see what's new in the meadow?",
-        "expr": "love"
+        "text": "Warm feathers, happy heart! Want to play a game?",
+        "expr": "happy"
       },
       {
-        "text": "Hugs are so nice. Want to perch together and watch the clouds?",
+        "text": "Hugs are so nice. Want to play Moonlight Glide?",
         "expr": "love"
       }
     ],
@@ -4397,27 +4397,27 @@
         "expr": "happy"
       },
       {
-        "text": "My feathers are happy from all that play. Shall we rest a moment?",
+        "text": "Playtime complete! Shall we make music on the Jam Pad?",
         "expr": "happy"
       },
       {
-        "text": "That was lovely. Want to perch and listen to a song?",
+        "text": "That was lovely. Want to play Echo It Back?",
         "expr": "love"
       },
       {
-        "text": "I've fluttered and played. A quiet moment sounds nice.",
+        "text": "My feathers are happy from all that play. Want to check the Song Jar?",
         "expr": "happy"
       },
       {
-        "text": "Plenty of play for now. Let's sit together for a bit.",
+        "text": "Plenty of play for now. Let's have a Duet.",
         "expr": "happy"
       },
       {
-        "text": "My wings feel pleasantly tired. Shall we do something gentle?",
+        "text": "Chirp! What a fun time. Want to play Moonlight Pairs?",
         "expr": "happy"
       },
       {
-        "text": "Chirp! What a fun time. Let's find a cozy perch.",
+        "text": "My wings feel pleasantly tired. Shall we play a little music?",
         "expr": "happy"
       }
     ],
@@ -9954,27 +9954,27 @@
         "expr": "happy"
       },
       {
-        "text": "My tummy is happy. My wings are ready for a game!",
+        "text": "Snack time complete! My wings are ready for a game.",
         "expr": "happy"
       },
       {
-        "text": "No more snacks for now, thank you. Shall we play?",
+        "text": "No more snacks for now, thank you. Shall we play Nest Weave?",
         "expr": "happy"
       },
       {
-        "text": "Chirp! I'm content. Want to flutter around a bit?",
+        "text": "Chirp! I'm content. Want to play Echo It Back?",
         "expr": "excited"
       },
       {
-        "text": "I'm all set for snacks. A little song would be lovely.",
+        "text": "I'm all set for snacks. A little song on the Jam Pad would be lovely.",
         "expr": "love"
       },
       {
-        "text": "Thank you, I'm happy with what I had. Let's find something fun to do.",
+        "text": "Thank you, I'm happy with what I had. Let's play a game together.",
         "expr": "happy"
       },
       {
-        "text": "My feathers feel cheerful. Want to try a game?",
+        "text": "My feathers feel cheerful. Want to try a Duet?",
         "expr": "happy"
       }
     ],
@@ -9984,7 +9984,7 @@
         "expr": "happy"
       },
       {
-        "text": "A nap can wait. My wings are ready to flutter!",
+        "text": "A nap can wait. My wings are ready for Moonlight Glide!",
         "expr": "excited"
       },
       {
@@ -9992,11 +9992,11 @@
         "expr": "happy"
       },
       {
-        "text": "Chirp! I'm bright and awake. Want to sing?",
+        "text": "Chirp! I'm bright and awake. Want to sing in Echo It Back?",
         "expr": "excited"
       },
       {
-        "text": "Rest can wait. Let's look around the meadow.",
+        "text": "Rest can wait. Let's make music on the Jam Pad.",
         "expr": "happy"
       },
       {
@@ -10004,7 +10004,7 @@
         "expr": "happy"
       },
       {
-        "text": "No nap just yet. Shall we do something fun?",
+        "text": "No nap just yet. Shall we check the Song Jar?",
         "expr": "happy"
       }
     ]
