@@ -11,7 +11,7 @@ def check(c,m):
   if c:ok+=1
   else:bad.append(m);print('FAIL',m)
 CLEAN="document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''"
-SPY="window.__os=[];const _o=Music.oneShot;Music.oneShot=(n,o)=>{__os.push(n);return _o(n,o)};0"
+SPY="window.__os=[];const _o=Music.oneShot;Music.oneShot=(n,o)=>{if(!(o&&o.rate===0.5))__os.push(n);return _o(n,o)};0"
 BUB="((document.getElementById('b')||{}).textContent||'')"
 async def main():
   async with async_playwright() as p:
@@ -132,7 +132,7 @@ async def main():
       if not await pg.evaluate("!!document.querySelector('.bondup')"):break
       await pg.evaluate("document.querySelectorAll('.bondup').forEach(x=>x.click())");await pg.wait_for_timeout(500)
     await pg.evaluate("document.querySelectorAll('.bondup').forEach(x=>x.remove())")
-    await pg.evaluate("window.__r=Math.random;Math.random=()=>0.19;CONFIG.ambientMin=1;CONFIG.ambientMax=1.2;__echo.home()")
+    await pg.evaluate("window.__r=Math.random;Math.random=()=>0.19;__echo.sess().ambient=Math.max(__echo.sess().ambient||0,1);CONFIG.ambientMin=1;CONFIG.ambientMax=1.2;__echo.home();document.getElementById('b').style.display='none'")
     got=await wait("!!document.querySelector('.eibinv')",15000);check(got,'invite chip appears');t=await pg.evaluate(BUB);check('Tap the note' in t,'invite line '+t)
     top=await pg.evaluate("(()=>{const b=document.querySelector('.eibinv');if(!b)return false;const r=b.getBoundingClientRect();return document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===b})()")
     check(top,'the chip is on top and tappable');await pg.screenshot(path=f'{OUT}/f4-invite.png')

@@ -47,7 +47,7 @@
    start tiles with the length as dots (never numbers), the duet glow. Notes past 8 shrink + wrap. */
 #gs.eibgame{overflow:hidden;overflow:clip}   /* Nov 3 (LIST #1) root cause: #gs was a scroll container (overflow:hidden still scrolls); a tapped/focused pad near
    the edge scrolled it, pushing the top-anchored bubble off screen. clip = never a scroll container. */
-.eib:has(.eibpads.two) .eibbeads{bottom:24%}
+.eib:has(.eibpads.two) .eibbeads{bottom:32%}
 /* Nov 3 (LIST #1): the beads sit on the grass just above the pads (below the Echo), clear of the speech bubble and the note strip at the top */
 .eibbeads{position:absolute;left:0;right:0;bottom:17%;display:flex;justify-content:center;gap:8px;pointer-events:none}
 .eibbeads i{width:14px;height:14px;border-radius:50%;border:2px solid #3B2A5C;background:#fff6e6;opacity:.85}

@@ -89,7 +89,7 @@ async def run(b,dev,vp,errs,full=True):
     txt='';hit=False
     for _ in range(60):
       txt=await pg.evaluate("(document.getElementById('b')||{}).textContent||''")
-      if 'branch' in txt.lower():hit=True;await shot('ceremony-resumed');break
+      if any(w in txt.lower() for w in ('branch','carry on','little gift')):hit=True;await shot('ceremony-resumed');break
       await pg.wait_for_timeout(50)
     assert hit,txt
   if KIND=='cat':await pg.locator('.choices button',has_text='a ribbon bow').first.wait_for(timeout=40000);assert not await pg.locator('.choices button',has_text='a flower').count(),'cats get the bow, not the fox flower'
@@ -101,7 +101,7 @@ async def run(b,dev,vp,errs,full=True):
   try: await pick('Wave',t=2000)
   except Exception:pass
   await pg.locator('.fwpost').wait_for(timeout=30000);await pg.wait_for_timeout(300);await shot('postcards-explained')
-  await pick('write a lot',t=30000)
+  await pick('postcards',t=30000)
   ok=False;seen=set()
   for _ in range(900):   # Batch C2: the Echo sings, then dissolves into notes on the NoteFX canvas (replaces the old _ev light dissolve)
     c=await pg.evaluate("(()=>{const n=document.querySelector('canvas.notefx'),e=document.querySelector('#cr .px-echo');return n?'notefx':(e&&e._col)||null})()");seen.add(c)

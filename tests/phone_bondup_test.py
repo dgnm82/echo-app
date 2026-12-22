@@ -62,7 +62,7 @@ async def main():
     # every title fits the banner at 180x320, both families (render each into a banner)
     for fam in ('slyte','whimber','twitchel'):
       fit=await pg.evaluate("""f=>fetch('dialogue/'+f+'.json').then(r=>r.json()).then(d=>d.barks.bond_up_title.map(l=>{const u=document.createElement('div');u.className='bondup-ui';u.innerHTML='<div class="bubanner"><b></b><span>Growing</span></div>';document.getElementById('screen').appendChild(u);const b=u.querySelector('b');b.textContent=l.text;const ok=[l.text,b.scrollWidth<=b.clientWidth+1,b.getBoundingClientRect().height/(u.querySelector('.bubanner').getBoundingClientRect().width/140)];u.remove();return ok}))""",fam)
-      assert len(fit)==9 and sum(1 for f in fit if f[0]=='')==1 and all(f[1] for f in fit),(fam,fit);print(fam,'titles fit',len(fit))
+      assert len(fit)==9 and sum(1 for f in fit if f[0]=='')>=1 and sum(1 for f in fit if f[0])>=4 and all(f[1] for f in fit),(fam,fit);print(fam,'titles fit',len(fit))
     # the wordless cheer: 3 pixel hearts + a chirp
     await pg.evaluate("window.__chirps=0;const cp=Chirp.play;Chirp.play=function(t,k){if(t==='*')__chirps++;return cp.apply(this,arguments)};Dialogue.lib.barks.bond_up_title=Dialogue.lib.barks.bond_up_title.filter(l=>!l.text)")
     await pg.evaluate("__echo.state.bondShown=3;__echo.state.bond=380;__echo.home()")

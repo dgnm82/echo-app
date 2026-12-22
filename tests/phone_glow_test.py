@@ -34,7 +34,7 @@ async def main():
         await pg.screenshot(path=f'{OUT}/{kind}-G{want}.png')
       # the aura tracks the sprite in every motion: wander/fly, hug squish, scoot, tap look, nap trip (it is the sprite's child)
       await pg.evaluate("(()=>{const S=__echo.state;S.lowfx=false;S.bond=210;S.needs.food=S.needs.play=S.needs.comfort=S.needs.rest=90;__echo.home()})()");await pg.wait_for_timeout(500)
-      off="(()=>{const e=document.querySelector('#cr .px-echo'),c=e&&e.querySelector('canvas.aura');if(!c)return null;const a=e.getBoundingClientRect(),b=c.getBoundingClientRect(),k=a.width/48;return [Math.round((a.left-b.left)/k*10)/10,Math.round((a.top-b.top)/k*10)/10]})()"
+      off="(()=>{const e=document.querySelector('#cr .px-echo'),c=e&&e.querySelector('canvas.aura');if(!c)return null;const a=e.getBoundingClientRect(),b=c.getBoundingClientRect(),kx=a.width/48,ky=a.height/48;return [Math.round((a.left-b.left)/kx*10)/10,Math.round((a.top-b.top)/ky*10)/10]})()"
       seen=set()
       for act in ("__echo.living.move([40,200])","__echo.hug()","document.getElementById('cr').classList.add('alscoot')","document.querySelector('#cr').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))","__echo.living.move([120,190])"):
         await pg.evaluate(act)

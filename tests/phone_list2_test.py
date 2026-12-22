@@ -73,7 +73,8 @@ async def main():
       # ---- #7 clouds: a cloudy sky lives inside the den, right above L0 and under L1 (vista), L2 (trees + props), L3 and the Echo
       await pg.evaluate("__echo.state.weatherOverride='cloudy'");await home();await pg.wait_for_timeout(600)
       cl=await pg.evaluate("""(()=>{const c=document.querySelector('canvas.wx-layer');if(!c)return null;const w=c.closest('.den-wrap'),z=+getComputedStyle(c).zIndex,zz=s=>{const e=document.querySelector(s);return e?+getComputedStyle(e).zIndex:null};
-        const cr=document.getElementById('cr');return {inDen:!!w,prev:c.previousElementSibling&&c.previousElementSibling.dataset.layer,z,l0:zz('.den-l0'),l1:zz('.den-l1'),l2:zz('.den-l2'),wrapZ:w?+getComputedStyle(w).zIndex:null,cr:+getComputedStyle(cr).zIndex}})()""")
+        const sc=w&&w.classList.contains('den-scenery');const cr=document.getElementById('cr');
+        return {inDen:!!w,sc:!!sc,prev:c.previousElementSibling&&c.previousElementSibling.dataset.layer,z,l0:zz('.den-l0'),l1:sc?zz('.den-f2'):zz('.den-l1'),l2:sc?zz('.den-f3'):zz('.den-l2'),wrapZ:w?+getComputedStyle(w).zIndex:null,cr:+getComputedStyle(cr).zIndex}})()""")
       check(cl and cl['inDen'] and cl['prev']=='L0' and cl['l0']<cl['z']<cl['l1']<cl['l2'] and cl['wrapZ']<cl['cr'],tag+f' clouds behind tree/props/Echo {cl}')
       await pg.screenshot(path=f'{OUT}/item7_clouds_{name}.png')
       await pg.evaluate("__echo.state.weatherOverride='rain'");await home();check(await pg.evaluate("(()=>{const c=document.querySelector('canvas.wx-layer');return !!c&&!c.closest('.den-wrap')})()"),tag+' rain still falls in front')

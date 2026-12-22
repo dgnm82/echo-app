@@ -69,7 +69,7 @@ async def main():
         await pg.wait_for_timeout(300)
       await pg.wait_for_timeout(500)
       await dismiss(30);await clearov()
-      await pg.evaluate("CONFIG.farewell={calmAfterMs:0,lineMs:200,thanksWindowMs:800};(()=>{const d=new Date();__echo.state.clockOffset=(__echo.state.clockOffset||0)+((11-d.getHours()+24)%24)*36e5})()")
+      await pg.evaluate("CONFIG.farewell={calmAfterMs:0,lineMs:200,thanksWindowMs:800};(()=>{const d=new Date(Date.now()+(__echo.state.clockOffset||0));__echo.state.clockOffset=(__echo.state.clockOffset||0)+((11-d.getHours()+24)%24)*36e5;__echo.home()})()")
       async def calm():
         await clearov();await dismiss();await pg.evaluate('Object.assign(window.__echo.state.needs,{food:50,play:80,rest:80,comfort:80});window.__echo.state.napUntil=0');await pg.click('#feed');await pg.locator('.choices button').first.click()
       async def answer(until):

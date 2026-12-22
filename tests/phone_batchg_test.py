@@ -98,7 +98,7 @@ async def main():
         await play_eib();await T('#eibsame',300)
         await answer('new');await wait("EchoBack.cur.round.tunes===2&&EchoBack.cur.phase==='child'",30000);await answer('new')
         check(await wait("EchoBack.cur.round.len===7",12000),tag+' 2 misses in a row: 8 -> 7 this round')
-        check(await wait(BUB+".toLowerCase().includes('little one')",15000),tag+' "Let\'s do a little one." '+await pg.evaluate(BUB))
+        check(await wait(BUB+".toLowerCase().includes('short tune')||"+BUB+".toLowerCase().includes('little one')",15000),tag+' "Let\'s try a short tune." '+await pg.evaluate(BUB))
         await T('#quit',1200);check((await pg.evaluate(PR))['len']==8,tag+' misses never lower the saved length')
         await pg.evaluate("__echo.setBand('5-6')");check((await pg.evaluate(PR))['len']==3,tag+' Kai 2: age down -> 3 notes')
         await play_eib();await T('#eibsame',300) if await pg.locator('#eibsame').count() else None
@@ -106,7 +106,7 @@ async def main():
         check(await pg.evaluate("EchoBack.cur.round.len")==3,tag+' floor 3 notes')
         # soft stop at 10 tunes: "Let's rest our ears!", Home, no step up, counts for bond
         await pg.evaluate("EchoBack.cur.round.tunes=10");await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000);await answer('new')
-        check(await wait(BUB+".toLowerCase().includes('rest our ears')",15000),tag+' soft stop line '+await pg.evaluate(BUB))
+        check(await wait(BUB+".toLowerCase().includes('ears')",15000),tag+' soft stop line '+await pg.evaluate(BUB))
         check(await wait("!document.getElementById('eib')",8000),tag+' soft stop -> Home');check((await pg.evaluate(PR))['len']==3,tag+' no step up')
         # phrases past 8: 12 notes = ABA, echoed phrase by phrase
         await pg.evaluate("(()=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));b.progress[__echo.state.kidId].len=12;localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})()")

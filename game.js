@@ -1983,7 +1983,8 @@ function feelings(){
   d.querySelector('#ok').onclick=()=>{d.remove();const d2=full(`<div class="mcard"><div class="mtop">${PI('❤️')}</div><p class="mline">It's okay to feel more than one thing.</p><button class="btn">${PI('📖')}<span class="lbl">Memory Book</span></button></div>`);d2.classList.add('milestone');say("It's okay to feel more than one thing.");d2.querySelector('button').onclick=()=>{d2.remove();afterHome();book()}};
 }
 function buildCheckins(){ // Echo_Postcards.docx v0.5: six postcards (days 1, 3, 7, 14, 30, 60)
-  return Postcards.build({kind:S.kind,child:S.child,named:!!(S.vars&&S.vars.child_named),name:S.g&&S.g.name,gift:S.gift,memories:S.memories,constellation:(S.constellations||[])[0]})}
+  const ch=String(S.child||'').trim();const named=!!(ch&&((S.vars&&S.vars.child_named)||ch.toLowerCase()!=='friend'));
+  return Postcards.build({kind:S.kind,child:ch||'friend',named,name:S.g&&S.g.name,gift:S.gift,memories:S.memories,constellation:(S.constellations||[])[0]})}
 // migrate a v0.3 check-in schedule (postcards, notes, signs) to the v0.5 postcards; keep how far the child has got
 function migrateCheckins(){if(!S||!S.released||S.pcv===Postcards.VERSION)return;const old=S.checkins||[];
   const upTo=Math.max(0,...old.filter(k=>k.delivered).map(k=>k.day));S.checkins=buildCheckins();S.checkins.forEach(k=>{if(k.day<=upTo)k.delivered=true});
