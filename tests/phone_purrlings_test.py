@@ -42,14 +42,14 @@ async def main():
         seen={}
         for _ in range(200):
           t=await pg.evaluate("(document.getElementById('b')||{}).textContent||''")
-          for k in ('cat songs','Cat, lion'):
-            if k in t and k not in seen:await pg.wait_for_timeout(700);seen[k]=await pg.evaluate(FITS+"('#b')");await pg.screenshot(path=f"{OUT}/origin-line-{'songs' if 'songs' in k else 'cat'}.png")
+          for k in ('animal song','Purrlings'):
+            if k in t and k not in seen:await pg.wait_for_timeout(700);seen[k]=await pg.evaluate(FITS+"('#b')");await pg.screenshot(path=f"{OUT}/origin-line-{'songs' if 'song' in k else 'cat'}.png")
           if len(seen)==2:break
           if await pg.locator('.choices button').count():
             try:c=pg.locator('.choices button').first;await c.click(timeout=800)
             except Exception:pass
           await pg.wait_for_timeout(150)
-        check(seen.get('cat songs') and seen.get('Cat, lion'),'origin lines shown and fit the bubble '+str(seen))
+        check(seen.get('animal song') and seen.get('Purrlings'),'origin lines shown and fit the bubble '+str(seen))
         await pg.wait_for_timeout(2500);await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;document.getElementById('overlay').innerHTML='';document.querySelectorAll('.full').forEach(f=>f.remove())")
         # data: borrowed scenes, foods, chirps
         sc=await pg.evaluate("SCENES.twitchel.map(s=>[s.id,s.title,s.wp.map(w=>w.id+':'+w.acts.join('/'))])")

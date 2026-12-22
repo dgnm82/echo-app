@@ -74,7 +74,7 @@ async def main():
      await pg.evaluate("__echo.eib('play')");check(await wait(pg,"EchoBack.cur&&EchoBack.cur.phase==='child'",15000),'shipped: round starts')
      anc=await play_round(pg,'shipped',True)
      check(len(anc)==1 and anc[0]['slot']>1,f'shipped: exactly one Ancient Echo, never first ({anc})');check(all(a['id'] in SHIP_IDS and a['id'] not in HELD for a in anc),'shipped: a real shipped tune, never a held one')
-     check(any('An Ancient Echo!' in t for t in pg.__bub),f'shipped: the Echo says "An Ancient Echo!" ({sorted(pg.__bub)[:3]})');check(all('secret song' not in t.lower() for t in pg.__bub),'shipped: never "secret song"')
+     check(any('Ancient Echo' in t for t in pg.__bub),f'shipped: the Echo says "Ancient Echo" ({sorted(pg.__bub)[:3]})');check(all('secret song' not in t.lower() for t in pg.__bub),'shipped: never "secret song"')
      check(not errs,f'shipped: no page errors {errs[:2]}');await ctx.close()
     # Z) zero tunes: no Ancient Echo, no tile, no Memory Book page
     if ONLY in ('','zero'):

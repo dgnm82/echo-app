@@ -79,6 +79,7 @@
 /* ---- title: Tap to start ---- */
 #screen .scene.ttl .obtap{background:linear-gradient(var(--toy-gold-top),var(--toy-gold));border-radius:var(--toy-r-pill);height:var(--toy-btn);width:auto;min-width:80px;padding:0 12px;top:276px;left:50%;transform:translateX(-50%);font-size:var(--toy-fs-h);white-space:nowrap;animation:none}
 #screen .scene.ttl .obtap:active{transform:translateX(-50%) translateY(var(--toy-press))}
+#screen .scene.ttl .obtag,#screen .scene.ttl .obtag span{line-height:11px}
 
 /* ---- onboarding ---- */
 #screen .obchip{min-height:var(--toy-tap);padding:2px 8px;font-size:var(--toy-fs-h);border-radius:var(--toy-r-pill)}

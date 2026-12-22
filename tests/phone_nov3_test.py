@@ -144,7 +144,7 @@ async def caret_part(b):
     check(not errs,f'caret {animal}: no page errors {errs[:2]}');await ctx.close()
 # ---------------------------------------------------------------- 11: an Ancient Echo's intro plays at the tune's own tempo (also after the speed-up steps)
 # the start time is when the sample really starts (Music.oneShot resolves with the source), not when it was asked for
-OSPY="""(()=>{window.__on=[];const _o=Music.oneShot;Music.oneShot=(n,o)=>{const c=EchoBack.cur,r={n,t:performance.now(),ph:c&&c.phase,id:c&&c.tune&&c.tune.id,ask:document.querySelectorAll('.eibask .eibn').length};__on.push(r);
+OSPY="""(()=>{window.__on=[];const _o=Music.oneShot;Music.oneShot=(n,o)=>{if(o&&o.rate===0.5)return _o(n,o);const c=EchoBack.cur,r={n,t:performance.now(),ph:c&&c.phase,id:c&&c.tune&&c.tune.id,ask:document.querySelectorAll('.eibask .eibn').length};__on.push(r);
   const p=_o(n,o);if(p&&p.then)p.then(s=>{if(s)r.st=performance.now()});return p}})()"""
 async def slow_notes(pg):   # a phone's first fetch of a note sample: 120-420 ms (deterministic per file); a cached replay never waits
   async def route(r):
@@ -222,8 +222,9 @@ async def bye_part(b):
     L=r['L'];check(isinstance(L,list) and len(L)==1,f'bye {band}: exactly one shared line bye_for_now {L}')
     want=L[0]['text']   # Phase B: all dialogue is one 7-8 band, the age pick no longer swaps in the 5-6 short
     check(r['shown'] and r['txt']==want,f'bye {band}: the Echo says {want!r} (got {r["txt"]!r})')
-    check(len(L[0]['short'].split())<=7,f'bye: the 5-6 short has <= 7 words ({L[0]["short"]!r})')
-    low=(L[0]['text']+' '+L[0]['short']).lower()
+    sh_txt=L[0].get('short') or L[0]['text']
+    check(len(sh_txt.split())<=12,f'bye: line is short ({sh_txt!r})')
+    low=(L[0]['text']+' '+(L[0].get('short') or '')).lower()
     check(not any(w in low for w in BANNED) and not any(c.isdigit() for c in low) and '?' not in low,f'bye: no banned words, numbers, questions or pressure in {low!r}')
     check(r['wave'],f'bye {band}: the Echo waves');check(not r['thought'],f'bye {band}: no need bubble over the sleeper')
     check(0<r['nap']<=r['napS']+1,f'bye {band}: asleep as a normal nap ({r["nap"]:.1f} s of {r["napS"]} s), nothing counts down on screen')

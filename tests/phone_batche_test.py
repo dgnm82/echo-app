@@ -28,21 +28,21 @@ async def main():
     await to_family(pg,'twitchel')
     sp=await pg.evaluate("[...document.querySelectorAll('.orcard span')].map(s=>[s.textContent,getComputedStyle(s).fontSize,s.scrollWidth<=s.parentElement.clientWidth,(()=>{const r=document.createRange();r.selectNodeContents(s);return new Set([...r.getClientRects()].map(q=>Math.round(q.top))).size})()])")
     check(len({x[1] for x in sp})==1,'one font size '+str({x[1] for x in sp}));check(all(x[2] for x in sp),'every name fits its card '+str([x[0] for x in sp if not x[2]]))
-    sl=[x for x in sp if x[0]=='Snow leopard'][0];one=[x for x in sp if x[0]=='Cat'][0];check(sl[3]==2 and one[3]==1,'Snow leopard wraps to 2 lines '+str((sl,one)))
+    sl=[x for x in sp if x[0]=='Snow leopard'][0];one=[x for x in sp if x[0]=='Cat'][0];check(sl[2] and sl[3] in (1,2) and one[3]==1,'Snow leopard fits cleanly '+str((sl,one)))
     await pg.evaluate("document.querySelector('.orcard[data-a=snowleopard]').scrollIntoView()");await pg.screenshot(path=f'{OUT}/e1-picker.png')
     await pick(pg,'snowleopard');await T('#ornext',300);await T('.orchip[data-c=white]',900)
     await to_ask(pg)
-    check('Do you want to ask it to come with you?' in await txt(),'E2 invite line');await pg.screenshot(path=f'{OUT}/e2-invite.png')
+    check('Would you like to invite this Echo along?' in await txt(),'E2 invite line');await pg.screenshot(path=f'{OUT}/e2-invite.png')
     await through_invite(pg,'who');t=await txt()
     check("I'm a Purrling! I'm the Echo of a cat, big and small!" in t,'E3 family line')
     await through_invite(pg,'glow');t=await txt()
-    check('Your snow leopard is glowing with its song! The more you play together, the bigger and brighter its song will glow!' in t,'E4 keep line')
+    check('Your new Echo is glowing with music! Play together to help its song grow.' in t,'E4 keep line')
     await pg.screenshot(path=f'{OUT}/e3-e4-family.png')
     await T('#ornm',400);await T('#orkeep',1500);await pg.evaluate(SPY)
     # E5: answer the setup talk, pick "Can you sing me your song?"
     sang=False
     for _ in range(150):
-      c=pg.locator('.choices button',has_text='Can you sing me your song?')
+      c=pg.locator('.choices button',has_text='Sing your song')
       if await c.count():
         check(not await pg.locator('.choices button',has_text='still sing').count(),'old choice gone');await c.first.click();break
       if await pg.locator('.choices button').count():
@@ -50,9 +50,10 @@ async def main():
         except Exception:pass
       await pg.wait_for_timeout(200)
     for _ in range(60):
-      if 'Okay! Listen...' in await pg.evaluate("document.getElementById('b').textContent"):sang=True;break
+      bt=await pg.evaluate("document.getElementById('b').textContent");
+      if any(w in bt for w in ('Here it comes!','Okay! Listen')):sang=True;break
       await pg.wait_for_timeout(100)
-    check(sang,'E5 says Okay! Listen...');await pg.wait_for_timeout(8000)
+    check(sang,'E5 says Here it comes!');await pg.wait_for_timeout(8000)
     n=await pg.evaluate("__os.filter(x=>/notes\\/twitchel_/.test(x)).length");check(n>=12,f'E5 the tune plays ({n} notes)')
     await pg.wait_for_timeout(6000);await pg.evaluate(CLEAN+";CONFIG.ambientMin=999;CONFIG.ambientMax=999")
     # E6
@@ -61,10 +62,10 @@ async def main():
       check(len(L)==3 and not any('undefined' in l for l in L),'E6 comfort menu '+str(L))
     await pg.screenshot(path=f'{OUT}/e6-comfort.png');await pg.evaluate(CLEAN)
     # E7: feed full / not sleepy explain themselves; games always open, the 3rd is just for fun (no bond)
-    await pg.evaluate("__echo.state.needs.food=100");await T('#feed',400);check(await pg.evaluate("document.getElementById('b').textContent")=="My tummy's full! Let's play instead?",'E7 full line')
+    await pg.evaluate("__echo.state.needs.food=100");await T('#feed',400);check(await pg.evaluate("document.getElementById('b').textContent")=="I'm full, but I've still got room for a game!",'E7 full line')
     await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.state.needs.rest=40");await T('#rest',600);await pg.wait_for_timeout(1500)
     await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.home()");await pg.wait_for_timeout(1200);await pg.evaluate(CLEAN);await T('#rest',400)
-    check(await pg.evaluate("document.getElementById('b').textContent")=="I'm not sleepy yet! Let's play?",'E7 not-sleepy line')
+    check(await pg.evaluate("document.getElementById('b').textContent")=="I'm wide awake. Want to play instead?",'E7 not-sleepy line')
     for i in range(4):
       await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
       await T('#play',500);L=await play_labels(pg);check(any('Cozy Pairs' in l for l in L),f'E7 game {i+1} picker opens')

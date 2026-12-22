@@ -29,10 +29,12 @@ MEASURE="""async()=>{const sc=document.getElementById('sc');if(!sc)return null;c
  const px=sc.querySelector('#cr .px-echo');if(px&&getComputedStyle(document.getElementById('cr')).visibility!=='hidden'){const r=rel(px.getBoundingClientRect()),lr=await lowRow(px);if(lr)out.feet={y:r.t+lr.row+1,x:r.l+(lr.x0+lr.x1+1)/2,l:r.l,r:r.r}}
  const hm=document.getElementById('home');if(hm&&hm.offsetWidth){const r=rel(hm.getBoundingClientRect());let low=null;for(const e of hm.querySelectorAll('.hb,.hf')){const lr=await lowRow(e);if(lr&&(!low||lr.row>low.row))low=lr}
    if(low)out.home={k:[...hm.classList].find(c=>c.startsWith('home-')),y:r.t+low.row+1,x:r.l+(low.x0+low.x1+1)/2,l:r.l,r:r.r}}
- const w=sc.querySelector('.den-wrap');if(w){out.den=w.dataset.den;out.wrapTop=rel(w.getBoundingClientRect()).t;const L3=w.querySelector('.den-plane[data-layer=L3]'),I=await load(url(L3)),pr=rel(L3.getBoundingClientRect()),zx=I.w/(pr.r-pr.l);
-   // the stage-art run under column x that holds row y (or the nearest run starting below y)
-   out.run=(x,y)=>{const cx=Math.floor((x-pr.l)*zx);const col=[];for(let yy=0;yy<I.h;yy++)col.push(A(I,cx,yy)>0);let best=null;
-     for(let yy=0;yy<I.h;yy++){if(!col[yy]||(yy>0&&col[yy-1]))continue;let e=yy;while(e+1<I.h&&col[e+1])e++;const t=pr.t+yy/zx,b=pr.t+(e+1)/zx;if(b>=y-0.01&&(!best||t<best.t))best={t,b}}return best};
+ const w=sc.querySelector('.den-wrap');if(w){out.den=w.dataset.den;out.wrapTop=rel(w.getBoundingClientRect()).t;
+   const stageEls=w.querySelector('.den-plane[data-layer=L3]')?[w.querySelector('.den-plane[data-layer=L3]')]:[...w.querySelectorAll('.den-plane[data-layer=F2],.den-plane[data-layer=F3],.den-plane[data-layer=F4]')];
+   const stages=(await Promise.all(stageEls.map(async e=>{const I=await load(url(e));return I?{I,pr:rel(e.getBoundingClientRect())}:null}))).filter(Boolean);
+   out.run=(x,y)=>{if(!stages.length)return null;const pr=stages[0].pr,H=stages[0].I.h,zx=stages[0].I.w/(pr.r-pr.l),cx=Math.floor((x-pr.l)*zx);
+     const col=[];for(let yy=0;yy<H;yy++)col.push(stages.some(s=>A(s.I,cx,yy)>0));let best=null;
+     for(let yy=0;yy<H;yy++){if(!col[yy]||(yy>0&&col[yy-1]))continue;let e=yy;while(e+1<H&&col[e+1])e++;const t=pr.t+yy/zx,b=pr.t+(e+1)/zx;if(b>=y-0.01&&(!best||t<best.t))best={t,b}}return best};
    if(out.feet)out.feet.run=out.run(out.feet.x,out.feet.y);if(out.home)out.home.run=out.run(out.home.x,out.home.y);delete out.run}
  const ch=document.querySelector('#overlay .choices'),dk=document.querySelector('.dock');out.chips=ch?ch.querySelectorAll('.btn').length:0;
  out.vis=ch&&ch.offsetHeight?rel(document.getElementById('overlay').getBoundingClientRect()).t:dk?Math.min(R.height/k,rel(dk.getBoundingClientRect()).t):R.height/k;

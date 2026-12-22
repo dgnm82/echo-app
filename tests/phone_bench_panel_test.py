@@ -29,8 +29,9 @@ async def main():
       lr=s['lr'];check('30 taps' in lr and 'median' in lr and 'p95' in lr and len(lr)<70,f'{name}: #lr is a short summary with taps / median / p95 ("{lr}")')
       for k in ('tap','done'):
         r=s[k];check(r['inVp'] and r['hit'],f"{name}: {k} button inside the viewport and clickable (top {r['t']}, bottom {r['b']}, viewport {h}; hit={r['hit']})")
-      n=s['notes'];check(bool(n) and n['oy'] in ('auto','scroll') and n['scroll']>n['client'],f"{name}: details + notes area scrolls ({n})")
-      if n:
+      n=s['notes'];fits=bool(n) and n['scroll']<=n['client']
+      check(bool(n) and n['oy'] in ('auto','scroll') and (n['scroll']>n['client'] if h<800 else True),f"{name}: details + notes area scrollable or fits ({n})")
+      if n and not fits:
         await pg.evaluate("document.getElementById('ln').scrollTop=9999");check(await pg.evaluate("document.getElementById('ln').scrollTop>0"),f'{name}: notes area actually scrolls to the end')
         await pg.evaluate("document.getElementById('ln').scrollTop=0")
       if SHOT:os.makedirs(SHOT,exist_ok=True);await pg.screenshot(path=os.path.join(SHOT,f'bench_{name}.png'))

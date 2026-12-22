@@ -53,7 +53,7 @@ async def main():
       a.last=Date.now()-80*36e5;const b0=a.bond;__echo.simulate();return frozen.concat([!!a.left,a.bond===b0])
     })()""");print('holiday+leave',r);assert r==[True,False,False,True,True,True,True],r
     await pg.evaluate("__echo.leaveScreen()");await pg.wait_for_timeout(300);t=await pg.inner_text('.leavecard');print(t.replace('\n',' '))
-    assert 'next adventure' in t and 'Visit' in t and 'new friend' in t and not any(w in t.lower() for w in ('miss you','come back','without you','sad'))
+    assert 'adventures' in t and 'Visit' in t and 'new friend' in t and not any(w in t.lower() for w in ('miss you','come back','without you','sad'))
     await pg.click('#lvvisit');await pg.wait_for_timeout(600);s=await pg.evaluate("[!!__echo.state.left,__echo.state.needs.food,!!document.getElementById('feed')]");assert s==[False,70,True],s
     await pg.close();await b.close();print('ERR',errs);assert not errs;print('needs test OK')
 asyncio.run(main())

@@ -382,9 +382,9 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     R.tunes++;retried=false;ph=-1;pres=[];hideStage();if(jarTag){jarTag.hidden=true;jarTag.textContent=''}
     const A=R.anc&&R.anc[R.tunes-1];
     if(A){tune=ancTune(A);grooveAt(tune.bpm);const k=seqKey(tune.n);R.seen.push(k);st.lastSeq=k;st.lastAnc=A.t.id;lastId=tune.id;api.save&&api.save();ans.innerHTML='';slots.innerHTML=tune.phrases?tune.labels.map(()=>'<i></i>').join(''):'';
-      const need=new Set(tune.n.map(x=>step(x)));padBox.querySelectorAll('.eibpad').forEach(z=>z.classList.toggle('need',need.has(+z.dataset.pad)));
+      const need=new Set(tune.n.map(x=>step(x))),markNeed=()=>padBox.querySelectorAll('.eibpad').forEach(z=>z.classList.toggle('need',need.has(+z.dataset.pad)));markNeed();
       flourish();say('eib_ancient_echo',2200,{ancient:A.t});
-      return later(1500,()=>singEcho(A.t,()=>{say('eib_my_turn',1400);if(tune.phrases)return later(900,()=>phrase(0));curNotes=tune.n;asked=norm(tune.n);later(700,()=>sing(tune.n,tune.bpm,yourTurn))}))}
+      return later(1500,()=>singEcho(A.t,()=>{markNeed();say('eib_my_turn',1400);if(tune.phrases)return later(900,()=>phrase(0));curNotes=tune.n;asked=norm(tune.n);later(700,()=>sing(tune.n,tune.bpm,yourTurn))}))}
     const J=R.jar&&R.jar[R.tunes-1];
     const t=J||pick(R.len);tune=Object.assign({},t,{bpm:bpmAt(P.tempoStep,t.bpm)});
     if(J&&jarTag){jarTag.hidden=false;jarTag.textContent='🎵 Found tune: '+J.title}
