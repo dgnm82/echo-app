@@ -524,3 +524,18 @@ html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.lowfx .den-moon-
 .rungame.purrdash .bubble{top:22px!important}
 /* Wave 3: the house cat's layered room scenery (same geometry as .den-wrap; its own class so indoor checks still see no outdoor den) */
 .room-wrap{position:absolute;left:0;top:-57px;width:180px;height:320px;overflow:hidden;pointer-events:none;z-index:0;isolation:isolate}
+
+/* Phone fixes (Dec 22): "Our song grew!" shows a 5-heart song progress row instead of the stage words. The heart shapes come from
+   bondup.js's own pixel heart (mask); filled = pink, not yet = soft outline, the newly added heart pops in with a warm glow. */
+.bondup-ui .buprog{display:flex;justify-content:center;align-items:center;gap:5px;height:18px}
+.bondup-ui .buprog i{position:relative;width:21px;height:18px;flex:none}
+.bondup-ui .buprog i::before,.bondup-ui .buprog i::after{content:'';position:absolute;inset:0;background:center/21px 18px no-repeat;-webkit-mask:var(--hu) center/contain no-repeat;mask:var(--hu) center/contain no-repeat;image-rendering:pixelated}
+.bondup-ui .buprog i::before{background:#C9A8C4}   /* outline colour, showing as a 1-pixel rim around the smaller fill */
+.bondup-ui .buprog i::after{-webkit-mask-size:15px 13px;mask-size:15px 13px;background:#FFF6E6}
+.bondup-ui .buprog i.on::after,.bondup-ui .buprog i.new::after{background:#FF6FA5}
+.bondup-ui .buprog i.on::before,.bondup-ui .buprog i.new::before{background:#C2437A}
+.bondup-ui .buprog i.new{animation:bupop 900ms steps(6,end) 250ms both}
+.bondup-ui .buprog i.new::before{animation:buglow 1400ms ease-out 250ms both}
+@keyframes bupop{0%{transform:scale(.3)}50%{transform:scale(1.35)}75%{transform:scale(.92)}100%{transform:scale(1)}}
+@keyframes buglow{0%{filter:drop-shadow(0 0 0 rgba(255,210,122,0))}35%{filter:drop-shadow(0 0 4px #FFD27A) drop-shadow(0 0 7px #FF8FB8)}100%{filter:drop-shadow(0 0 1.5px rgba(255,210,122,.9))}}
+@media (prefers-reduced-motion:reduce){.bondup-ui .buprog i.new,.bondup-ui .buprog i.new::before{animation:none}}

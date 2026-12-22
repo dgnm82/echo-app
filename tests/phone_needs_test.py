@@ -29,12 +29,12 @@ async def main():
       return [on,off,NeedsV2.want({food:90,play:30,comfort:80,rest:80}),NeedsV2.awayStage(50),NeedsV2.meter({food:12}).food]
     })()""");print('bubble+away',r);assert r[0] and r[1] and r[2]=='play' and r[3]==2 and r[4]['step']==1
     # dock need glows (Wave 1): the corner glows are gone; each dock button carries its need's step (Feed=food, Play=play, Hug=comfort, Rest=rest),
-    # a step updates at once when needs change, and the buttons carry no step while the Echo sleeps (as the corner glows hid then)
+    # a step updates at once when needs change, and the buttons keep their step while the Echo naps (Dec 22: no reset to full colour)
     r=await pg.evaluate("""(()=>{const s=__echo.state;s.lowfx=true;s.napUntil=0;s.needs={food:10,play:30,comfort:60,rest:90};__echo.home();
       const B=id=>document.querySelector('.dock #'+id),st=()=>['feed','play','comfort','rest'].map(id=>B(id).dataset.need).join();
       const gone=!document.querySelector('#sc .meters,#sc .mt,#sc .mti');const steps=st();
       s.needs.food=95;__echo.hug();const now1=B('feed').dataset.need;
-      s.napUntil=Date.now()+600000;__echo.home();const asleep=['feed','play','comfort','rest'].every(id=>!B(id).hasAttribute('data-need'));
+      s.napUntil=Date.now()+600000;__echo.home();const asleep=['feed','play','comfort','rest'].map(id=>B(id).dataset.need).join()===st();   // Dec 22 phone fix: the dock keeps its true need steps while the Echo naps
       s.napUntil=0;s.needs.food=10;__echo.home();return [gone,steps,now1,asleep,st()]})()""")
     print('dock glows',r);assert r[0] and r[1]=='1,2,3,4' and r[2]=='4' and r[3] and r[4]=='1,2,3,4',r
     await pg.evaluate("__echo.state.lowfx=false;__echo.state.needs={food:12,play:40,comfort:70,rest:90};__echo.home()");await pg.wait_for_timeout(600)

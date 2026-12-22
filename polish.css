@@ -273,3 +273,5 @@
 .sjbj{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:1.5px;min-height:17px;padding:2px 2px;border:0;border-radius:999px;background:linear-gradient(#FFFDF7,#F5E7C4);color:#3B2C59;font-family:inherit;font-size:5.7px;font-weight:600;line-height:1.1;box-shadow:0 1px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.8);cursor:pointer;white-space:nowrap}
 .sjbj:active{transform:translateY(1px)}
 .sjbj.on{background:linear-gradient(#FFF1B8,#FFD166);color:#2E1F4D;box-shadow:0 1px 0 #B88424,inset 0 0 0 1px #C9942A}
+/* Phone fixes (Dec 22): during a nap the dock keeps each button's true need step; only the urgent pulse + lift rest, since care waits until the Echo wakes */
+#screen .dock.napping .btn[data-need="1"]{animation:none;transform:none}

@@ -70,11 +70,11 @@ function thoughtSync(){const t=document.querySelector('#sc .thought'),c=document
   if(!c.style.left){const tr=t.getBoundingClientRect();THO=[(tr.left-cr.left)/k,(tr.top-cr.top)/k];return}if(!THO)return;
   t.style.left=Math.round(cx+THO[0])+'px';t.style.top=Math.round(cy+THO[1])+'px';t.style.bottom='auto';if(t.style.visibility==='hidden'){clearTimeout(thoughtSync._t);thoughtSync._t=setTimeout(()=>{const u=document.querySelector('#sc .thought');if(u){u.style.visibility='';thoughtSync()}},1000)}}
 // Wave 1 (Dec 19): the four corner need glows moved onto the home dock buttons. Feed=food, Play=play, Hug=comfort, Rest=rest.
-// data-need = the need's step (1 = wants attention most ... 4 = full); no data-need while the Echo sleeps, as the corner glows hid then.
+// data-need = the need's step (1 = wants attention most ... 4 = full); kept while the Echo naps, so the dock keeps its true need colours (urgent pulses pause, polish.css).
 const DOCK_NEED={feed:'food',play:'play',comfort:'comfort',rest:'rest'};
 function meterRefresh(){glowSync();const dock=document.querySelector('#app .dock');if(!dock||!dock.querySelector('#feed'))return;const m=NeedsV2.meter(S.needs),sl=mood()==='sleep';
-  for(const id in DOCK_NEED){const b=dock.querySelector('#'+id);if(!b)continue;if(sl)b.removeAttribute('data-need');else b.dataset.need=m[DOCK_NEED[id]].step}
-  dock.classList.toggle('still',lowFx()||!!S.calm)}
+  for(const id in DOCK_NEED){const b=dock.querySelector('#'+id);if(!b)continue;b.dataset.need=m[DOCK_NEED[id]].step}
+  dock.classList.toggle('still',lowFx()||!!S.calm);dock.classList.toggle('napping',sl)}
 function thoughtRefresh(){meterRefresh();const sc=document.getElementById('sc'),c=document.getElementById('cr');if(!sc||!c)return;let t=sc.querySelector('.thought');const w=want(),show=w&&mood()!=='sleep';
   if(!show){if(t)t.remove();return}
   if(t&&t.dataset.w===w)return;if(t){t.dataset.w=w;t.innerHTML=thoughtIcon(w)}else{c.insertAdjacentHTML('afterend',thoughtHTML(w));thoughtSync()}}
@@ -731,6 +731,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop
   $('#cr').addEventListener('click',()=>{sess.careAt=now();pet()});
   {try{document.documentElement.classList.toggle('echo-calm',!!(S&&S.calm))}catch(e){}const scEl=document.getElementById('sc');if(scEl){if(window.DEN){DEN.setPreset(tod());if(denOn()||(DEN.flatArt&&DEN.flatArt(FID(),curScene().id,tod())))DEN.mount(scEl,{fam:FID(),sceneId:curScene().id,tod:tod()});else DEN.syncDom(scEl)}if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.mount(scEl,curScene().id,FID());const so=solarNow();if(so)scEl.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.mount)WEATHER.mount(scEl,{fam:FID(),sceneId:curScene().id});todTick();wxReactSched()}}if(window.Alive)Alive.twinkle();
   if(greet)fwSession();   // a session-day counts even when the session opens onto a nap (the sleep branch below returns); fwSession() is once-per-day, so a repeat is harmless
+  meterRefresh();   // the nap branch below returns early: refresh the dock here too, so it keeps its true need colours while the Echo naps
   if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
   if(sess.woke){sess.woke=0;const px=$('#cr .px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);wakeUp(px)}}
   if(greet&&window.MusicFX)MusicFX.homeSound((S.origin&&S.origin.animal)||Object.keys(FAMILIES.animals).find(k=>FAMILIES.animals[k].look===S.g.look)||FAMD().look_base,{once:true});   // A5: the Echo's hello cue, once per session
@@ -816,7 +817,10 @@ function lvOptions(band){const out=[];curScene().wp.forEach(w=>{if(['stage'].inc
     w.acts.forEach(a=>{if(!LV_IMPL[a])return;if(LV_BAND[a]&&!LV_BAND[a].includes(band))return;if(band==='night'&&GROUND()&&!LV_BAND[a])return;out.push({wp:w.id,act:a,impl:LV_IMPL[a]})})});return out}
 const LIVE={st:'present',pos:null,act:null,timer:null,lastTouch:0,nextIdle:0,band:null,busy:false,log:[]};
 function lvEl(){return document.getElementById('cr')}
-function lvPlace(x,y,face){const c=lvEl();if(!c)return;LIVE.pos=[x,y];c.style.transition='none';   // nap/wake fix: no .creature 0.6 s slide (it read as a snap + fly, and the thought bubble read the mid-slide spot)
+// The Echo is centred on x: 24 px of sprite + 13 px of aura each side, +3 px parallax drift and breathing room -> keep x within 40..140 of the 180 px screen (except the nap-travel walk-off)
+const LV_EDGE=40;
+function lvPlace(x,y,face){const c=lvEl();if(!c)return;if(LIVE.st!=='napgo')x=Math.max(LV_EDGE,Math.min(180-LV_EDGE,x));LIVE.pos=[x,y];   // nap travel walks off through an exit on purpose
+  c.style.transition='none';   // nap/wake fix: no .creature 0.6 s slide (it read as a snap + fly, and the thought bubble read the mid-slide spot)
   const sc=$('#sc');const H=sc?sc.clientHeight:263;
   c.style.setProperty('left',x+'px','important');c.style.setProperty('bottom',(H-y)+'px','important');c.style.zIndex=String(10+Math.round(y/10));thoughtSync();bubSync();
   const px=c.querySelector('.px-echo');if(px&&face!=null&&px.classList.contains('lvflip')!==(face<0)){px.classList.toggle('lvflip',face<0);PIXEL.blink(px)}}   // blink on turn (B1)
@@ -924,7 +928,12 @@ function bondBg(){   // freeze the Home scene (background layers + props, withou
     const urls=[...cs.backgroundImage.matchAll(/url\("?([^")]+)"?\)/g)].map(m=>m[1]).reverse();urls.forEach(u=>jobs.push({u,x:(r.left-R.left)/z,y:(r.top-R.top)/z-oy,w:r.width/z,h:r.height/z}))});
   return Promise.all(jobs.map(j=>new Promise(res=>{const im=new Image();im.onload=()=>res([j,im]);im.onerror=()=>res(null);im.src=j.u}))).then(L=>{
     if(window.DEN&&DEN.compositeBack){const w=scr.querySelector('#sc .den-wrap,#sc .room-wrap'),wr=w&&w.getBoundingClientRect();DEN.compositeBack(k,scr.querySelector('#sc'),wr?{x:(wr.left-R.left)/z,y:(wr.top-R.top)/z-oy}:null)}
-    L.forEach(x=>{if(!x)return;const [j,im]=x;k.drawImage(im,Math.round(j.x),Math.round(j.y),Math.min(im.width,Math.round(j.w))||im.width,Math.min(im.height,Math.round(j.h))||im.height)});return c})}
+    L.forEach(x=>{if(!x)return;const [j,im]=x;k.drawImage(im,Math.round(j.x),Math.round(j.y),Math.min(im.width,Math.round(j.w))||im.width,Math.min(im.height,Math.round(j.h))||im.height)});
+    // On tall phones the den art ends above the dock strip, and the live Home fills below it with the bleed. The frozen copy has no bleed, so those bottom rows were
+    // transparent and showed the dark page colour under the celebration. Carry the ground on down: ping-pong over its last rows (texture, no streaks).
+    const D=k.getImageData(0,0,180,320).data;let B=-1;for(let y=319;y>=0&&B<0;y--){let n=0;for(let x=0;x<180;x++)if(D[(y*180+x)*4+3])n++;if(n>=90)B=y}
+    if(B>=0&&B<319){const band=Math.min(12,B+1);for(let y=B+1,i=0;y<320;y++,i++){const q=i%(2*band);k.drawImage(c,0,B-(q<band?q:2*band-1-q),180,1,0,y,180,1)}}
+    return c})}
 function playBondUp(from,to,live,done){
   const scr=SCR(),cr=document.querySelector('#cr .px-echo')||document.querySelector('.px-echo');if(!cr){done&&done();return}
   const R=scr.getBoundingClientRect(),z=R.width/180,r=cr.getBoundingClientRect(),echo={x:Math.round((r.left-R.left)/z),y:Math.round((r.top-R.top)/z-bondOy(scr))};   // relative to the celebration world

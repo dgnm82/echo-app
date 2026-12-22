@@ -13,6 +13,10 @@ function sparkle(cx,x,y,ph,col){x|=0;y|=0;cx.fillStyle=col||'#FFFFFF';
 function heartsHTML(n){let h='';for(let i=0;i<n;i++){const c=document.createElement('canvas');c.width=7;c.height=6;heart(c.getContext('2d'),0,0);h+=`<img class="buheart" alt="" src="${c.toDataURL()}">`}return h}
 function heart(cx,x,y){x|=0;y|=0;cx.fillStyle='#FF8FB8';const H=['.##.##.','#######','#######','.#####.','..###..','...#...'];
   H.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')cx.fillRect(x+i,y+j,1,1)}))}
+// Song progress: 5 pixel hearts (one per stage). Hearts before the new stage are filled, the new stage's heart pops in with a warm glow, later ones are soft outlines.
+function progressHTML(to){const c=document.createElement('canvas');c.width=7;c.height=6;heart(c.getContext('2d'),0,0);const u=c.toDataURL();let h='';
+  for(let i=1;i<=5;i++)h+=`<i class="${i<to?'on':i===to?'new':'off'}" style="--hu:url(${u})"></i>`;
+  return `<span class="buprog" role="img" aria-label="Song progress: ${Math.min(5,to)} of 5 hearts">${h}</span>`}
 function play(o){
   const scr=o.parent,lowfx=!!o.lowfx,short=!!o.short;
   const cv=document.createElement('canvas');cv.width=180;cv.height=320;cv.className='bondup';cv.setAttribute('aria-label','Our song grew!');scr.appendChild(cv);
@@ -78,7 +82,7 @@ function play(o){
   }
   function showBanner(){   // A3 (bondup_lines_v1): the family's bond_up_title line; empty text = wordless cheer (3 pixel hearts + a chirp)
     const t=o.title||{text:'Our song grew!'},word=t.text?t.text:`<span class="buhearts" aria-label="hearts">${heartsHTML(3)}</span>`;
-    ui.innerHTML=`<div class="bubanner"><b>${word}</b><span>${NAMES[o.to]||''}</span></div><div class="bubble buline">${o.line.text}</div>`;
+    ui.innerHTML=`<div class="bubanner"><b>${word}</b>${progressHTML(o.to)}</div><div class="bubble buline">${o.line.text}</div>`;
     if(!t.text&&o.chirp)o.chirp();o.onTitle&&o.onTitle(t);o.onLine&&o.onLine(o.line)}
   function tick(){if(done)return;drawFrame();f++;if(f<END)timer=setTimeout(tick,83);else{timer=setTimeout(finish,4000)}}
   function finish(){if(done)return;done=true;clearTimeout(timer);cv.remove();ui.remove();scr.removeEventListener('pointerdown',skip,true);document.removeEventListener('keydown',skip,true);o.onDone&&o.onDone()}

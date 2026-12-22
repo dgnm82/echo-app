@@ -199,14 +199,19 @@ function fit(){const sc=document.getElementById('screen');if(!sc)return;const d=
   // become EXT extra virtual rows. In stretch mode (screens with a header) the header sits on the real top edge, the dock / controls on the real bottom edge,
   // and the scene (kept at its designed size, so every tap target keeps its size) sits between them; the EXT rows between header and scene are scene art (the bleed).
   const aw=innerWidth-ins.l-ins.r,ah=innerHeight-ins.t-ins.b,k=Math.max(1,Math.floor(Math.min(aw*d/VW,ah*d/VH)));
-  const E=Math.max(0,Math.min(EXT_MAX,Math.floor(ah*d/k)-VH)),s=k/d,cw=VW*s,ch=(VH+E)*s;
+  // Games fill the phone's width: the whole-number scale leaves narrow side bars that the bleed paints as flat row colours (smeared edges).
+  // While a game (#gs) is up, scale so the 180 px core spans the full width, as long as the 320 px core still fits the height (tablets keep the bars).
+  let s=k/d;const gw=innerWidth/VW;GS=!!document.getElementById('gs');GF=!!document.getElementById('gs')&&gw>s&&innerHeight/gw>=VH;if(GF)s=gw;
+  const E=Math.max(0,Math.min(EXT_MAX,Math.floor(ah/s)-VH)),cw=VW*s,ch=(VH+E)*s;
   const x=Math.round((ins.l+(aw-cw)/2)*d)/d,y=Math.round((ins.t+(ah-ch)/2)*d)/d;
   sc.style.height=(VH+E)+'px';sc.style.transform=`translate(${x}px,${y}px) scale(${s})`;sc.dataset.k=k;R.setProperty('--px-k',k);R.setProperty('--px-ext',E+'px');R.setProperty('--px-off',(E>>1)+'px');BL.e=E;stretchSet();
   // the part of each safe-area inset that still falls inside the screen, in virtual px (0 unless the core could not fit the safe rect)
   const o=(v,g)=>Math.max(0,Math.ceil((v-g)/s))+'px';
   R.setProperty('--px-safe-t',o(ins.t,y));R.setProperty('--px-safe-b',o(ins.b,innerHeight-y-ch));R.setProperty('--px-safe-l',o(ins.l,x));R.setProperty('--px-safe-r',o(ins.r,innerWidth-x-cw));
   bleedFit(x,y,s,d,k)}
-const EXT_MAX=120;
+const EXT_MAX=120;let GF=false,GS=false;
+// a game starts / ends without a resize: re-fit when #gs appears or goes away
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined')new MutationObserver(()=>{if(!!document.getElementById('gs')!==GS)fit()}).observe(document.documentElement,{childList:true,subtree:true});
 // stretch mode: the screen has a header (.top) -> header pinned top, dock/controls pinned bottom, scene between. Others (title, onboarding panels): the 180x320 art is centred.
 function stretchSet(){const sc=document.getElementById('screen'),app=document.getElementById('app');if(!sc||!app)return;
   const on=BL.e>0&&[].some.call(app.children,c=>c.classList&&c.classList.contains('top'));if(sc.classList.contains('stretch')!==on){sc.classList.toggle('stretch',on);bleedSoon(0)}}
