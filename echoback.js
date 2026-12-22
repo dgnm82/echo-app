@@ -316,7 +316,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   function hideStage(){if(!stageOn)return;stageOn=false;root.classList.remove('ancsong');if(padBox.classList.contains('stage')){padBox.classList.remove('stage');setPads(pads.slice())}}
   function lightEcho(x,ms){const s=step(x);if(!x[3]&&padEl(s))return light(s,ms);
     const g=padBox.querySelector(`[data-guest="m${midiOfNote(fam,x)}"]`);if(!g)return;g.classList.add('on');setTimeout(()=>g.classList.remove('on'),ms||260)}
-  function singEcho(at,done){groovePause();const song=at.echo,notes=sbEchoNotes(song);phase='echo';   // Wave 4: the backing beat rests while the Ancient Echo sings its own rhythmpadBox.classList.add('listen');padBox.classList.remove('turn');ask.innerHTML='';ans.innerHTML='';
+  function singEcho(at,done){groovePause();const song=at.echo,notes=sbEchoNotes(song);phase='echo';padBox.classList.add('listen');padBox.classList.remove('turn');ask.innerHTML='';ans.innerHTML='';   // Wave 4: the backing beat rests while the Ancient Echo sings its own rhythm
     showStage(notes);const tk=TOK;whenLoaded(echoSamples(fam,notes)).then(()=>{if(tk===TOK)singEchoNow(at,notes,()=>{hideStage();done&&done()})})}
   function singEchoNow(at,notes,done){const k=msPerTick(sbBpm(at)),e=echoEl();if(e)e.classList.add('eibsing');
     let t=300;const my=++singing;const ev=[];notes.forEach(x=>{const d=Math.max(V.tempo.min_note_ms,x[2]*k);if(x[0])ev.push({t:t/1000,fn:w=>{const p=play(fam,0,{midi:midiOfNote(fam,x),when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');
