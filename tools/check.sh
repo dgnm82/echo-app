@@ -6,7 +6,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 echo "== cache-bust stamps"; python3 tools/bust.py --check   # after set -e: a stale stamp fails the gate
-echo "== JS syntax"; for f in tone_voices.js missions.js families.js config.js games_tuning.js needs.js catch.js stack.js art.js dialogue.js dialogue_engine.js game.js lines.js affection.js memory.js runner.js bondup.js scenes.js postcards.js pixel.js sound.js alive.js need_select.js foods.js need_tags.js songjar.js echoback.js difficulty.js camera_match.js weather_engine.js musiclevel.js press.js warmup.js; do node -e "new (require('vm').Script)(require('fs').readFileSync('$f','utf8'),{filename:'$f'})"; done; echo ok
+echo "== JS syntax"; for f in tone_voices.js missions.js families.js config.js games_tuning.js needs.js catch.js stack.js art.js dialogue.js dialogue_engine.js game.js lines.js affection.js memory.js runner.js bondup.js scenes.js postcards.js pixel.js sound.js alive.js need_select.js foods.js need_tags.js songjar.js echoback.js difficulty.js camera_match.js weather_engine.js musiclevel.js music_skill.js press.js warmup.js; do node -e "new (require('vm').Script)(require('fs').readFileSync('$f','utf8'),{filename:'$f'})"; done; echo ok
 echo "== lint_dialogue.py"; python3 tools/lint_dialogue.py dialogue | tail -4
 echo "== guardrail lint"; node tools/lint-dialogue.js dialogue --js game.js --js dialogue_engine.js --js config.js --js postcards.js --js tools/engine_composer.js | tail -1
 echo "== engine unit tests"; node tools/test-engine.js | tail -1
@@ -30,6 +30,7 @@ echo "== music share (step 4)"; node tools/test-music-share.js | tail -1
 echo "== listening missions (step 4)"; node tools/test-missions.js | tail -1
 echo "== no undefined (E6)"; node tools/test-no-undefined.js
 echo "== echo it back (Batch F)"; node tools/test-echoback.js | tail -1
+echo "== quiet adaptive pacing (Wave 5.1B)"; node tools/test-music-skill.js | tail -1
 echo "== no weather NETWORK + Batch F corpus rule (H9)"; node tools/test-no-weather.js
 echo "== start levels, no age step (Music School step 1)"; node tools/test-start-levels.js | tail -1
 echo "== music level + game dials (Music School step 1)"; node tools/test-musiclevel.js | tail -1
