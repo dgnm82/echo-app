@@ -599,7 +599,7 @@ function deliverPastPostcards(){if(!S||!Array.isArray(S.echoHistory))return;let 
     e.postcards=e.checkins.filter(k=>k.delivered).map(k=>`<b>Day +${k.day} · ${k.type==='sign'?'small sign':k.type}</b><br>${k.text}`)}
   if(ch)save()}
 // fields that belong to the child, not to one Echo (carried to every new Echo)
-const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy','mlSeeded','voice','music','musicQuiet','lowfx','quietHours','alwaysYes','fwShared','parallaxDen','camOrigin','weatherOverride','calm',
+const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy','mlSeeded','voice','bandStyle','music','musicQuiet','lowfx','quietHours','alwaysYes','fwShared','parallaxDen','camOrigin','weatherOverride','calm',
   'vars','songs','oseed','originIdx','gv','best','v2','pairs','run','dig','fort','homesBuilt','hillStars','gameCounts',
   'pairsLevel','digLevel','fortLevel','runLevel','catchLevel','stackLevel','eib','eibSongs','firstSong','foods','foodTiers',
   'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset'];
@@ -1210,8 +1210,21 @@ function openSongJar(){
   if(!window.SongJar)return;
   SFX('ui_panel_open');
   const d=document.createElement('div');d.className='full sjwrap';
+  let selKey=null,playingKey=null,playingStyle=null;
+  const closeJar=()=>{if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove()};
+  function bandRowHTML(key){
+    if(!window.BandJam)return '';
+    return `<div class="sjband" role="group" aria-label="Play with a band">${BandJam.STYLES.map(s=>{
+      const on=playingKey===key&&playingStyle===s.id;
+      return `<button type="button" class="sjbj${on?' on':''}" data-sjbj="${key}" data-bjstyle="${s.id}" aria-pressed="${on?'true':'false'}"><span>${s.icon}</span><span>${s.label}</span></button>`;
+    }).join('')}</div>`;
+  }
   function render(){
     const jar=SongJar.load(),nv=SongJar.nextVoice(jar),act=SongJar.activeVoice(jar);
+    const myList=jar.myTunes||[];
+    if(!selKey){selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null}
+    if(selKey&&selKey.startsWith('my:')&&!myList[+selKey.slice(3)])selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null;
+    if(selKey&&selKey.startsWith('ph:')&&!jar.phrases[+selKey.slice(3)])selKey=jar.phrases.length?'ph:0':myList.length?'my:0':null;
     const pct=nv?Math.min(100,Math.round(jar.notes*100/nv.need)):100;
     const progTxt=nv?`${Math.max(0,nv.need-jar.notes)} more note${nv.need-jar.notes===1?'':'s'} for ${nv.label}!`:'All voices unlocked!';
     const voicesHtml=SongJar.VOICES.map(v=>{
@@ -1224,9 +1237,13 @@ function openSongJar(){
     const sparkleHtml=`<h2 class="sjh">Sparkle Notes</h2><div class="sjsp${spUn?' unlocked':' locked'}"><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i><small>${sjSol(s)}</small></span>`).join('')}</div>`+
       (spUn?`<button type="button" class="sjtoggle${spOn?' on':''}" id="sjspk" role="switch" aria-checked="${spOn?'true':'false'}"><span>Sparkle notes in Echo It Back</span><b>${spOn?'On':'Off'}</b></button>`
         :`<small class="sjsp-hint">Find ${spLeft} more tune${spLeft===1?'':'s'} to unlock high and low sparkle notes!</small>`)+`</div>`;
+    const myHtml=myList.length?myList.map((mt,i)=>{
+      const key='my:'+i,dots=mt.steps.slice(0,8).map(s=>`<i class="sjdot" style="background:${noteHex(s)}"></i>`).join('');
+      return `<div class="sjitem${selKey===key?' sel':''}"><div class="sjph-wrap"><button type="button" class="sjph" data-sjmy="${i}"><span class="sjph-meta"><span class="sjph-t">${mt.title}</span><small>Saved tune</small></span><span class="sjph-d">${dots}</span></button><button type="button" class="sjdel" data-sjdel="${mt.id}" aria-label="Remove ${mt.title}">✕</button></div>${selKey===key?bandRowHTML(key):''}</div>`;
+    }).join(''):'<p class="sjempty">Make up a tune in Echo It Back and tap Save tune!</p>';
     const phrasesHtml=jar.phrases.length?jar.phrases.map((p,i)=>{
-      const dots=p.steps.map(s=>{const c=noteHex(s);return `<i class="sjdot" style="background:${c}"></i>`}).join('');
-      return `<button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${p.source}</small></span><span class="sjph-d">${dots}</span></button>`;
+      const key='ph:'+i,dots=p.steps.map(s=>{const c=noteHex(s);return `<i class="sjdot" style="background:${c}"></i>`}).join('');
+      return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${p.source}</small></span><span class="sjph-d">${dots}</span></button>${selKey===key?bandRowHTML(key):''}</div>`;
     }).join(''):'<p class="sjempty">Play Meadow Dash or Berry Catch to catch glowing tunes for Echo It Back!</p>';
     d.innerHTML=`<div class="mcard sjcard" role="dialog" aria-label="Song Jar">
       <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
@@ -1234,24 +1251,56 @@ function openSongJar(){
       <h2 class="sjh">Voices in Echo It Back</h2>
       <div class="sjvoices">${voicesHtml}</div>
       ${sparkleHtml}
+      <h2 class="sjh">My tunes (${myList.length})</h2>
+      <div class="sjphrases sjmy">${myHtml}</div>
       <h2 class="sjh">Found Tunes (${jar.phrases.length})</h2>
       <div class="sjphrases">${phrasesHtml}</div>
     </div>`;
-    d.querySelector('#sjx').onclick=()=>{SFX('ui_back');d.remove()};
+    d.querySelector('#sjx').onclick=closeJar;
     d.querySelectorAll('[data-sjv]').forEach(b=>b.onclick=()=>{
+      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       SongJar.setVoice(b.dataset.sjv);
       playJarPhrase([0,2,4],132);
       render();
     });
     const spb=d.querySelector('#sjspk');if(spb)spb.onclick=()=>{const on=!SongJar.sparkleOn();SongJar.setSparkle(on);if(on)playJarPhrase([7,8,9],132);render()};
+    d.querySelectorAll('[data-sjmy]').forEach(b=>b.onclick=()=>{
+      const idx=+b.dataset.sjmy,mt=myList[idx];if(!mt)return;
+      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      selKey='my:'+idx;
+      playJarPhrase(mt.steps,mt.bpm);
+      render();
+    });
+    d.querySelectorAll('[data-sjdel]').forEach(b=>b.onclick=e=>{
+      e.stopPropagation();
+      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      SongJar.removeMyTune(b.dataset.sjdel);
+      render();
+    });
     d.querySelectorAll('[data-sjph]').forEach(b=>b.onclick=()=>{
-      const p=jar.phrases[+b.dataset.sjph];
-      if(!p)return;
-      b.classList.add('playing');setTimeout(()=>b.classList.remove('playing'),900);
+      const idx=+b.dataset.sjph,p=jar.phrases[idx];if(!p)return;
+      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      selKey='ph:'+idx;
       playJarPhrase(p.steps,p.bpm);
+      render();
+    });
+    d.querySelectorAll('[data-sjbj]').forEach(b=>b.onclick=()=>{
+      if(!window.BandJam)return;
+      const key=b.dataset.sjbj,stId=b.dataset.bjstyle;
+      if(playingKey===key&&playingStyle===stId){BandJam.stop();playingKey=null;playingStyle=null;render();return}
+      const item=key.startsWith('my:')?myList[+key.slice(3)]:jar.phrases[+key.slice(3)];
+      if(!item)return;
+      const mel=BandJam.fromSteps(item.fam||FID(),item.steps,item.bpm,item.ticks);
+      if(!mel)return;
+      playingKey=key;playingStyle=stId;
+      BandJam.play(mel,stId,{
+        onStyle:s=>{playingStyle=s;d.querySelectorAll('[data-sjbj]').forEach(x=>{const on=x.dataset.sjbj===playingKey&&x.dataset.bjstyle===playingStyle;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')})},
+        onStop:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}},
+        onEnd:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}}
+      });
     });
   }
-  d.onclick=e=>{if(e.target===d){SFX('ui_back');d.remove()}};
+  d.onclick=e=>{if(e.target===d)closeJar()};
   ov.appendChild(d);render();
 }
 function pastEchoHTML(e){const ks=e.keepsake,cards=(e.checkins||[]).filter(k=>k.delivered);

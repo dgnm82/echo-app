@@ -260,3 +260,16 @@
 /* Rest menu: clearly labeled Nap & Say bye */
 #overlay .choices.restmenu .btn#restnap{--bt-top:var(--toy-purple-top);--bt-face:var(--toy-purple);--bt-lip:var(--toy-purple-lip)}
 #overlay .choices.restmenu .btn#bye{--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip)}
+
+/* Wave 5.1A: Song Jar My tunes & Band Jam style pills */
+.sjitem{display:flex;flex-direction:column;gap:2.5px}
+.sjitem .sjph{width:100%}
+.sjitem.sel .sjph{background:linear-gradient(#FFFDF4,#FFF2CC);box-shadow:0 1.5px 0 #C99D44,inset 0 0 0 1px #D8A94B}
+.sjph-wrap{display:flex;align-items:center;gap:3px}
+.sjph-wrap .sjph{flex:1;min-width:0}
+.sjdel{flex:none;width:16px;height:16px;padding:0;border:0;border-radius:999px;background:#F3E8D2;color:#6E5B8E;font-size:7px;line-height:1;cursor:pointer}
+.sjdel:active{transform:scale(.94)}
+.sjband{display:flex;align-items:center;gap:2.5px;width:100%;padding:1px 0 2px}
+.sjbj{flex:1 1 auto;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:1.5px;min-height:17px;padding:2px 2px;border:0;border-radius:999px;background:linear-gradient(#FFFDF7,#F5E7C4);color:#3B2C59;font-family:inherit;font-size:5.7px;font-weight:600;line-height:1.1;box-shadow:0 1px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.8);cursor:pointer;white-space:nowrap}
+.sjbj:active{transform:translateY(1px)}
+.sjbj.on{background:linear-gradient(#FFF1B8,#FFD166);color:#2E1F4D;box-shadow:0 1px 0 #B88424,inset 0 0 0 1px #C9942A}
