@@ -142,10 +142,10 @@ const Progress={
   // Nov 1: a new child starts at the music level's length (neutral ML2 = 4 notes until the warm-up sets it). The band passed in is the
   // reading band; it is remembered but never moves the length (only setBand, from the grown-ups age row, does).
   get(b,kid,band,d){b.progress=b.progress||{};let p=b.progress[kid];
-    if(!p){const m=ML?ML.fresh():null;p=b.progress[kid]={band,len:m?ML.eibStartLen(m.level):startLen(band,d),roundsDone:0,tempoStep:0,speedRounds:0,seed:0};if(m)p.ml=m}
+    if(!p||p.len==null){const keep=p&&p.musicSkill,m=ML?ML.fresh():null;p=b.progress[kid]={band,len:m?ML.eibStartLen(m.level):startLen(band,d),roundsDone:0,tempoStep:0,speedRounds:0,seed:0};if(m)p.ml=m;if(keep)p.musicSkill=keep}   // Wave 5.1B: a record holding only musicSkill is filled in, keeping it
     if(ML)p.ml=ML.repair(p.ml);if(band&&!p.band)p.band=band;return p},
   setBand(p,band,d){p.band=band;p.len=startLen(band,d);p.tempoStep=0;p.grew=0;return p},
-  reset(b,kid,band,d){const o=(b.progress||{})[kid]||{};(b.progress=b.progress||{})[kid]={band,len:startLen(band,d),roundsDone:o.roundsDone||0,tempoStep:0,speedRounds:o.speedRounds||0,seed:o.seed||0};if(o.ml)b.progress[kid].ml=o.ml;return b.progress[kid]},   // the music level is kept
+  reset(b,kid,band,d){const o=(b.progress||{})[kid]||{};(b.progress=b.progress||{})[kid]={band,len:startLen(band,d),roundsDone:o.roundsDone||0,tempoStep:0,speedRounds:o.speedRounds||0,seed:o.seed||0};if(o.ml)b.progress[kid].ml=o.ml;if(o.musicSkill)b.progress[kid].musicSkill=o.musicSkill;return b.progress[kid]},   // the music level is kept (+ Wave 5.1B musicSkill)
   // a finished round (Nov 1 / LIST2 #6): success = matches / tunes. >= 0.85 at the saved length (not a "little one") steps up
   // (+len below 16 via the ramp, +tempo at 16); < 0.65 (or a soft stop) takes a tempo step back, or 1 note off when there is no tempo
   // step to give back (never below min_len). o.success missing (old callers): perfect = 1, otherwise a hold.
@@ -272,6 +272,7 @@ const dotsHTML=n=>`<span class="eibdots" style="--n:${rowCols(n)}">${'<i></i>'.r
 function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier|0)),RM=!!api.lowfx,st=api.state||{},V=DATA.v2,band=api.band||'7-8',kid=api.kid||'kid';
   st.rounds=st.rounds||0;st.heard=st.heard||[];
   const book=Songbook.load(),P=Progress.get(book,kid,band);Songbook.save(book);
+  const MS=W.MusicSkill||null;if(MS)MS.bind(book,kid,()=>Songbook.save(book));   // Wave 5.1B: quiet adaptive pacing writes musicSkill into this round's book
   const lvl=P.ml?P.ml.level:2,ptier=ML?Math.min(4,ML.padsTier(lvl,tier)):tier,sol=ML?ML.solfege(lvl):'none',SOL=ML?ML.data.solfege:[];   // pads: music level OR song stage, whichever gives more
   const tok=++TOK,later=(ms,f)=>{const t=tok;return setTimeout(()=>{if(t===TOK)f()},ms)};
   // Dec 13: round notes on the audio clock (Music.seq). Notes are handed to the clock up to 150 ms ahead, so a note whose sing
@@ -366,8 +367,18 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   let phase='echo',tune=null,asked=[],answer=[],gapT=null,waitT=null,idles=0,retried=false,lastId=null,n=0,singing=0,R=null,curNotes=[],ph=-1,pres=[];
   // H16: never the same note sequence back-to-back (st.lastSeq, kept across rounds) or twice in one round (R.seen); spec + vectors:
   // phone_app_review/h16_eib_dedupe_spec.md, host/eib_dedupe_vectors.json (shared with eib_core.c)
+  // Wave 5.1B: ~1 in 3 generated tunes quietly carries the child's one weakest interval (only inside the current pads, same length,
+  // same generator). Same dedupe rules as pickFresh; if no fresh candidate has the interval within GEN_TRIES, the normal pick stands.
+  function pickFavored(o,favor){const seen=new Set(o.seen||[]),last=o.lastSeq==null?null:String(o.lastSeq),fresh=k=>k!==last&&!seen.has(k);
+    if((o.hand||[]).some(u=>u.n.length===o.len&&fresh(seqKey(u.n))))return null;   // a hand-written tune of this length plays as before
+    for(let k=0;k<GEN_TRIES;k++){const t=o.gen(((o.seed>>>0)+Math.imul(k,0x9E3779B1))>>>0);if(fresh(seqKey(t.n))&&MS.hasInterval(t.n,favor))return {tune:t,src:'gen',k}}
+    return null}
+  const favorPads=()=>pads.filter(s=>basePads.includes(s));   // the child's own current pads (never an Ancient Echo's guest notes)
   function pick(len){P.seed=(P.seed||0)+1;saveBook();const seed=(P.seed*7919+kid.length*104729+ptier)>>>0;
-    const res=pickFresh({hand:tunes,len,seen:R?R.seen:[],lastSeq:st.lastSeq||null,seed,gen:sd=>gen(fam,ptier,len,sd)});
+    const o={hand:tunes,len,seen:R?R.seen:[],lastSeq:st.lastSeq||null,seed,gen:sd=>gen(fam,ptier,len,sd)};
+    let res=null;const favor=MS?MS.favorFor(favorPads()):null;if(favor!=null)res=pickFavored(o,favor);
+    if(!res)res=pickFresh(o);
+    if(MS&&res.src!=='hand')MS.countGenerated();
     const k=seqKey(res.tune.n);if(R)R.seen.push(k);st.lastSeq=k;lastId=res.tune.id;api.save&&api.save();return res.tune}
   function sing(notes,bpm,done,o){o=o||{};if(o.row!==ans)grooveResume();phase=o.phase||'echo';   // the Echo's own (child-part) tune keeps the beat; the Echo copying the child back keeps it too
     padBox.classList.add('listen');padBox.classList.remove('turn');const tk=TOK;
@@ -387,6 +398,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   // ---- a tune: whole (<= 8 notes) or phrase by phrase (> 8)
   function finish(){clearTimeout(gapT);clearTimeout(waitT);if(phase!=='child'||!answer.length)return;phase='react';padBox.classList.remove('turn');
     const r=matchTune(asked,answer.map(a=>a.s));idles=0;st.last={tune:tune.id,r};
+    if(MS)try{MS.recordAttempt(curNotes,answer.map(a=>a.s),answer.map(a=>a.t))}catch(e){}   // Wave 5.1B: every completion / retry, never shown
     if(tune.phrases)return phraseDone(r);
     if(retried){if(r==='same'){sparkle('big');say('eib_same');if(tune.ancient&&R.pendingAnc)R.pendingAnc.matched=true;
         if(!(tune.ancient&&R.pendingAnc))return duetPayoff(tune,()=>later(300,nextTune))}later(r==='same'?2400:700,nextTune);return}   // the one more go after a close is just for fun
@@ -542,6 +554,7 @@ let ESEQS=[];   // running round sequences (audio clock), silenced by stop()
 function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
 function stop(){TOK++;if(W.BandJam)try{BandJam.stop()}catch(e){}ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   const vb=typeof document!=='undefined'&&document.getElementById('eibvoice');if(vb)vb.remove();
+  if(W.MusicSkill)W.MusicSkill.unbind();
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
 function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.createElement('button');b.className='eibinv'+(o.lowfx?' rm':'');b.setAttribute('aria-label','Sing with me');
