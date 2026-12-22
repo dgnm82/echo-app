@@ -205,3 +205,55 @@
 @media (prefers-reduced-motion:reduce){
   .jp-pad,.jp-beats i,.jp-dpad,.jp-mpad{transition:none!important}
 }
+
+/* gfx-icons-v1: soft glowing 2-bar playhead strip along the bottom of Jam Pad's status bar (beats 1..8) */
+.jp-bar{flex-wrap:wrap;position:relative}
+.jp-loop{
+  position:relative;flex:0 0 100%;height:3px;margin:1px 1px 0;border-radius:3px;
+  background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.08);
+}
+.jp-loop-fill{
+  position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;opacity:0;
+  background:linear-gradient(90deg,rgba(255,209,102,.25),rgba(255,209,102,.85));
+  box-shadow:0 0 4px rgba(255,209,102,.7),0 0 8px rgba(255,170,90,.35);
+  transition:opacity .2s ease;
+}
+.jp-loop-head{
+  position:absolute;top:50%;left:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;opacity:0;
+  background:#FFF4CF;box-shadow:0 0 3px #FFD166,0 0 7px rgba(255,190,80,.85);
+  transition:opacity .2s ease;
+}
+.jp-loop.on .jp-loop-fill,.jp-loop.on .jp-loop-head{opacity:1}
+.jp-loop-beat{
+  position:absolute;top:50%;width:1.5px;height:1.5px;margin:-.75px 0 0 -.75px;border-radius:50%;
+  background:rgba(255,255,255,.38);transition:background .1s ease,transform .1s ease;
+}
+.jp-loop-beat.down{background:rgba(255,255,255,.6);width:2px;height:2px;margin:-1px 0 0 -1px}
+.jp-loop-beat.bar2{width:1px;height:5px;margin:-2.5px 0 0 -.5px;border-radius:0;background:rgba(255,255,255,.45)}
+.jp-loop-beat.on{background:#FFF4CF;transform:scale(1.6)}
+.jp-loop-beat:nth-of-type(2){left:6.25%}
+.jp-loop-beat:nth-of-type(3){left:18.75%}
+.jp-loop-beat:nth-of-type(4){left:31.25%}
+.jp-loop-beat:nth-of-type(5){left:43.75%}
+.jp-loop-beat:nth-of-type(6){left:56.25%}
+.jp-loop-beat:nth-of-type(7){left:68.75%}
+.jp-loop-beat:nth-of-type(8){left:81.25%}
+.jp-loop-beat:nth-of-type(9){left:93.75%}
+
+/* Active loop pads breathe softly on each beat, glowing in their own track color */
+@keyframes jpBeatGlow{
+  0%{box-shadow:0 2px 0 rgba(20,12,42,.38),0 0 8px var(--pg,rgba(255,184,77,.55))}
+  30%{box-shadow:0 2px 0 rgba(20,12,42,.38),0 0 0 1.5px var(--pg,rgba(255,184,77,.55)),0 0 13px var(--pc,#FFB84D);filter:brightness(1.1)}
+  100%{box-shadow:0 2px 0 rgba(20,12,42,.38),0 0 8px var(--pg,rgba(255,184,77,.55))}
+}
+.jp-pad.playing.beat{animation:jpBeatGlow .34s ease-out}
+.jp-pad.recording.beat{animation:jpBeatGlow .34s ease-out}
+.jp-lowfx .jp-pad.beat{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+  .jp-pad.beat{animation:none!important}
+  .jp-loop-fill,.jp-loop-head,.jp-loop-beat{transition:none!important}
+}
+
+/* Meadow Dash end card: crisp musical note on "Hear your run", matching the sparkle on "Save tune" */
+.g2rs-play{flex-direction:row!important;align-items:center!important;gap:2px!important}
+.g2rs-play .g2rs-note{display:inline-block;font-size:7.5px;line-height:1;vertical-align:-.5px;margin-right:1px;filter:drop-shadow(0 .5px 0 rgba(59,42,92,.25))}
