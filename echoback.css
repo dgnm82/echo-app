@@ -151,6 +151,14 @@
 /* Wave 4: clear headroom under the voice pill (top 14%) and the Found tune pill (top 22%) so neither sits on the note rows. */
 .eibstrip{top:27%}
 .eib:has(.eibvoice:not([hidden])) .eibstrip,.eib:has(.eibjartag:not([hidden])) .eibstrip{top:28.5%}
+/* Wave 4 (Dec 21): the empty phrase-slot row (no slots on most tunes) reserved 8px + a 6px gap above the Echo's notes, which pushed the
+   child's row and its solfege labels down onto the Echo's ears while leaving a big empty band above the pills. Drop it when empty and
+   start the strip a touch lower, and tighten the gaps around the Echo / You divider, so the rows sit higher, clear of the ears,
+   with the Found tune pill still clear above them. */
+.eibslots:empty{display:none}
+.eibstrip:has(> .eibslots:empty){gap:4px}
+.eibstrip:has(> .eibslots:empty){top:28%}
+.eib:has(.eibvoice:not([hidden])) .eibstrip:has(> .eibslots:empty),.eib:has(.eibjartag:not([hidden])) .eibstrip:has(> .eibslots:empty){top:29.5%}
 /* Wave 4: divider between the Echo's notes (above) and the child's notes (below), with small row names a 5-10 year old can read. */
 .eibdiv{display:flex;align-items:center;gap:5px;width:78%;pointer-events:none;opacity:.95}
 .eibdiv i{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(255,246,230,0),#FFF6E6 18%,#FFF6E6 82%,rgba(255,246,230,0));box-shadow:0 1px 0 rgba(35,24,58,.45)}
