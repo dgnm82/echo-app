@@ -2181,12 +2181,12 @@
     ],
     "run_start": [
       {
-        "text": "Meadow Dash! Tap to help me jump. Ready, paws?",
+        "text": "Meadow Dash! Hold to dig down, then let go to burst up!",
         "expr": "excited",
         "react": "excited"
       },
       {
-        "text": "Ready, set, run! I'll need your help with those jumps.",
+        "text": "Ready, set, run! Hold to burrow, let go to pop up!",
         "expr": "happy"
       },
       {

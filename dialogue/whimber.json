@@ -2603,11 +2603,11 @@
     ],
     "run_start": [
       {
-        "text": "Hold to rise, and let go to glide. Ready?",
+        "text": "Meadow Dash! Hold to dive down the hills, then let go to swoop up!",
         "expr": "happy"
       },
       {
-        "text": "Let's glide! Hold to go up, then let go.",
+        "text": "Ready to fly? Hold to dive, let go to launch!",
         "expr": "curious"
       },
       {

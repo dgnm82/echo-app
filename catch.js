@@ -11,7 +11,7 @@ const BIN=20;   // spawn "spots": 9 columns of 20 px; never 3 in a row from the 
 // Music School step 1: o.L = blended params (Difficulty.blend(CatchEngine.table(), dial)); without it, T.CATCH[level] as before
 function table(T){T=T||TUN;const o={};for(const lv of ['easy','standard','bigkid'])o[lv]=Object.assign({},T.CATCH[lv],{head:HEAD[lv]});return o}
 function create(o){const T=(o&&o.T)||TUN,level=o.level||'standard',L=(o&&o.L)||T.CATCH[level],r=rng(o.seed||1),P=T.CATCH_PICK;
-  return {T,L,P,level,fam:o.fam||'slyte',lowfx:!!o.lowfx,r,t:0,x:90,tx:90,items:[],n:0,streak:0,longest:0,golds:0,bonus:0,landed:0,lands:[],spawnT:.6,lastX:90,lastLand:0,nextGold:P.goldEvery[0]+Math.floor(r()*(P.goldEvery[1]-P.goldEvery[0]+1)),made:0,done:false,ev:[]}}
+  return {T,L,P,level,fam:o.fam||'slyte',lowfx:!!o.lowfx,r,t:0,x:90,tx:90,vx:0,turnGrace:0,items:[],n:0,streak:0,longest:0,golds:0,bonus:0,landed:0,lands:[],spawnT:.6,lastX:90,lastLand:0,nextGold:P.goldEvery[0]+Math.floor(r()*(P.goldEvery[1]-P.goldEvery[0]+1)),made:0,done:false,ev:[]}}
 function landT(g,it){return g.t+(F.LINE-it.y)/it.v}
 function spawn(g){const R=ramp(g.L,g.n),P=g.P;g.made++;const gold=g.made>=g.nextGold;if(gold)g.nextGold=g.made+P.goldEvery[0]+Math.floor(g.r()*(P.goldEvery[1]-P.goldEvery[0]+1));
   const v=R.fall*(gold?P.goldFall:1),tl=g.t+(F.LINE-F.Y0)/v;
@@ -28,21 +28,27 @@ function spawn(g){const R=ramp(g.L,g.n),P=g.P;g.made++;const gold=g.made>=g.next
 // (no snap, no stop-start when the finger turns), capped at FOLLOW.vMax, which is well above echoV (echoV still sets what the spawner
 // treats as reachable, so fairness only gets easier). Any whole-pixel x in [EDGE, W-EDGE] can be reached: no columns, no grid.
 const FOLLOW={omega:22,vMax:600,aMax:9000,EDGE:4};   // aMax: a turn eases through (~4 frames from full speed), never a snap
-function follow(g,dt){const w=FOLLOW.omega,d=g.tx-g.x,v0=g.vx||0;let a=w*w*d-2*w*v0;a=Math.max(-FOLLOW.aMax,Math.min(FOLLOW.aMax,a));
+function follow(g,dt){const w=FOLLOW.omega,d=g.tx-g.x,v0=g.vx||0;
+  if((d*v0<-4)||(Math.abs(d)>4&&Math.abs(v0)>30&&Math.sign(d)!==Math.sign(v0)))g.turnGrace=0.16;
+  let a=w*w*d-2*w*v0;a=Math.max(-FOLLOW.aMax,Math.min(FOLLOW.aMax,a));
   let v=Math.max(-FOLLOW.vMax,Math.min(FOLLOW.vMax,v0+a*dt));
+  if(v0*v<0&&Math.abs(v0)>20)g.turnGrace=0.16;
   let nx=g.x+v*dt;if((g.tx-nx)*d<0){nx=g.tx;v=0}   // never overshoot past the finger
   if(Math.abs(g.tx-nx)<.05&&Math.abs(v)<2){nx=g.tx;v=0}g.x=nx;g.vx=v}
 function step(g,dt){if(g.done)return g;g.t+=dt;const L=g.L;
+  const prevX=g.x;if(g.turnGrace>0)g.turnGrace=Math.max(0,g.turnGrace-dt);
   follow(g,dt);
   g.spawnT-=dt;const R=ramp(L,g.n);if(g.spawnT<=0&&g.items.length<R.simul){spawn(g);g.spawnT=R.int}
+  const dxOff=g.headDX||0,baseR=g.bodyR||headR(g),turnPad=g.turnGrace>0?5:0;
+  const loX=Math.min(prevX,g.x)+dxOff-baseR-turnPad,hiX=Math.max(prevX,g.x)+dxOff+baseR+turnPad;
   for(const it of g.items.slice()){it.y+=it.v*dt;
     if(!it.gold&&it.sway)it.x=Math.max(8,Math.min(F.W-8,it.x0+it.sway*Math.sin(it.ph+g.t*6.28*.6)*Math.min(1,(F.LINE-it.y)/60)));
     if(it.gold&&!g.lowfx)it.x=it.x0+((Math.floor(g.t*12/4)%2)?g.P.goldZig/2:-g.P.goldZig/2)*Math.min(1,(F.LINE-it.y)/60);
-    const hy=g.headY==null?F.LINE:g.headY,bot=it.y+(hy<F.LINE?8:0);   // head-touch v1: caught the moment the item's bottom reaches the head top (head-only: within headR, top band of 8 px)
-    if(!it.miss&&bot>=hy&&Math.abs(it.x-g.x-(g.headDX||0))<=(g.bodyR||headR(g))){g.items.splice(g.items.indexOf(it),1);{g.n++;g.streak++;g.longest=Math.max(g.longest,g.streak);if(it.gold){g.golds++;g.bonus+=g.P.goldValue}
-        g.ev.push({type:'catch',gold:it.gold,n:g.n});if(g.streak%10===0){g.bonus+=5;g.ev.push({type:'streak',n:g.streak})}}
+    const hy=g.headY==null?F.LINE:g.headY,bot=it.y+(hy<F.LINE?8:0),catchBot=g.headY==null?F.LINE+8:Math.min(F.LINE-2,hy+28);
+    if(!it.miss&&bot>=hy&&it.y<=catchBot&&it.x>=loX&&it.x<=hiX){g.items.splice(g.items.indexOf(it),1);{g.n++;g.streak++;g.longest=Math.max(g.longest,g.streak);if(it.gold){g.golds++;g.bonus+=g.P.goldValue}
+        g.ev.push({type:'catch',gold:it.gold,n:g.n,streak:g.streak});if(g.streak%10===0){g.bonus+=5;g.ev.push({type:'streak',n:g.streak})}}
       continue}
-    if(bot>hy+8)it.miss=true;
+    if(it.y>catchBot)it.miss=true;
     if(it.y>=F.LINE){g.items.splice(g.items.indexOf(it),1);{g.landed++;g.streak=0;g.lands.push(it.x);g.ev.push({type:'land',x:it.x});
         if(g.landed>=L.grass){g.done=true;g.ev.push({type:'end',n:g.n,streak:g.longest,golds:g.golds});return g}}}}
   return g}
