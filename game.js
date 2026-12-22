@@ -1096,7 +1096,7 @@ function hug(){if(asleep())return;const hf=S.needs.comfort>=NeedsV2.full;SFX('ca
 function restMenu(){
   if(asleep())return;
   SFX('ui_panel_open');
-  choices([['🛏️','Take a nap',null],['👋','Say bye',null]],i=>{if(i===0)rest();else byeForNow()});
+  choices([['🛏️','Take a nap',null],['👋','Take a break',null]],i=>{if(i===0)rest();else byeForNow()});
   const ch=ov.querySelector('.choices');
   if(ch){ch.classList.add('restmenu');
     const nb=ch.querySelector('.btn[data-i="0"]'),bb=ch.querySelector('.btn[data-i="1"]');
