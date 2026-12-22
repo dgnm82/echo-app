@@ -389,6 +389,7 @@ function start(api){
           '<button type="button" class="jp-tool" id="jp-erase" aria-pressed="false">🧹 Clear</button>'+
           '<button type="button" class="jp-tool jp-clearall" id="jp-clearall">Clear all</button>'+
         '</div>'+
+        '<div class="jp-loop" id="jp-loop" aria-hidden="true"><i class="jp-loop-fill"></i>'+[0,1,2,3,4,5,6,7].map(b=>'<i class="jp-loop-beat'+(b===4?' bar2':'')+(b===0?' down':'')+'"></i>').join('')+'<i class="jp-loop-head"></i></div>'+
       '</div>'+
       '<div class="jp-grid" id="jp-grid" role="group" aria-label="12 loop track pads"></div>'+
     '</div>'+
@@ -404,6 +405,49 @@ function start(api){
   const deckEl=root.querySelector('#jp-play-pads');
   const statusEl=root.querySelector('#jp-status');
   const beatDots=[...root.querySelectorAll('.jp-beats i')];
+  const loopEl=root.querySelector('#jp-loop');
+  const loopFill=loopEl&&loopEl.querySelector('.jp-loop-fill');
+  const loopHead=loopEl&&loopEl.querySelector('.jp-loop-head');
+  const loopBeats=loopEl?[...loopEl.querySelectorAll('.jp-loop-beat')]:[];
+  let loopRaf=0,loopBeat=-1;
+  // Soft glowing 2-bar playhead: follows the audio clock smoothly across beats 1..8 (8 steps per loop when lowfx / reduced motion)
+  function loopProgress(){
+    const len=tickDur()*LOOP_TICKS;
+    const e=nowTime()-S.loopStartTime;
+    return e<=0?0:((e%len)+len)%len/len;
+  }
+  function drawLoop(p){
+    if(!loopEl)return;
+    const pct=(p*100).toFixed(2)+'%';
+    loopFill.style.width=pct;loopHead.style.left=pct;
+    const b=Math.min(7,Math.floor(p*8));
+    if(b!==loopBeat){
+      loopBeat=b;loopBeats.forEach((d,i)=>d.classList.toggle('on',i===b));loopEl.dataset.beat=String(b+1);
+      if(!S.lowfx)gridEl.querySelectorAll('.jp-pad.playing,.jp-pad.recording').forEach(p=>{
+        p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');
+      });
+    }
+  }
+  function loopFrame(){
+    loopRaf=0;
+    if(!S.alive||!S.playing||!loopEl)return;
+    let p=loopProgress();
+    if(S.lowfx)p=Math.floor(p*8)/8;
+    drawLoop(p);
+    loopRaf=requestAnimationFrame(loopFrame);
+  }
+  function startLoopUI(){
+    if(!loopEl)return;
+    loopEl.classList.add('on');
+    if(!loopRaf)loopRaf=requestAnimationFrame(loopFrame);
+  }
+  function stopLoopUI(){
+    if(loopRaf){cancelAnimationFrame(loopRaf);loopRaf=0}
+    if(!loopEl)return;
+    loopEl.classList.remove('on');loopBeat=-1;
+    loopFill.style.width='0%';loopHead.style.left='0%';
+    loopBeats.forEach(d=>d.classList.remove('on'));delete loopEl.dataset.beat;
+  }
   const eraseBtn=root.querySelector('#jp-erase');
   const clearAllBtn=root.querySelector('#jp-clearall');
 
@@ -557,6 +601,7 @@ function start(api){
     if(!S.schedTimer){
       S.schedTimer=setInterval(schedulerStep,25);
     }
+    startLoopUI();
   }
 
   function stopTransport(){
@@ -567,6 +612,7 @@ function start(api){
     S.pendingToggle.clear();
     if(S.schedTimer){clearInterval(S.schedTimer);S.schedTimer=null}
     beatDots.forEach(d=>d.classList.remove('on'));
+    stopLoopUI();
     syncTopControls();
     renderGrid();
     setStatus(defaultStatus());
