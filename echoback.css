@@ -225,3 +225,15 @@
 #screen .top .eibvoice:active{transform:translateY(1px);box-shadow:0 .5px 0 #C9A96A}
 #screen .top .eibvoice[hidden]{display:none}
 #screen .top .eibvoice .eibvi{font-size:8px;line-height:1}
+/* Wave 4.1 fix (Dec 22): the Echo It Back opening picker (Ancient Echoes bar + Same as last time + A little one).
+   Root causes: the Echo (#cr, visibility:hidden while the picker is up) still took its place in the flex column, so .eib began below it and
+   the picker, centred inside .eib, sat low and ran into the pads; and the pads were never hidden with the Echo and the beads. */
+#gs.eibgame:has(.eibtiles:not([hidden])) #cr{display:none}
+#gs.eibgame:has(.eibtiles:not([hidden])) .eibpads{visibility:hidden}
+/* The empty speech bubble (no line yet) showed as a tiny white pill with its tail at the top of the picker: hide it while it has no text. */
+#gs.eibgame > .bubble#b:empty{visibility:hidden}
+/* Header: "Echo It Back" (66px) was cut to "Echo It B..." by the wide voice pill (Music Box 69px). Only while Echo It Back is open, trim the
+   bar padding and gaps and the pill's side padding, and keep the title at its natural width, so the full title fits every voice on 375/390px. */
+#screen .top:has(> #eibvoice){padding-left:1px;padding-right:1px;gap:1px}
+#screen .top:has(> #eibvoice) > b{flex:none;overflow:visible}
+#screen .top > #eibvoice{padding-left:3px;padding-right:3px}
