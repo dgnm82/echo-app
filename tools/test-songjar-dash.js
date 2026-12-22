@@ -82,14 +82,16 @@ SJ.clear();
   ok(!/secret\s+song/i.test(src),'songjar.js has no "secret song"');
 }
 
-// 6. Purrling Meadow Dash: family dispatch, momentum, longer jumps, never ends in losing
+// 6. Wave 4 Meadow Dash: all 3 family modes (Purrling, Wingsong Tiny Wings, Howling Dragon Hills) + 5/3 hit system
 {
-  const gp=R.create({kind:'jump',family:'twitchel',level:'standard',seed:7});
-  const gs=R.create({kind:'jump',family:'slyte',level:'standard',seed:7});
-  const gw=R.create({kind:'glide',family:'whimber',level:'standard',seed:7});
-  ok(gp.mode==='purrling'&&gp.purr===true,'twitchel -> purrling mode');
-  ok(gs.mode==='classic'&&!gs.purr,'slyte stays classic for now');
-  ok(gw.mode==='classic'&&!gw.purr,'whimber stays classic for now');
+  const gp=R.create({kind:'jump',family:'twitchel',ageBand:'7-8',level:'standard',seed:7});
+  const gs=R.create({kind:'jump',family:'slyte',ageBand:'5-6',level:'standard',seed:7});
+  const gw=R.create({kind:'glide',family:'whimber',ageBand:'9-10',level:'standard',seed:7});
+  const gc=R.create({kind:'jump',level:'standard',seed:7});
+  ok(gp.mode==='purrling'&&gp.purr===true&&gp.maxHits===3&&gp.hitsLeft===3,'twitchel -> purrling mode, 3 hits for 7-8');
+  ok(gs.mode==='howling'&&gs.howl===true&&gs.maxHits===5&&gs.hitsLeft===5,'slyte -> howling (Dragon Hills), 5 hits for 5-6');
+  ok(gw.mode==='wingsong'&&gw.wings===true&&gw.maxHits===3&&gw.hitsLeft===3,'whimber -> wingsong (Tiny Wings), 3 hits for 9-10');
+  ok(gc.mode==='classic'&&!gc.musical,'no family -> classic mode');
 
   // Momentum builds as Purrling runs
   gp.obs=[];gp.nextObs=1e9;gp.nextTre=1e9;
@@ -104,15 +106,41 @@ SJ.clear();
   for(let i=0;i<60;i++){R.step(lo,1/60);R.step(hi,1/60);if(lo.y<minLo)minLo=lo.y;if(hi.y<minHi)minHi=hi.y}
   ok(minHi<minLo&&hi.dist>lo.dist,'higher momentum produces higher, longer jumps');
 
-  // Never ends in losing: hitting an obstacle gives soft_bump and keeps running
-  const gb=R.create({kind:'jump',family:'twitchel',level:'standard',seed:3});
-  gb.momentum=0.8;
+  // 3-hit system: first 2 hits decrement hearts with invulnerability grace; 3rd hit ends run cleanly
+  const gb=R.create({kind:'jump',family:'twitchel',ageBand:'7-8',level:'standard',seed:3});
+  gb.momentum=0.8;gb.nextObs=1e9;gb.nextTre=1e9;
   gb.obs=[{type:'log',x:gb.dist+R.G.EX+12,y:R.G.FEET-14,w:30,h:14}];
-  gb.nextObs=1e9;gb.nextTre=1e9;
-  const ev=[];
-  for(let i=0;i<60;i++){R.step(gb,1/60);ev.push(...R.take(gb))}
-  ok(ev.some(e=>e.type==='soft_bump')&&!ev.some(e=>e.type==='end')&&gb.phase==='run','Purrling obstacle hit -> soft_bump, never ends in losing');
-  ok(gb.momentum<0.8,'soft_bump eases momentum gently');
+  const ev1=[];for(let i=0;i<30;i++){R.step(gb,1/60);ev1.push(...R.take(gb))}
+  ok(ev1.some(e=>e.type==='hit')&&gb.hitsLeft===2&&gb.grace>0.5&&gb.phase==='run','1st hit -> 2 hits left + invulnerability grace');
+  // Hit during grace does not drain a second heart
+  gb.obs=[{type:'log',x:gb.dist+R.G.EX+12,y:R.G.FEET-14,w:30,h:14}];
+  for(let i=0;i<15;i++){R.step(gb,1/60);R.take(gb)}
+  ok(gb.hitsLeft===2,'invulnerability grace protects from multi-drain');
+  // Drain remaining 2 hits -> run ends cleanly
+  gb.grace=0;gb.obs=[{type:'log',x:gb.dist+R.G.EX+12,y:R.G.FEET-14,w:30,h:14}];
+  for(let i=0;i<30;i++){R.step(gb,1/60);R.take(gb)}
+  ok(gb.hitsLeft===1&&gb.phase==='run','2nd hit -> 1 hit left');
+  gb.grace=0;gb.obs=[{type:'log',x:gb.dist+R.G.EX+12,y:R.G.FEET-14,w:30,h:14}];
+  const evEnd=[];for(let i=0;i<90;i++){R.step(gb,1/60);evEnd.push(...R.take(gb))}
+  ok(gb.hitsLeft===0&&gb.phase==='done'&&evEnd.some(e=>e.type==='end'),'3rd hit ends run cleanly');
+
+  // Wingsong (Tiny Wings): holding dives down slopes to build momentum, releasing launches high
+  const ww=R.create({kind:'glide',family:'whimber',ageBand:'7-8',level:'standard',seed:5});
+  ww.obs=[];ww.nextObs=1e9;ww.nextTre=1e9;
+  R.press(ww);for(let i=0;i<90;i++)R.step(ww,1/60);
+  const momAfterDive=ww.momentum;
+  R.release(ww);let launched=false;let minY=ww.y;
+  for(let i=0;i<90;i++){R.step(ww,1/60);if(ww.y<minY)minY=ww.y;if(R.take(ww).some(e=>e.type==='launch'))launched=true}
+  ok(momAfterDive>0.1&&launched&&minY<340,'Wingsong Tiny Wings dives to build momentum and launches high');
+
+  // Howling (Dragon Hills): holding burrows underground, releasing erupts upward
+  const hh=R.create({kind:'jump',family:'slyte',ageBand:'5-6',level:'standard',seed:6});
+  hh.obs=[];hh.nextObs=1e9;hh.nextTre=1e9;
+  R.press(hh);let burrowed=false;
+  for(let i=0;i<45;i++){R.step(hh,1/60);if(hh.burrowed)burrowed=true}
+  R.release(hh);let erupted=false;let minHY=hh.y;
+  for(let i=0;i<60;i++){R.step(hh,1/60);if(hh.y<minHY)minHY=hh.y;if(R.take(hh).some(e=>e.type==='erupt'))erupted=true}
+  ok(burrowed&&erupted&&minHY<R.terrainY('howling',hh.dist+R.RX)-30,'Howling Dragon Hills burrows underground and erupts skyward');
 }
 
 // 7. Music by feel: pitchForY + phrase trails + 10-note burst -> Song Jar discovery
@@ -144,6 +172,27 @@ SJ.clear();
   ok(!!burst&&burst.phrase&&burst.phrase.id==='sunbeam'&&g10.bursts===1&&g10.burstCount===0,'10 notes triggers burst with real phrase');
   const disc=SJ.discoverPhrase(Object.assign({},burst.phrase,{source:'Meadow Dash'}));
   ok(disc.isNew&&SJ.eibTunes(EB.padsFor('twitchel',2,EIB_DATA)).some(t=>t.id==='jar:sunbeam'),'burst phrase immediately enters Echo It Back rotation');
+}
+
+
+// 8. Wave 4 Cozy Pairs 3-stage progression + Berry Catch mid-turn hitbox
+{
+  const M=require('../memory.js');
+  const g1=M.create({species:'twitchel',mode:'small',seed:1});
+  const g2=M.create({species:'twitchel',mode:'big',seed:1});
+  const g3=M.create({species:'twitchel',mode:'listen',seed:1});
+  ok(g1.cards.length===12&&g1.morph.face==='picture','Cozy Pairs Stage 1: small visual (12 cards)');
+  ok(g2.cards.length===20&&g2.morph.face==='picture','Cozy Pairs Stage 2: big visual (20 cards)');
+  ok(g3.cards.length===12&&g3.morph.face==='listen','Cozy Pairs Stage 3: sound-only Listen! (12 cards)');
+
+  const C=require('../catch.js');
+  const cg=C.create({level:'standard',seed:1});
+  cg.spawnT=99;cg.headY=210;cg.bodyR=16;cg.x=90;cg.tx=140;cg.vx=180;
+  // Reverse direction mid-turn while a berry passes beside the Echo's body
+  C.moveTo(cg,50);
+  cg.items=[{x:86,x0:86,y:218,v:60,gold:false,id:1,sway:0,ph:0}];
+  C.step(cg,1/60);
+  ok(cg.n===1&&cg.turnGrace>0,'Berry Catch mid-turn hitbox catches berry fairly while reversing');
 }
 
 console.log(`songjar+dash: ${pass}/${pass+fail} passed`);
