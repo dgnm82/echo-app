@@ -114,12 +114,14 @@ async def main():
       await pg.evaluate("CONFIG.livingSpeed=0.05;__echo.state.scene='meadow';__echo.home()");await pg.wait_for_timeout(800)
       M="""(()=>{const sr=document.getElementById('screen').getBoundingClientRect(),z=sr.width/180;const c=document.getElementById('cr');if(!c)return null;const a=c.querySelector('canvas.aura')||c.querySelector('.px-echo');
         const R=e=>{const r=e.getBoundingClientRect();return [(r.left-sr.left)/z,(r.right-sr.left)/z]};return {x:parseFloat(c.style.left),cr:R(c),au:R(a),scene:__echo.state.scene}})()"""
-      lo,hi,samples=999,-999,0;best=None
+      lo,hi,samples=999,-999,0;best=None;shotm=None
       for i in range(200):
         m=await pg.evaluate(M)
         if m and m['x']==m['x']:
           samples+=1;lo=min(lo,m['au'][0]);hi=max(hi,m['au'][1])
           if best is None or m['x']>best['x']:best=m
+          if W==390 and shotm is None and m['x']>=139.5:   # snap the review shot while the Echo is at its right-most spot (it may wander off or settle elsewhere later)
+            shotm=m;await pg.screenshot(path=f'{OUT}/meadow_wander_390.png')
         if best and best['x']>=139.5 and i>60:break
         await pg.wait_for_timeout(250)
       print(tag,'wander samples',samples,'aura x range',round(lo,1),round(hi,1),'max centre',best and best['x'])
@@ -127,12 +129,14 @@ async def main():
       check(best and best['x']<=140.01 and best['x']>=40-0.01,f'{tag}: wander centre clamped to 40..140')
       if W==390:
         for i in range(240):   # wait until the Echo stands at its right-most spot
+          if shotm is not None: break
           m=await pg.evaluate(M)
-          if m and m['x']>=139.5: break
+          if m and m['x']>=139.5: shotm=m;await pg.screenshot(path=f'{OUT}/meadow_wander_390.png');break
           await pg.wait_for_timeout(250)
-        m=await pg.evaluate(M);print('390 wander shot centre',m and m['x'],'aura',m and [round(v,1) for v in m['au']])
+        m=shotm if shotm is not None else await pg.evaluate(M)
+        if shotm is None: await pg.screenshot(path=f'{OUT}/meadow_wander_390.png')
+        print('390 wander shot centre',m and m['x'],'aura',m and [round(v,1) for v in m['au']])
         check(m and m['x']>=139.5 and m['au'][1]<=180,f'390x844: screenshot at max-right wander, aura inside: {m and m["x"]}')
-        await pg.screenshot(path=f'{OUT}/meadow_wander_390.png')
       await ctx.close()
     # reduced motion: the new heart is simply filled, no animation
     ctx,pg=await setup(b,390,844,3,'fox',errs,reduced=True)

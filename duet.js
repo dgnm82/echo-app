@@ -111,7 +111,9 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     const singers=who==='both'?[fr,cr]:[who==='friend'?fr:cr];singers.forEach(e=>e.classList.add('eibsing'));
     const k=noteMs*(o.slow?1.2:1);let t=300;const ev=[];
     notes.forEach((x,i)=>{ev.push({t:t/1000,fn:w=>{const p=EB.playNote(fam,x.s,{vol:o.soft?.8:1,when:w});if(x.harm!=null)EB.playNote(fam,x.harm,{vol:.55,when:w});
-      cue(w,()=>{light(x.s,Math.min(420,k*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit')});return p}});t+=k});
+      cue(w,()=>{light(x.s,Math.min(420,k*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit');
+      if(!RM&&W.PIXEL&&W.PIXEL.dance)[fr,cr].forEach(e=>W.PIXEL.dance(e.querySelector('.px-echo'),i))});return p}});   // Tier 2: both Echoes dance to the beat
+      t+=k});
     seq(ev);later(t+250,()=>{els.forEach(z=>z.classList.remove('lit'));fr.classList.remove('eibsing');cr.classList.remove('eibsing');done&&done()})}
   function favorStep(){try{const M=W.MusicSkill;return M&&typeof M.duetFavor==='function'?M.duetFavor(kind,poolOf(pads)):null}catch(e){return null}}
   function nextTurn(){turn++;if(turn>=D.TURNS.length)return visitEnd();kind=D.TURNS[turn];idles=0;ans.innerHTML='';ask.innerHTML='';

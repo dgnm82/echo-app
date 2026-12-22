@@ -539,3 +539,12 @@ html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.lowfx .den-moon-
 @keyframes bupop{0%{transform:scale(.3)}50%{transform:scale(1.35)}75%{transform:scale(.92)}100%{transform:scale(1)}}
 @keyframes buglow{0%{filter:drop-shadow(0 0 0 rgba(255,210,122,0))}35%{filter:drop-shadow(0 0 4px #FFD27A) drop-shadow(0 0 7px #FF8FB8)}100%{filter:drop-shadow(0 0 1.5px rgba(255,210,122,.9))}}
 @media (prefers-reduced-motion:reduce){.bondup-ui .buprog i.new,.bondup-ui .buprog i.new::before{animation:none}}
+/* Tier 2: dance-to-the-beat frames (cols 32..33) + a crisp whole-pixel bob on the beat, in Jam Pad, Band Jam (Song Jar) and Duet */
+.jp-dancer{flex:none;width:24px;height:24px;position:relative;overflow:visible;pointer-events:none}
+.jp-dancer .px-echo{position:absolute;left:-12px;top:-12px;transform:scale(.5);transform-origin:50% 50%}
+.jp-dancer .px-echo canvas.aura{display:none}
+.sjdancer{flex:none;width:24px;height:24px;position:relative;pointer-events:none;margin-left:2px}
+.sjdancer .px-echo{position:absolute;left:-12px;top:-12px;transform:scale(.5);transform-origin:50% 50%}
+.sjdancer .px-echo canvas.aura{display:none}
+.px-echo.t2dance.t2up{translate:0 -1px}
+.px-echo.t2dance.t2sway{translate:0 0}

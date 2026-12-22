@@ -382,6 +382,7 @@ function start(api){
     '<div class="jp-grid-zone">'+
       '<div class="jp-bar">'+
         '<div class="jp-status-wrap">'+
+          (api.echo?'<div class="jp-dancer" id="jp-dancer" aria-hidden="true">'+api.echo+'</div>':'')+
           '<div class="jp-beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
           '<span class="jp-status" id="jp-status">Tap a pad to record!</span>'+
         '</div>'+
@@ -423,6 +424,7 @@ function start(api){
     const b=Math.min(7,Math.floor(p*8));
     if(b!==loopBeat){
       loopBeat=b;loopBeats.forEach((d,i)=>d.classList.toggle('on',i===b));loopEl.dataset.beat=String(b+1);
+      if(window.PIXEL&&PIXEL.dance&&S.playing)PIXEL.dance('#jp-dancer .px-echo',b);   // Tier 2: the Echo dances to the beat while a loop plays
       if(!S.lowfx)gridEl.querySelectorAll('.jp-pad.playing,.jp-pad.recording').forEach(p=>{
         p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');
       });

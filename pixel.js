@@ -163,7 +163,7 @@ function event(el,kind,cb){if(!el)return;const e=EV[kind];if(el.dataset&&el.data
 function evStep(el){const v=el._ev;el.style.backgroundPosition=`${-v.i*N}px ${-v.row*N}px`;el._col='ev'+v.row+':'+v.i;auraSync(el,v.i,v.row);
   if(++v.k>=v.t[v.i]){v.k=0;v.i++;if(v.i>=v.t.length){el._ev=null;if(v.kind==='release'){el.style.visibility='hidden'}else{el.style.backgroundImage=el._base;auraSync(el,0,0)}
     try{v.cb&&v.cb()}catch(e){console.error(e)}}}}
-function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return sleepStep(el);if(el._wake)return wakeStep(el);if(el._walk)return walkStep(el);if(el._fly)return flyStep(el);
+function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return sleepStep(el);if(el._wake)return wakeStep(el);if(el._walk)return walkStep(el);if(el._fly)return flyStep(el);if(el._dance){if(Date.now()>el._dance.until)danceStop(el);else return danceStep(el)}
   const ds=el.dataset||{},st=+ds.stage||1;
   const attrEx=(el.getAttribute&&el.getAttribute('data-expr'))||ds.expr;
   if(el._expr===undefined)el._expr=attrEx||'neutral';
@@ -172,6 +172,8 @@ function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return 
   let s=el._s;
   if(!s){s=el._s={i:0,hold:0,q:[],nb:rand(24,72),ne:rand(48,108),nt:rand(60,120),t:0}}
   s.t++;let col;
+  if(s.nq==null)s.nq=rand(T2.qMin,T2.qMax);
+  if(--s.nq<=0){s.nq=rand(T2.qMin,T2.qMax);if(!s.q.length&&t2QuirkOk(el)){s.q.push(...T2.quirk.map(x=>x.slice()));el.dataset.t2quirk=String((+el.dataset.t2quirk||0)+1)}}
   if(s.ex!==ex){s.ex=ex;s.si=0;s.sh=0}
   const sq=SEQ[ex];
   if(s.q.length){const [c,n]=s.q[0];col=c;if(--s.q[0][1]<=0)s.q.shift()}
@@ -188,6 +190,24 @@ function step(el){if(!el)return;if(el._ev)return evStep(el);if(el._sleep)return 
   if(ds.light&&(!ex||ex==='neutral'))col=FR.idle[s.i];
   el.style.backgroundPosition=`${-col*N}px 0px`;el._col=col;auraSync(el,col,0);if(el._pinFeet)el._pinFeet()}
 const rand=(a,b)=>a+Math.floor(Math.random()*(b-a));
+// ---- Tier 2 (Dec 22): family idle quirks + dance-to-the-beat frames baked by tools/bake_tier2.py as appended home-sheet columns 28..33
+// (28..31 family quirk: Purrlings biscuits, Wingsongs head tilt, Howlings tail chase; 32 paws/wings up + happy eyes, 33 swaying happy).
+const T2={quirk:[[28,3],[29,3],[28,2],[29,3],[30,3],[31,3],[30,2],[31,3]],qMin:110,qMax:210,danceUp:[[32,2],[33,2]],danceSway:[[33,2],[32,2]]};
+function t2HomeSheet(el){const b=el.style.backgroundImage||'';return /_f\d\.png/.test(b)&&!/_light\.png/.test(b)}
+function t2QuirkOk(el){if(lowFxNow()||!t2HomeSheet(el))return false;const cr=el.parentElement;if(!cr||cr.id!=='cr'||!el.closest('#sc'))return false;
+  if(cr.classList.contains('lvmoving')||cr.classList.contains('asleep'))return false;return ['neutral','curious','ok'].includes(el._expr||'neutral')}
+// dance: called on each beat by Jam Pad / Band Jam / Duet. Up on the beat, sway between beats; stops by itself shortly after the last beat.
+function dance(target,beat){
+  const els=typeof target==='string'?[...document.querySelectorAll(target)]:(target&&target.length!=null&&!target.style?[...target]:[target]);
+  for(const el of els){if(!el||el._ev||el._sleep||el._wake||el._walk||el._fly||lowFxNow()||!t2HomeSheet(el))continue;
+    const first=!el._dance;el._dance={b:beat==null?((el._dance?el._dance.b+1:0)):beat,k:0,until:Date.now()+2600};
+    if(first){el.classList.add('t2dance');if(el._s)el._s.q=[]}
+    clearTimeout(el._danceT);el._danceT=setTimeout(()=>danceStop(el),2700)}
+}
+function danceStop(el){if(!el||!el._dance)return;el._dance=null;el.classList.remove('t2dance','t2up','t2sway');if(el._s)el._s.q=[]}
+function danceStep(el){const d=el._dance,up=(d.b%2)===0,seq=up?T2.danceUp:T2.danceSway;
+  const col=seq[Math.floor(d.k/2)%2][0];d.k++;el.style.backgroundPosition=`${-col*N}px 0px`;el._col='t2d'+col;auraSync(el,col,0);
+  el.classList.toggle('t2up',up);el.classList.toggle('t2sway',!up)}
 setInterval(()=>document.querySelectorAll('.px-echo').forEach(step),TICK);
 // ---- integer scaling: 180x320 virtual phone screen (the CORE: every tap target and UI lives here), largest whole device-pixel multiple.
 // Phone graphics (Dec 13): the core sits centred in the safe area when it fits (notch / home indicator), and the bars around it are
@@ -346,7 +366,9 @@ function applySleepSheet(el){
   if(u&&fb!==s&&MISS[u]==null){MISS[u]=1;const im=new Img();im.onload=()=>{MISS[u]=0};im.onerror=()=>{MISS[u]=2;if(el&&(el._sleep||el._wake))el.style.backgroundImage=fb};im.src=u}
 }
 function sleep(el,on){if(!el||el._ev)return;if(!el._base)el._base=el.style.backgroundImage;
-  if(on&&!el._sleep){if(el._fly)fly(el,false);el._sleep={i:0,k:0,st:rand(72,120)};applySleepSheet(el);sleepStep(el)}
+  if(on&&!el._sleep){if(el._fly)fly(el,false);danceStop(el);el._sleep={i:0,k:0,st:rand(72,120)};
+    if(!lowFxNow()&&t2HomeSheet(el)&&el.closest&&el.closest('#sc'))el._sleep.doze=[[FR.sl1,2],[FR.nap1,1]];   // Tier 2: drowsy sit, then an eyes-shut nod, then the curled sleep pose
+    else applySleepSheet(el);sleepStep(el)}
   else if(!on&&el._sleep){el._sleep=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0)}}
 // wander v1: side-on walk sheet ..._walk.png (13 cols)
 const WALK={walk:[[0,2],[1,2],[2,2],[3,2],[4,2],[5,2]],trot:[[6,1],[7,1],[8,1],[9,1]],pounce:[[10,6],[11,6],[12,3]]};
@@ -360,8 +382,10 @@ function wake(el,cb){if(!el){cb&&cb();return}if(!el._base)el._base=el.style.back
   if(!was||lowFxNow()){el._wake=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0);cb&&cb();return}
   applySleepSheet(el);el._wake={q:[[2,3],[1,3],[0,3],[3,4]],i:0,k:0,cb};wakeStep(el)}
 function wakeStep(el){const w=el._wake,[c,h]=w.q[w.i];el.style.backgroundPosition=`${-c*N}px 0px`;el._col='sl'+c;auraSync(el,c,0);
-  if(++w.k>=h){w.k=0;w.i++;if(w.i>=w.q.length){el._wake=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0);const cb=w.cb;cb&&cb()}}}
-const SLP=[0,1,2,1];function sleepStep(el){const z=el._sleep;let col=lowFxNow()?0:SLP[z.i];if(!lowFxNow()){if(--z.st<=0&&z.k===0){z.stir=4;z.st=rand(72,120)}if(z.stir>0){z.stir--;col=3}else if(++z.k>=7){z.k=0;z.i=(z.i+1)%4}}
+  if(++w.k>=h){w.k=0;w.i++;if(w.i>=w.q.length){el._wake=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0);if(!lowFxNow()&&t2HomeSheet(el)&&el._s)el._s.q=[[FR.blink,3],[FR.cur1,2]];   // Tier 2: wake settle, a slow blink then a little look-around before idle
+    const cb=w.cb;cb&&cb()}}}
+const SLP=[0,1,2,1];function sleepStep(el){const z=el._sleep;
+  if(z.doze){const [c,h]=z.doze[0];el.style.backgroundPosition=`${-c*N}px 0px`;el._col=c;auraSync(el,c,0);z.doze[0]=[c,h-1];if(h-1<=0){z.doze.shift();if(!z.doze.length){z.doze=null;applySleepSheet(el)}}return}let col=lowFxNow()?0:SLP[z.i];if(!lowFxNow()){if(--z.st<=0&&z.k===0){z.stir=4;z.st=rand(72,120)}if(z.stir>0){z.stir--;col=3}else if(++z.k>=7){z.k=0;z.i=(z.i+1)%4}}
   el.style.backgroundPosition=`${-col*N}px 0px`;el._col='sl'+col;auraSync(el,col,0)}
 function blink(el,slow){queue(el,[[FR.blink,slow?5:2]],true)}
 function react(el,kind){
@@ -1265,7 +1289,7 @@ W.PIXEL={LEFT_NATIVE,nativeDir,flipFor,
   echo,walk,wake,sleep,glowLevel,aura,auraDraw,auraSync,
   get AURA(){return AURA},
   queue,blink,fly,whimber,POWL,POWL0,PAL0,PTWIT,
-  sheet,poseSheet,runFrames,lookOf,event,EV,react,icon,iconName,
+  sheet,poseSheet,runFrames,lookOf,event,EV,react,icon,iconName,dance,danceStop,T2,
   SEQ,EXPR,RFRAMES,REACT,variant,stageFromBond,stageNow,slyte,fit,FR,PAL,
   den:DEN,hotspots:ENV_HOTSPOTS,solar:SOLAR,
   bg:k=>`<div class="bg pxbg pxbg-${k}"></div>`

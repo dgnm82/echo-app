@@ -1255,7 +1255,7 @@ function openSongJar(){
       return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${p.source}</small></span><span class="sjph-d">${dots}</span></button>${selKey===key?bandRowHTML(key):''}</div>`;
     }).join(''):'<p class="sjempty">Play Meadow Dash or Berry Catch to catch glowing tunes for Echo It Back!</p>';
     d.innerHTML=`<div class="mcard sjcard" role="dialog" aria-label="Song Jar">
-      <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
+      <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><div class="sjdancer" id="sjdancer" aria-hidden="true">${svg(S.kind,S.g,'happy')}</div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
       <div class="sjmeter"><div class="sjcount"><b>${jar.notes}</b> glowing note${jar.notes===1?'':'s'}</div><div class="sjbar"><i style="width:${pct}%"></i></div><small>${progTxt}</small></div>
       <h2 class="sjh">Voices in Echo It Back</h2>
       <div class="sjvoices">${voicesHtml}</div>
@@ -1303,6 +1303,7 @@ function openSongJar(){
       if(!mel)return;
       playingKey=key;playingStyle=stId;
       BandJam.play(mel,stId,{
+        onBeat:ev=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo')},   // Tier 2: the Echo dances along with the band
         onStyle:s=>{playingStyle=s;d.querySelectorAll('[data-sjbj]').forEach(x=>{const on=x.dataset.sjbj===playingKey&&x.dataset.bjstyle===playingStyle;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')})},
         onStop:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}},
         onEnd:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}}
@@ -1411,7 +1412,7 @@ function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.shor
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
     onTurn:()=>{S.needs.play=clamp(S.needs.play+C.restore.play);save()},
     onDone:()=>{if($('#gs')!==gs)return;Duet.stop();endGame(true)}})})}
-function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');$('#quit').onclick=()=>{JamPad.stop();endGame(false)};JamPad.start({gs,fam:FID(),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),onDone:()=>{if($('#gs')!==gs)return;JamPad.stop();endGame(false)}})}
+function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');$('#quit').onclick=()=>{JamPad.stop();endGame(false)};JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),onDone:()=>{if($('#gs')!==gs)return;JamPad.stop();endGame(false)}})}
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
 function endGame(finished){GT++;if(sess.gameT0){NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=0}if(finished)fwTick(null,curGame);if(sess.afterOneMore){sess.afterOneMore=0;save();home();return setTimeout(()=>{talk(B('after_one_more'),2600);setTimeout(fwTimeToGo,2700)},500)}if(window.NeedSelect)NeedSelect.pressures(S.needs,CID(),tod());if(finished){needMet('playful');S.needs.play=clamp(S.needs.play+C.restore.playFinish);if(window.SongJar&&['pairs','dig','stack','eib'].includes(curGame))SongJar.addNotes(2,curGame)}save();home();if(finished)talk(B('game_end'));maybeChat()}
