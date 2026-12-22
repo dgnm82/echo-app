@@ -1,0 +1,207 @@
+/* Project Echo — 12-Pad Jam Pad (Live Loop Station)
+   Sized in Echo's 180px logical pixel coordinate system (scaled ~2.1x by #screen on 390x844 and 375x667).
+   Portrait-first two-zone layout: 3x4 12-pad loop grid + live playable instrument deck. */
+
+#screen.stretch #app > #gs.jampadgame{margin-top:0!important}
+#gs.jampadgame{
+  background:radial-gradient(circle at 50% 0%,#4E3A85 0%,#2E2252 58%,#20173B 100%)!important;
+  display:flex;flex-direction:column;overflow:hidden!important;padding:0!important;
+}
+#gs.jampadgame > .bubble#b{display:none!important}
+
+/* Top bar compact tempo + play pills (sized so "Jam Pad" never truncates) */
+#screen .top:has(.jp-topbtn) b{flex:0 1 auto;font-size:8px;letter-spacing:0}
+#screen .top .jp-topbtn{
+  appearance:none;border:1px solid rgba(59,42,92,.35);border-radius:999px;
+  background:#FFF8E8;color:#3B2A5C;
+  font:700 6px/1 Fredoka,system-ui,sans-serif;
+  padding:3px 5px;min-height:17px;min-width:0;
+  display:inline-flex;align-items:center;justify-content:center;gap:2px;
+  cursor:pointer;white-space:nowrap;flex:none;
+  box-shadow:0 1.5px 0 rgba(35,22,64,.35);transition:transform .08s ease,background .15s ease;
+}
+#screen .top .jp-topbtn:active{transform:translateY(.5px)}
+#screen .top .jp-play{min-width:19px;background:#FFD166;color:#3B2A5C;font-size:6.5px}
+#screen .top .jp-play.on{background:#6EE7B7;color:#1D3D35}
+
+/* Root container inside #gs */
+.jp-root{
+  display:flex;flex-direction:column;justify-content:space-between;
+  width:100%;height:100%;box-sizing:border-box;
+  padding:5px 5px 6px;gap:5px;overflow:hidden;
+  font-family:Fredoka,system-ui,sans-serif;color:#FFF8EC;
+}
+
+/* Top zone: 3x4 12-pad loop grid */
+.jp-grid-zone{
+  display:flex;flex-direction:column;gap:4px;flex:1 1 54%;min-height:0;
+}
+
+.jp-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:3px;
+  padding:3px 5px;border-radius:8px;
+  background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);
+  flex:none;min-width:0;
+}
+.jp-status-wrap{display:flex;align-items:center;gap:4px;min-width:0;flex:1;overflow:hidden}
+.jp-beats{display:flex;align-items:center;gap:2px;flex:none}
+.jp-beats i{
+  display:block;width:4px;height:4px;border-radius:50%;
+  background:rgba(255,255,255,.28);transition:transform .08s ease,background .08s ease;
+}
+.jp-beats i.on{background:#FFD166;transform:scale(1.35);box-shadow:0 0 4px #FFD166}
+.jp-status{
+  font-size:5.8px;font-weight:600;color:#FFF5DE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+}
+.jp-tools{display:flex;align-items:center;gap:3px;flex:none}
+.jp-tool{
+  appearance:none;border:1px solid rgba(255,255,255,.28);border-radius:5px;
+  background:rgba(255,255,255,.15);color:#FFF8EC;
+  font:600 5.5px/1 Fredoka,system-ui,sans-serif;padding:3px 4.5px;min-height:0;min-width:0;
+  cursor:pointer;white-space:nowrap;box-shadow:none;
+}
+.jp-tool.on{background:#FF7B6B;border-color:#FFF;color:#FFF}
+.jp-tool.armed{background:#F43F5E;border-color:#FFF;color:#FFF}
+
+.jp-grid{
+  display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);
+  gap:4px;flex:1;min-height:0;
+}
+
+.jp-pad{
+  position:relative;appearance:none;border-radius:8px;min-height:0;min-width:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  cursor:pointer;overflow:hidden;padding:2px;
+  font-family:Fredoka,system-ui,sans-serif;
+  transition:transform .08s ease,box-shadow .16s ease,background .16s ease,opacity .16s ease;
+  user-select:none;-webkit-tap-highlight-color:transparent;
+}
+.jp-pad:active{transform:scale(.95)}
+.jp-pad-num{
+  position:absolute;top:2px;left:3.5px;font-size:5px;font-weight:700;opacity:.7;line-height:1;
+}
+.jp-pad.empty{
+  background:rgba(255,248,236,.11);border:1px dashed rgba(255,248,236,.32);color:#FFF5DE;box-shadow:none;
+}
+.jp-pad-plus{font-size:10px;font-weight:600;opacity:.55;line-height:1}
+
+.jp-pad.counting{
+  background:rgba(255,209,102,.3);border:1.5px solid #FFD166;color:#FFF8EC;
+  box-shadow:0 0 8px rgba(255,209,102,.6);
+}
+.jp-pad-big{font-size:13px;font-weight:700;line-height:1;color:#FFD166}
+
+.jp-pad.recording{
+  background:rgba(244,63,94,.34);border:1.5px solid #FF6B81;color:#FFF;
+  box-shadow:0 0 9px rgba(244,63,94,.65);
+}
+.jp-pad-rec{font-size:5px;font-weight:700;letter-spacing:.2px;color:#FFE4E6}
+.jp-rec-bar{
+  position:absolute;left:0;bottom:0;height:2.5px;background:#FFD166;border-radius:0 2px 0 0;
+  transition:width .08s linear;
+}
+
+.jp-pad.playing{
+  background:linear-gradient(160deg,var(--pc,#FFB84D),rgba(42,30,74,.22));
+  background-color:var(--pc,#FFB84D);
+  border:1.5px solid rgba(255,255,255,.9);color:#23183D;
+  box-shadow:0 2px 0 rgba(20,12,42,.38),0 0 8px var(--pg,rgba(255,184,77,.55));
+}
+.jp-pad.playing .jp-pad-num{color:#23183D;opacity:.8}
+.jp-pad.playing.pulse{transform:scale(1.03);filter:brightness(1.08)}
+
+.jp-pad.muted{
+  background:rgba(255,255,255,.09);border:1px solid var(--pc,#A78BFA);color:#EAE2FF;opacity:.62;box-shadow:none;
+}
+.jp-pad.pending{border-style:dashed;box-shadow:0 0 6px rgba(255,209,102,.55)}
+.jp-pad.erasable{border-color:#FF7B6B!important;box-shadow:0 0 0 1.5px rgba(255,123,107,.6)!important}
+
+.jp-pad-ico{font-size:11px;line-height:1}
+.jp-pad-lbl{font-size:5px;font-weight:700;line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Bottom zone: Live Playable Instrument Deck */
+.jp-deck-zone{
+  display:flex;flex-direction:column;gap:4px;flex:1 1 44%;min-height:0;
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);
+  border-radius:10px;padding:4px;box-sizing:border-box;
+}
+
+.jp-inst-strip{
+  display:flex;align-items:center;gap:3px;overflow-x:auto;overflow-y:hidden;
+  scrollbar-width:none;padding:1px 0 2px;flex:none;
+}
+.jp-inst-strip::-webkit-scrollbar{display:none}
+
+.jp-inst{
+  appearance:none;border:1px solid rgba(255,255,255,.25);border-radius:999px;
+  background:rgba(255,255,255,.13);color:#FFF5DE;
+  font:600 6px/1 Fredoka,system-ui,sans-serif;
+  padding:3.5px 6px;min-height:0;min-width:0;
+  display:inline-flex;align-items:center;gap:2.5px;
+  white-space:nowrap;flex:none;cursor:pointer;box-shadow:none;
+  transition:transform .08s ease,background .14s ease,border-color .14s ease;
+}
+.jp-inst:active{transform:scale(.96)}
+.jp-inst.on{
+  background:var(--ic,#FFB84D);border-color:#FFF;color:#23183D;
+  box-shadow:0 1.5px 0 rgba(20,12,42,.35);
+}
+.jp-inst-ico{font-size:7px;line-height:1}
+
+/* Playable pads: 2x2 drums OR 2x4 melody */
+.jp-play-pads{
+  display:grid;gap:4px;flex:1;min-height:0;
+}
+.jp-play-pads.drums{
+  grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);
+}
+.jp-play-pads.melody{
+  grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);
+}
+
+.jp-dpad,.jp-mpad{
+  appearance:none;border-radius:9px;border:1.5px solid rgba(255,255,255,.82);
+  min-height:0;min-width:0;padding:2px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;
+  font-family:Fredoka,system-ui,sans-serif;color:#23183D;
+  box-shadow:0 2px 0 rgba(20,12,42,.38);
+  transition:transform .06s ease,filter .08s ease,box-shadow .06s ease;
+}
+.jp-dpad{background:var(--dc,#FF7B6B)}
+.jp-mpad{background:var(--mc,#5CC8FF)}
+.jp-dpad.hit,.jp-mpad.hit,.jp-dpad:active,.jp-mpad:active{
+  transform:translateY(1.5px) scale(.97);box-shadow:0 .5px 0 rgba(20,12,42,.38);filter:brightness(1.12);
+}
+.jp-dpad-ico{font-size:14px;line-height:1}
+.jp-dpad-lbl{font-size:7.5px;font-weight:700;line-height:1}
+.jp-mpad-lbl{font-size:8px;font-weight:700;line-height:1}
+
+/* Game end card: Unlock celebration banner + Meadow Dash "Your run song" row (180px logical scale) */
+#gs:has(.g2card) .bubble:empty{display:none!important}
+.g2card:has(.g2unlock),.g2card:has(.g2runsong){top:40px!important;gap:4px;padding:6px}
+.g2unlock{
+  margin:2px 0;padding:4px 5px;border-radius:7px;
+  background:linear-gradient(135deg,#FFF3C4 0%,#FFE1A8 100%);
+  border:1px solid #F59E42;color:#3B2A5C;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.g2unlock-t{font:700 6.5px/1.2 Fredoka,system-ui,sans-serif;text-align:center}
+.g2unlock-btn{
+  background:#5B42A8!important;color:#FFF!important;border-color:#3B2A5C!important;
+  font-size:6px!important;padding:3px 7px!important;min-height:16px!important;line-height:1!important;
+}
+.g2runsong{
+  display:flex;align-items:center;justify-content:center;gap:4px;margin:2px 0;flex-wrap:nowrap;
+}
+.g2rs-play,.g2rs-save{
+  font-size:6px!important;padding:3px 5px!important;min-height:16px!important;line-height:1!important;
+  flex:1;white-space:nowrap;
+}
+.g2rs-play{background:#FFF6DE!important;color:#3B2A5C!important}
+.g2rs-save{background:#6EE7B7!important;color:#1D3D35!important}
+.g2rs-save.saved{background:#D1FAE5!important;opacity:.85}
+
+@media (prefers-reduced-motion:reduce){
+  .jp-pad,.jp-beats i,.jp-dpad,.jp-mpad{transition:none!important}
+}

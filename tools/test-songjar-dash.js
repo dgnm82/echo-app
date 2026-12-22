@@ -17,31 +17,29 @@ const R=require('../runner.js');
 const EB=require('../echoback.js');
 const EIB_DATA=JSON.parse(fs.readFileSync(path.join(__dirname,'..','music','tunes.json'),'utf8')).echo_it_back;
 
-// 1. Initial state & basic notes never locked
+// 1. Initial state & all 4 starter voices free from day 1
 SJ.clear();
 {
   const j=SJ.load();
-  ok(j.v===1&&j.notes===0&&j.voice==='natural'&&j.voices.length===1&&j.phrases.length===0,'initial Song Jar empty with Echo natural voice');
-  ok(SJ.unlockedVoices().length===1&&SJ.nextVoice().id==='musicbox','next unlock is musicbox at 10 notes');
+  ok(j.v===1&&j.notes===0&&j.voice==='natural'&&j.voices.length===4&&j.phrases.length===0,'initial Song Jar starts with all 4 starter voices unlocked');
+  ok(SJ.unlockedVoices().length===4&&SJ.nextVoice()===null,'all 4 starter voices (Echo, Music Box, Marimba, Flute) are free from day 1');
   const basePads=EB.padsFor('twitchel',1,EIB_DATA);
   ok(basePads.length>=3&&EB.padsFor('twitchel',2,EIB_DATA).length>=5,'basic Echo It Back pads always available even with 0 Song Jar notes');
 }
 
-// 2. Voice unlocks via glowing notes + setVoice / cycleVoice
+// 2. Glowing notes accumulation + setVoice / cycleVoice across all 4 free starter voices
 {
   const r1=SJ.addNotes(10,'Meadow Dash');
-  ok(r1.total===10&&r1.unlockedVoices.length===1&&r1.unlockedVoices[0].id==='musicbox','10 notes unlocks Music Box');
-  ok(SJ.setVoice('flute').id==='natural','cannot select locked flute voice');
-  ok(SJ.setVoice('musicbox').id==='musicbox','can select unlocked musicbox voice');
+  ok(r1.total===10,'10 glowing notes recorded');
+  ok(SJ.setVoice('flute').id==='flute','can select free Flute voice immediately');
+  ok(SJ.setVoice('musicbox').id==='musicbox','can select free Music Box voice');
   ok(SJ.activeVoice().id==='musicbox','activeVoice persisted as musicbox');
-  ok(SJ.cycleVoice().id==='natural','cycleVoice wraps from musicbox to natural');
-  ok(SJ.cycleVoice().id==='musicbox','cycleVoice cycles back to musicbox');
+  ok(SJ.cycleVoice().id==='marimba','cycleVoice advances from musicbox to marimba');
+  ok(SJ.cycleVoice().id==='flute','cycleVoice advances to flute');
+  ok(SJ.cycleVoice().id==='natural','cycleVoice wraps back to natural');
 
-  const r2=SJ.addNotes(15,'Berry Catch');
-  ok(r2.total===25&&r2.unlockedVoices.some(v=>v.id==='marimba'),'25 notes unlocks Marimba');
-  const r3=SJ.addNotes(20,'Meadow Dash');
-  ok(r3.total===45&&r3.unlockedVoices.some(v=>v.id==='flute'),'45 notes unlocks Soft Flute');
-  ok(SJ.unlockedVoices().length===4&&SJ.nextVoice()===null,'all 4 voices unlocked');
+  const r2=SJ.addNotes(35,'Berry Catch');
+  ok(r2.total===45&&SJ.unlockedVoices().length===4,'45 glowing notes recorded with all 4 starter voices');
 }
 
 // 3. Phrase discovery + deduplication + Echo It Back tune conversion
@@ -215,6 +213,42 @@ SJ.clear();
   cg.items=[{x:86,x0:86,y:218,v:60,gold:false,id:1,sway:0,ph:0}];
   C.step(cg,1/60);
   ok(cg.n===1&&cg.turnGrace>0,'Berry Catch mid-turn hitbox catches berry fairly while reversing');
+}
+
+
+// 9. Phase 1 Games-to-Music: Jam Pad milestone unlocks & cross-Echo persistence
+{
+  const JP=require('../jampad.js');
+  global.SongJar=SJ;
+  SJ.clear();
+  JP.clearStorage();
+  ok(JP.unlockedInstruments().length===6,'Jam Pad starts with 6 free starter instruments');
+  // Pairs: 2 boards -> bouncy_beat; 1 Listen! board -> space_pad
+  ok(SJ.recordGameStats({pairsBoards:1}).newlyUnlocked.length===0,'1 Pairs board does not unlock yet');
+  const uPairs=SJ.recordGameStats({pairsBoards:1,pairsListenBoards:1});
+  ok(uPairs.newlyUnlocked.some(u=>u.id==='bouncy_beat')&&uPairs.newlyUnlocked.some(u=>u.id==='space_pad'),'Pairs 2 boards -> Bouncy Beat & 1 Listen! -> Space Pad');
+  // Lines: 6 rows -> funky_clav
+  const uLines=SJ.recordGameStats({linesRows:6});
+  ok(uLines.newlyUnlocked.length===1&&uLines.newlyUnlocked[0].id==='funky_clav','Lines 6 rows -> Funky Clav');
+  // Catch: 1 golden -> kalimba; streak 15 -> synth_lead
+  const uCatch=SJ.recordGameStats({catchTotal:5,catchGolden:1,catchBestStreak:15});
+  ok(uCatch.newlyUnlocked.some(u=>u.id==='kalimba')&&uCatch.newlyUnlocked.some(u=>u.id==='synth_lead'),'Catch golden -> Kalimba & streak 15 -> Synth Lead');
+  // Meadow Dash: 1 burst -> steel_drum; 300m -> kit_808
+  const uDash=SJ.recordGameStats({dashBursts:1,dashBestDist:310});
+  ok(uDash.newlyUnlocked.some(u=>u.id==='steel_drum')&&uDash.newlyUnlocked.some(u=>u.id==='kit_808'),'Meadow Dash burst -> Steel Drum & 300m -> 808 Kit');
+  ok(JP.unlockedInstruments().length===13,'All 6 starter + 7 bonus Jam Pad instruments unlocked');
+  // Duplicate milestone does not re-trigger celebration
+  ok(SJ.recordGameStats({pairsBoards:5,dashBursts:5}).newlyUnlocked.length===0,'already unlocked milestones do not re-trigger');
+  // Jam Pad track persistence
+  const st=JP.load();
+  st.bpm=118;st.tracks[0]={inst:'cozy_kit',muted:false,events:[{tick:0,note:0},{tick:8,note:1}]};
+  JP.save(st);
+  const reloaded=JP.load();
+  ok(reloaded.bpm===118&&reloaded.tracks[0]&&reloaded.tracks[0].events.length===2,'Jam Pad tracks & BPM persist in echo-jampad-v1');
+  // Copy hygiene in jampad.js
+  const jsrc=fs.readFileSync(path.join(__dirname,'..','jampad.js'),'utf8');
+  ok(!/\bbond\b/i.test(jsrc),'jampad.js has no "bond"');
+  ok(!/secret\s+song/i.test(jsrc),'jampad.js has no "secret song"');
 }
 
 console.log(`songjar+dash: ${pass}/${pass+fail} passed`);

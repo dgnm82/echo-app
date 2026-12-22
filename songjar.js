@@ -1,21 +1,47 @@
-// SongJar (Wave 2): persistent child musical collection across Echoes.
+// SongJar (Wave 2 + Wave 5.2): persistent child musical collection across Echoes.
 // Lives beside the Echo save (survives farewell / New Echo; cleared only on full "Start over").
-// Basic notes in Echo It Back are never locked — the Song Jar adds fun extras:
+// Basic notes and all 4 starter voices (Echo, Music Box, Marimba, Soft Flute) are free from day 1 in both Echo It Back and Jam Pad.
+// Song Jar adds fun extras:
 //   1. Discovered 3-4 note musical phrases from games (immediately join Echo It Back's tune rotation).
-//   2. Swappable instrument voices for Echo It Back (Echo's natural voice + 3 unlockable timbres).
-// Phase 2 (Wave 4): bonus sparkle notes. Finding SPARKLE.need tunes unlocks extra high (do', re', mi') and low (low sol, low la, low ti)
-// scale notes; the child can switch them on or off for Echo It Back in the Song Jar. The basic notes are always there either way.
+//   2. Swappable starter instrument voices (all 4 free from the start).
+//   3. Bonus sparkle notes (Wave 4).
+//   4. Saved "My tunes" from Echo It Back and Meadow Dash "Your run song".
+//   5. Phase 1 Games-to-Music milestone unlocks for bonus Jam Pad instruments & drum kits.
 (function(W){
 const KEY='echo-songjar-v1';
 const TPB=24;
 
-// Instrument voices: Echo's natural voice is always unlocked; 3 extra timbres unlock via glowing notes.
+// Starter instrument voices: all 4 are free from day 1 in both Echo It Back and Jam Pad.
 const VOICES=[
-  {id:'natural',  label:"Echo's Voice", short:'Echo',      icon:'🎵', need:0,  desc:'Your Echo singing along'},
-  {id:'musicbox', label:'Music Box',    short:'Music Box', icon:'✨', need:10, desc:'Sparkly bell chimes'},
-  {id:'marimba',  label:'Marimba',      short:'Marimba',   icon:'🪵', need:25, desc:'Warm wooden taps'},
-  {id:'flute',    label:'Soft Flute',   short:'Flute',     icon:'🍃', need:45, desc:'Gentle breezy notes'}
+  {id:'natural',  label:"Echo's Voice", short:'Echo',      icon:'🎵', need:0, desc:'Your Echo singing along'},
+  {id:'musicbox', label:'Music Box',    short:'Music Box', icon:'✨', need:0, desc:'Sparkly bell chimes'},
+  {id:'marimba',  label:'Marimba',      short:'Marimba',   icon:'🪵', need:0, desc:'Warm wooden taps'},
+  {id:'flute',    label:'Soft Flute',   short:'Flute',     icon:'🍃', need:0, desc:'Gentle breezy notes'}
 ];
+
+// Phase 1 Games-to-Music bonus Jam Pad instrument unlocks (carry across Echoes).
+const JAM_UNLOCKS=[
+  {id:'bouncy_beat', name:'Bouncy Beat', icon:'🪘', type:'drums',  check:s=>s.pairsBoards>=2},
+  {id:'funky_clav',  name:'Funky Clav',  icon:'🎹', type:'melody', check:s=>s.linesRows>=6},
+  {id:'kalimba',     name:'Kalimba',     icon:'🌴', type:'melody', check:s=>s.catchTotal>=30||s.catchGolden>=1},
+  {id:'steel_drum',  name:'Steel Drum',  icon:'🏝️', type:'melody', check:s=>s.dashBursts>=1},
+  {id:'space_pad',   name:'Space Pad',   icon:'🌌', type:'melody', check:s=>s.pairsListenBoards>=1},
+  {id:'synth_lead',  name:'Synth Lead',  icon:'⚡', type:'melody', check:s=>s.catchBestStreak>=15},
+  {id:'kit_808',     name:'808 Kit',     icon:'🔊', type:'drums',  check:s=>s.dashBursts>=5||s.dashBestDist>=300}
+];
+
+function emptyGameStats(){
+  return {
+    pairsBoards:0,
+    pairsListenBoards:0,
+    linesRows:0,
+    catchTotal:0,
+    catchGolden:0,
+    catchBestStreak:0,
+    dashBursts:0,
+    dashBestDist:0
+  };
+}
 
 // Curated real 3-4 note musical phrases (diatonic steps 0..5 so every pad tier can play them right away).
 const PHRASES=[
@@ -38,16 +64,29 @@ const SPARKLE={need:3,label:'Sparkle Notes',
 const sparkleSteps=fam=>((SPARKLE.high[fam]||[]).concat(SPARKLE.low[fam]||[])).sort((a,b)=>a-b);
 
 const MAX_MY_TUNES=12;
-function empty(){return {v:1,notes:0,voice:'natural',voices:['natural'],phrases:[],myTunes:[],sparkle:true}}
+function empty(){
+  return {
+    v:1,
+    notes:0,
+    voice:'natural',
+    voices:VOICES.map(v=>v.id),
+    phrases:[],
+    myTunes:[],
+    sparkle:true,
+    gameStats:emptyGameStats(),
+    jamUnlocks:[]
+  };
+}
 
 function voiceIds(){return VOICES.map(v=>v.id)}
 function voiceById(id){return VOICES.find(v=>v.id===id)||VOICES[0]}
 function phraseById(id){return PHRASES.find(p=>p.id===id)||null}
+function jamUnlockInfo(id){return JAM_UNLOCKS.find(u=>u.id===id)||null}
 
 function normPhrase(p){
   if(!p||typeof p!=='object')return null;
   const base=p.id?phraseById(p.id):null;
-  const steps=Array.isArray(p.steps)&&p.steps.length>=3?p.steps.map(x=>Math.max(-6,Math.min(13,x|0)))   // Wave 4: found tunes may use the bonus low / high sparkle notes
+  const steps=Array.isArray(p.steps)&&p.steps.length>=3?p.steps.map(x=>Math.max(-6,Math.min(13,x|0)))
     :base?base.steps.slice():null;
   if(!steps)return null;
   return {
@@ -62,7 +101,7 @@ function normPhrase(p){
 
 function normMyTune(t,idx){
   if(!t||typeof t!=='object')return null;
-  const steps=Array.isArray(t.steps)&&t.steps.length>=2?t.steps.slice(0,16).map(x=>Math.max(-6,Math.min(13,x|0))):null;
+  const steps=Array.isArray(t.steps)&&t.steps.length>=2?t.steps.slice(0,24).map(x=>Math.max(-6,Math.min(13,x|0))):null;
   if(!steps)return null;
   const ticks=Array.isArray(t.ticks)&&t.ticks.length===steps.length?t.ticks.map(x=>Math.max(6,Math.min(48,x|0))):steps.map(()=>12);
   return {
@@ -74,6 +113,15 @@ function normMyTune(t,idx){
     fam:String(t.fam||'twitchel'),
     savedAt:typeof t.savedAt==='number'?t.savedAt:Date.now()
   };
+}
+
+function normGameStats(raw){
+  const base=emptyGameStats();
+  if(!raw||typeof raw!=='object')return base;
+  for(const k of Object.keys(base)){
+    base[k]=Math.max(0,Math.floor(+raw[k]||0));
+  }
+  return base;
 }
 
 function repair(j){
@@ -99,7 +147,13 @@ function repair(j){
       if(mt&&!mySeen.has(mt.id)){mySeen.add(mt.id);myTunes.push(mt)}
     }
   }
-  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false};   // Phase 1 jars (no sparkle field) start with sparkle notes on
+  const gameStats=normGameStats(j.gameStats);
+  const validJam=new Set(JAM_UNLOCKS.map(u=>u.id));
+  const jamSet=new Set();
+  if(Array.isArray(j.jamUnlocks))for(const id of j.jamUnlocks)if(validJam.has(id))jamSet.add(id);
+  for(const u of JAM_UNLOCKS)if(u.check(gameStats))jamSet.add(u.id);
+  const jamUnlocks=JAM_UNLOCKS.map(u=>u.id).filter(id=>jamSet.has(id));
+  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false,gameStats,jamUnlocks};
 }
 
 function storage(){try{return W.localStorage}catch(e){return null}}
@@ -168,6 +222,49 @@ function discoverPhrase(opts){
   return {phrase:entry,isNew:true,jar:saved};
 }
 
+// Phase 1 Games-to-Music: update lifetime game stats and unlock any newly earned Jam Pad bonus instruments.
+function recordGameStats(delta){
+  delta=delta||{};
+  const jar=load();
+  const before=new Set(jar.jamUnlocks||[]);
+  const gs=jar.gameStats||emptyGameStats();
+  const addKeys=['pairsBoards','pairsListenBoards','linesRows','catchTotal','catchGolden','dashBursts'];
+  const maxKeys=['catchBestStreak','dashBestDist'];
+  for(const k of addKeys){
+    const v=Math.max(0,Math.floor(+delta[k]||0));
+    if(v>0)gs[k]=(gs[k]||0)+v;
+  }
+  for(const k of maxKeys){
+    const v=Math.max(0,Math.floor(+delta[k]||0));
+    if(v>(gs[k]||0))gs[k]=v;
+  }
+  jar.gameStats=gs;
+  const newlyUnlocked=[];
+  for(const u of JAM_UNLOCKS){
+    if(u.check(gs)&&!before.has(u.id)){
+      jar.jamUnlocks.push(u.id);
+      newlyUnlocked.push({id:u.id,name:u.name,icon:u.icon,type:u.type});
+    }
+  }
+  const saved=repair(jar);
+  save(saved);
+  return {newlyUnlocked,jamUnlocks:saved.jamUnlocks.slice(),gameStats:Object.assign({},saved.gameStats),jar:saved};
+}
+
+function jamUnlocks(jar){
+  const j=jar?repair(jar):load();
+  return (j.jamUnlocks||[]).slice();
+}
+
+function unlockJam(id){
+  const info=jamUnlockInfo(id);
+  if(!info)return false;
+  const jar=load();
+  if(!jar.jamUnlocks.includes(id))jar.jamUnlocks.push(id);
+  save(jar);
+  return true;
+}
+
 function unlockedVoices(jar){
   const j=jar?repair(jar):load();
   return VOICES.filter(v=>j.voices.includes(v.id));
@@ -205,10 +302,8 @@ function cycleVoice(){
 function sparkleUnlocked(jar){const j=jar?repair(jar):load();return j.phrases.length>=SPARKLE.need}
 function sparkleOn(jar){const j=jar?repair(jar):load();return j.phrases.length>=SPARKLE.need&&j.sparkle!==false}
 function setSparkle(on){const jar=load();jar.sparkle=!!on;save(jar);return sparkleOn(jar)}
-// the bonus steps to add beside the child's pads (none while locked or switched off)
 function bonusPads(fam,basePads,jar){if(!sparkleOn(jar))return [];const have=new Set(basePads||[]);return sparkleSteps(fam).filter(s=>!have.has(s))}
 
-// Convert a SongJar phrase to Echo It Back note tuples [[degree, oct, ticks], ...]
 function toEibNotes(steps){
   return (steps||[]).map(s=>{
     const o=Math.floor(s/7),d=((s%7)+7)%7+1;
@@ -216,7 +311,6 @@ function toEibNotes(steps){
   });
 }
 
-// Return discovered phrases formatted as Echo It Back tunes that fit the given playable pads.
 function eibTunes(pads,jar){
   const j=jar?repair(jar):load();
   const allow=Array.isArray(pads)&&pads.length?new Set(pads):null;
@@ -234,7 +328,6 @@ function eibTunes(pads,jar){
   return out;
 }
 
-// Helper for dev / testing: unlock all voices and optionally add sample phrases.
 function unlockAll(withPhrases){
   const jar=load();
   jar.notes=Math.max(jar.notes,50);
@@ -249,12 +342,12 @@ function unlockAll(withPhrases){
   return saved;
 }
 
-// Wave 5.1A: optional Save for child's invented "a new one" tunes (never auto-saved; survives cross-Echo farewells)
+// Wave 5.1A: optional Save for child's invented "a new one" tunes and Meadow Dash "Your run song"
 function myTunes(jar){const j=jar?repair(jar):load();return j.myTunes.slice()}
 function saveMyTune(opts){
   opts=opts||{};
   const jar=load();
-  const steps=Array.isArray(opts.steps)?opts.steps.slice(0,16).map(x=>Math.max(-6,Math.min(13,x|0))):[];
+  const steps=Array.isArray(opts.steps)?opts.steps.slice(0,24).map(x=>Math.max(-6,Math.min(13,x|0))):[];
   if(steps.length<2)return {tune:null,isNew:false,jar};
   const key=steps.join(',');
   const existing=jar.myTunes.find(t=>t.steps.join(',')===key);
@@ -284,7 +377,9 @@ function removeMyTune(id){
   return {removed:jar.myTunes.length<before,jar:saved};
 }
 
-const SJ={KEY,VOICES,PHRASES,SPARKLE,MAX_MY_TUNES,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,myTunes,saveMyTune,removeMyTune,
+const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,SPARKLE,MAX_MY_TUNES,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
+  recordGameStats,jamUnlocks,jamUnlockInfo,unlockJam,
+  myTunes,saveMyTune,removeMyTune,
   unlockedVoices,nextVoice,activeVoice,setVoice,cycleVoice,voiceById,phraseById,
   toEibNotes,eibTunes,unlockAll};
 
