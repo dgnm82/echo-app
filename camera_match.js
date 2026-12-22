@@ -1,10 +1,10 @@
 // H1: Magic Window, the on-device closest-Echo matcher (phone/web). 100% offline, RAM only: frames are sampled into one reusable
 // 360x360 canvas and overwritten. Nothing is ever uploaded, stored or saved (no toDataURL, no Blob, no storage, no network).
-//  Stage 0  person/face drop gate: FaceDetector (Shape Detection API, on-device) when present, plus a skin-tone gate on the
-//           centre crop. Any hit drops the frame and shows the wordless "animals & toys only" badge.
-//  Stage 1  closest Echo species: a native/bundled classifier via window.ECHO_VISION (iOS Vision/CoreML through Capacitor) mapped
-//           through the taxonomy matrix. Without one, the web testbed uses dominant colour + shape/texture features against
-//           per-species prototypes. A low-confidence result means unmatched (H2: the picker is the fallback).
+//  Stage 0  person/face drop gate: on-device BlazeFace (via window.ECHO_VISION.detectFaces) or native FaceDetector when present,
+//           plus a skin-tone gate on the centre crop. Any hit drops the frame and shows the wordless "animals & toys only" badge.
+//  Stage 1  closest Echo species: on-device EfficientNet-Lite0 / native classifier via window.ECHO_VISION mapped through the
+//           taxonomy matrix. Without one, the web testbed uses dominant colour + shape/texture features against per-species
+//           prototypes. A low-confidence result means unmatched (H2: the picker is the fallback).
 //  Stage 2  OKLab colour snap: the subject's dominant coat colour snaps to the nearest chip in that Echo's family (f.chips).
 //  Stage 3  is UI (game.js orCamera): freeze 120 ms, 24-note dissolve within 450 ms, home sound, then straight to orInvite().
 (function(){'use strict';const W=typeof window!=='undefined'?window:globalThis;
@@ -16,22 +16,125 @@ function oklab(r,g,b){const R=lin(r),G=lin(g),B=lin(b);
   return [0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s]}
 const okHex=h=>oklab(...hex2rgb(h));
 const dE=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);
-// ---------- taxonomy matrix (any recognised label -> closest Echo species), for native/bundled classifiers
+// ---------- taxonomy matrix (ImageNet-1k + native vision labels -> closest Echo species in families.js)
 const TAXONOMY={
-  dog:['dog'],puppy:['dog'],hound:['dog'],retriever:['dog'],terrier:['dog'],poodle:['dog'],canine:['dog','fox','wolf','coyote'],
-  fox:['fox'],'red fox':['fox'],'arctic fox':['fox'],wolf:['wolf'],'grey wolf':['wolf'],husky:['wolf','dog'],coyote:['coyote'],jackal:['coyote'],dingo:['coyote'],
-  bird:['bird'],songbird:['bird'],sparrow:['bird'],robin:['bird'],finch:['bird'],parrot:['bird'],owl:['owl'],duck:['duck'],goose:['duck'],swan:['duck'],
-  dove:['dove'],pigeon:['pigeon'],crow:['crow'],raven:['crow'],magpie:['crow'],eagle:['eagle'],hawk:['eagle'],falcon:['eagle'],chicken:['chicken'],hen:['chicken'],rooster:['chicken'],chick:['chicken'],gull:['gull'],seagull:['gull'],penguin:['gull','duck'],
-  cat:['cat'],kitten:['cat'],kitty:['cat'],feline:['cat','lion','tiger','leopard','cheetah','snowleopard','lynx'],lion:['lion'],lioness:['lion'],tiger:['tiger'],leopard:['leopard'],jaguar:['leopard'],panther:['leopard'],
-  cheetah:['cheetah'],'snow leopard':['snowleopard'],lynx:['lynx'],bobcat:['lynx'],caracal:['lynx'],
-  // nearest semantic neighbour for other animals and plushies
-  bear:['dog'],'teddy bear':['dog'],raccoon:['fox'],squirrel:['fox'],rabbit:['cat'],bunny:['cat'],mouse:['cat'],hamster:['cat'],
-  bat:['owl'],butterfly:['bird'],horse:['dog'],deer:['fox'],cow:['dog'],sheep:['dog'],pig:['dog'],
+  // generic canines & dogs
+  dog:['dog'],puppy:['dog'],hound:['dog'],retriever:['dog'],terrier:['dog'],poodle:['dog'],spaniel:['dog'],
+  shepherd:['dog'],collie:['dog'],corgi:['dog'],canine:['dog','fox','wolf','coyote'],
+  // ImageNet-1k dog breeds (indices 151-268)
+  chihuahua:['dog'],'japanese spaniel':['dog'],'maltese dog':['dog'],maltese:['dog'],pekinese:['dog'],pekingese:['dog'],
+  'shih-tzu':['dog'],'blenheim spaniel':['dog'],papillon:['dog'],'toy terrier':['dog'],'rhodesian ridgeback':['dog'],
+  'afghan hound':['dog'],basset:['dog'],'basset hound':['dog'],beagle:['dog'],bloodhound:['dog'],bluetick:['dog'],
+  'black-and-tan coonhound':['dog'],'walker hound':['dog'],'english foxhound':['dog'],redbone:['dog'],borzoi:['dog'],
+  'irish wolfhound':['dog'],'italian greyhound':['dog'],greyhound:['dog'],whippet:['dog'],'ibizan hound':['dog'],
+  'norwegian elkhound':['dog'],otterhound:['dog'],saluki:['dog'],'scottish deerhound':['dog'],weimaraner:['dog'],
+  'staffordshire bullterrier':['dog'],'american staffordshire terrier':['dog'],'bedlington terrier':['dog'],
+  'border terrier':['dog'],'kerry blue terrier':['dog'],'irish terrier':['dog'],'norfolk terrier':['dog'],
+  'norwich terrier':['dog'],'yorkshire terrier':['dog'],'wire-haired fox terrier':['dog'],'lakeland terrier':['dog'],
+  'sealyham terrier':['dog'],airedale:['dog'],cairn:['dog'],'australian terrier':['dog'],'dandie dinmont':['dog'],
+  'boston bull':['dog'],'boston terrier':['dog'],'miniature schnauzer':['dog'],'giant schnauzer':['dog'],
+  'standard schnauzer':['dog'],schnauzer:['dog'],'scotch terrier':['dog'],'scottish terrier':['dog'],
+  'tibetan terrier':['dog'],'silky terrier':['dog'],'soft-coated wheaten terrier':['dog'],
+  'west highland white terrier':['dog'],lhasa:['dog'],'lhasa apso':['dog'],'flat-coated retriever':['dog'],
+  'curly-coated retriever':['dog'],'golden retriever':['dog'],'labrador retriever':['dog'],
+  'chesapeake bay retriever':['dog'],'german short-haired pointer':['dog'],vizsla:['dog'],'english setter':['dog'],
+  'irish setter':['dog'],'gordon setter':['dog'],'brittany spaniel':['dog'],clumber:['dog'],'english springer':['dog'],
+  'welsh springer spaniel':['dog'],'cocker spaniel':['dog'],'sussex spaniel':['dog'],'irish water spaniel':['dog'],
+  kuvasz:['dog'],schipperke:['dog'],groenendael:['dog'],malinois:['dog'],briard:['dog'],kelpie:['dog'],
+  komondor:['dog'],'old english sheepdog':['dog'],'shetland sheepdog':['dog'],'border collie':['dog'],
+  'bouvier des flandres':['dog'],rottweiler:['dog'],'german shepherd':['dog'],doberman:['dog'],
+  'miniature pinscher':['dog'],'greater swiss mountain dog':['dog'],'bernese mountain dog':['dog'],
+  appenzeller:['dog'],entlebucher:['dog'],boxer:['dog'],'bull mastiff':['dog'],bullmastiff:['dog'],
+  'tibetan mastiff':['dog'],mastiff:['dog'],'french bulldog':['dog'],bulldog:['dog'],'great dane':['dog'],
+  'saint bernard':['dog'],'eskimo dog':['dog'],malamute:['dog'],'siberian husky':['dog'],husky:['dog','wolf'],
+  dalmatian:['dog'],affenpinscher:['dog'],basenji:['dog'],pug:['dog'],leonberg:['dog'],newfoundland:['dog'],
+  'great pyrenees':['dog'],samoyed:['dog'],pomeranian:['dog'],chow:['dog'],'chow chow':['dog'],keeshond:['dog'],
+  'brabancon griffon':['dog'],pembroke:['dog'],'pembroke welsh corgi':['dog'],cardigan:['dog'],'cardigan welsh corgi':['dog'],
+  'toy poodle':['dog'],'miniature poodle':['dog'],'standard poodle':['dog'],'mexican hairless':['dog'],
+  dachshund:['dog'],'pit bull':['dog'],'pitbull':['dog'],akita:['dog'],'shiba inu':['dog'],
+  // wild canines (ImageNet-1k 269-280)
+  fox:['fox'],'red fox':['fox'],'kit fox':['fox'],'arctic fox':['fox'],'grey fox':['fox'],'gray fox':['fox'],
+  wolf:['wolf'],'timber wolf':['wolf'],'white wolf':['wolf'],'red wolf':['wolf'],'grey wolf':['wolf'],'gray wolf':['wolf'],
+  coyote:['coyote'],jackal:['coyote'],dingo:['coyote'],dhole:['coyote'],'african hunting dog':['coyote'],hyena:['coyote'],
+  // domestic cats & big cats (ImageNet-1k 281-293)
+  cat:['cat'],kitten:['cat'],kitty:['cat'],tabby:['cat'],'tiger cat':['cat'],'persian cat':['cat'],
+  'siamese cat':['cat'],'egyptian cat':['cat'],'domestic cat':['cat'],
+  feline:['cat','lion','tiger','leopard','cheetah','snowleopard','lynx'],
+  lion:['lion'],lioness:['lion'],tiger:['tiger'],leopard:['leopard'],jaguar:['leopard'],panther:['leopard'],
+  cheetah:['cheetah'],'snow leopard':['snowleopard'],lynx:['lynx'],bobcat:['lynx'],caracal:['lynx'],cougar:['lynx'],puma:['lynx'],'mountain lion':['lynx'],
+  // birds (ImageNet-1k 7-24, 80-100, 127-146 + common backyard/wild birds)
+  bird:['bird'],songbird:['bird'],sparrow:['bird'],robin:['bird'],finch:['bird'],parrot:['bird'],
+  brambling:['bird'],goldfinch:['bird'],'house finch':['bird'],junco:['bird'],'indigo bunting':['bird'],
+  bulbul:['bird'],jay:['bird'],'blue jay':['bird'],chickadee:['bird'],'water ouzel':['bird'],ostrich:['bird'],
+  'african grey':['bird'],macaw:['bird'],'sulphur-crested cockatoo':['bird'],cockatoo:['bird'],lorikeet:['bird'],
+  coucal:['bird'],'bee eater':['bird'],hornbill:['bird'],hummingbird:['bird'],jacamar:['bird'],toucan:['bird'],
+  kingfisher:['bird'],cardinal:['bird'],bluebird:['bird'],canary:['bird'],wren:['bird'],swallow:['bird'],
+  starling:['bird'],woodpecker:['bird'],flamingo:['bird'],
+  owl:['owl'],'great grey owl':['owl'],'barn owl':['owl'],'snowy owl':['owl'],'horned owl':['owl'],'screech owl':['owl'],
+  duck:['duck'],drake:['duck'],mallard:['duck'],'red-breasted merganser':['duck'],goose:['duck'],swan:['duck'],'black swan':['duck'],
+  'american coot':['duck'],'european gallinule':['duck'],
+  dove:['dove'],'mourning dove':['dove'],pigeon:['pigeon'],'rock pigeon':['pigeon'],
+  crow:['crow'],raven:['crow'],magpie:['crow'],jackdaw:['crow'],
+  eagle:['eagle'],'bald eagle':['eagle'],'golden eagle':['eagle'],hawk:['eagle'],falcon:['eagle'],kite:['eagle'],vulture:['eagle'],osprey:['eagle'],
+  chicken:['chicken'],hen:['chicken'],cock:['chicken'],rooster:['chicken'],chick:['chicken'],'prairie chicken':['chicken'],
+  'black grouse':['chicken'],ptarmigan:['chicken'],'ruffed grouse':['chicken'],quail:['chicken'],partridge:['chicken'],peacock:['chicken'],turkey:['chicken'],
+  gull:['gull'],seagull:['gull'],albatross:['gull'],pelican:['gull'],'king penguin':['gull'],penguin:['gull'],
+  oystercatcher:['gull'],'ruddy turnstone':['gull'],'red-backed sandpiper':['gull'],redshank:['gull'],dowitcher:['gull'],
+  'white stork':['gull'],'black stork':['gull'],spoonbill:['gull'],'little blue heron':['gull'],'american egret':['gull'],
+  bittern:['gull'],crane:['gull'],limpkin:['gull'],bustard:['gull'],
+  // nearest semantic neighbour for backyard/wild mammals, bears & plushies
+  bear:['dog'],'brown bear':['dog'],'american black bear':['dog'],'ice bear':['dog'],'polar bear':['dog'],'sloth bear':['dog'],
+  'giant panda':['dog'],panda:['dog'],teddy:['dog'],'teddy bear':['dog'],
+  raccoon:['fox'],squirrel:['fox'],'fox squirrel':['fox'],'lesser panda':['fox'],'red panda':['fox'],
+  deer:['fox'],marmot:['fox'],beaver:['fox'],badger:['fox'],otter:['fox'],skunk:['fox'],weasel:['fox'],mink:['fox'],'black-footed ferret':['fox'],
+  rabbit:['cat'],'wood rabbit':['cat'],hare:['cat'],angora:['cat'],bunny:['cat'],hamster:['cat'],'guinea pig':['cat'],
+  bat:['owl'],butterfly:['bird'],monarch:['bird'],'cabbage butterfly':['bird'],'sulphur butterfly':['bird'],
+  horse:['dog'],sorrel:['dog'],cow:['dog'],ox:['dog'],sheep:['dog'],ram:['dog'],bighorn:['dog'],pig:['dog'],hog:['dog'],'wild boar':['dog'],
   'stuffed animal':[],plush:[],toy:[]};
+// Non-animal labels that contain animal words as substrings/compounds — never match these.
+const NON_ANIMAL_BLOCK=new Set([
+  'catamaran','hotdog','hot dog','dogsled','dog sled','birdhouse','bird house','foxglove','owlery',
+  'lionfish','sea lion','tiger shark','tiger beetle','wolf spider','bearskin','piggy bank',
+  'howler monkey','squirrel monkey','polecat','madagascar cat','box turtle','soup bowl','mixing bowl',
+  'horse cart','oxcart','hen-of-the-woods','computer keyboard','typewriter keyboard','oxygen mask','mailbox','pencil box']);
+// Word-boundary fallback rules for native vision / multi-word labels not listed verbatim above (ordered specific -> general).
+const KEYWORD_RULES=[
+  [/\b(?:fox terrier|foxhound|wolfhound|sheepdog|mountain dog|hunting dog)\b/,'dog'],
+  [/\b(?:terrier|retriever|spaniel|hound|shepherd|collie|setter|pointer|poodle|corgi|pomeranian|chihuahua|beagle|pug|bulldog|boxer|dachshund|schnauzer|shih-tzu|maltese|husky|malamute|samoyed|mastiff|pinscher|puppy|dog)\b/,'dog'],
+  [/\b(?:tiger cat|persian cat|siamese cat|egyptian cat|tabby|kitten|kitty|cat)\b/,'cat'],
+  [/\b(?:snow leopard)\b/,'snowleopard'],
+  [/\b(?:leopard|jaguar|panther)\b/,'leopard'],
+  [/\b(?:cheetah)\b/,'cheetah'],
+  [/\b(?:lynx|bobcat|caracal|cougar|puma)\b/,'lynx'],
+  [/\b(?:lion|lioness)\b/,'lion'],
+  [/\b(?:tiger)\b/,'tiger'],
+  [/\b(?:fox)\b/,'fox'],
+  [/\b(?:wolf)\b/,'wolf'],
+  [/\b(?:coyote|dingo|jackal)\b/,'coyote'],
+  [/\b(?:owl)\b/,'owl'],
+  [/\b(?:eagle|hawk|falcon|vulture|osprey)\b/,'eagle'],
+  [/\b(?:duck|mallard|goose|swan|merganser)\b/,'duck'],
+  [/\b(?:dove)\b/,'dove'],
+  [/\b(?:pigeon)\b/,'pigeon'],
+  [/\b(?:crow|raven|magpie)\b/,'crow'],
+  [/\b(?:chicken|rooster|hen|grouse|quail|partridge|peacock)\b/,'chicken'],
+  [/\b(?:gull|seagull|pelican|albatross|penguin|heron|egret|stork)\b/,'gull'],
+  [/\b(?:bird|robin|finch|jay|sparrow|parrot|macaw|cockatoo|hummingbird|toucan|kingfisher|chickadee|bunting|cardinal|woodpecker)\b/,'bird'],
+  [/\b(?:squirrel|raccoon|deer|otter|badger|beaver)\b/,'fox'],
+  [/\b(?:rabbit|hare|bunny|hamster)\b/,'cat'],
+  [/\b(?:bear|teddy)\b/,'dog']
+];
+function lookupLabel(k,animals){
+  if(!k||NON_ANIMAL_BLOCK.has(k))return null;
+  if(Object.prototype.hasOwnProperty.call(TAXONOMY,k))return TAXONOMY[k];
+  if(animals&&animals[k])return [k];
+  for(let i=0;i<KEYWORD_RULES.length;i++){if(KEYWORD_RULES[i][0].test(k))return [KEYWORD_RULES[i][1]]}
+  return null;
+}
 function mapLabels(labels,animals){const score={};for(const L of labels||[]){const k=String(L.id||L.label||'').toLowerCase().trim(),c=+L.conf||+L.confidence||0;
-    const to=TAXONOMY[k]||(animals&&animals[k]?[k]:null);if(!to||!to.length)continue;to.forEach((a,i)=>{score[a]=(score[a]||0)+c*(i===0?1:0.6)/to.length*(to.length>1?1.5:1)})}
+    const to=lookupLabel(k,animals);if(!to||!to.length)continue;to.forEach((a,i)=>{if(animals&&!animals[a])return;score[a]=(score[a]||0)+c*(i===0?1:0.6)/to.length*(to.length>1?1.5:1)})}
   const r=Object.entries(score).sort((a,b)=>b[1]-a[1]);if(!r.length)return null;return {animal:r[0][0],conf:Math.min(1,r[0][1]),second:r[1]?r[1][1]:0}}
-// ---------- web testbed prototypes: typical coats (hex), pattern, silhouette
+// ---------- web testbed prototypes (dominant coat colour + pattern + shape)
 const PROTO={
   dog:{coat:['#8A5A3C','#E8B860','#3B2A5C','#FFF6E6'],pattern:'solid',shape:'wide'},
   fox:{coat:['#E8772E','#D9622B'],pattern:'mask',shape:'wide'},
@@ -104,29 +207,43 @@ function decide(frames,maxFrames){const V=voter();let n=0,person=0,doubt=0;const
     if(doubtful(fr.f)){doubt++;V.reset();continue}
     const hit=V.push(fr.r||classify(fr.f));if(hit){if((person+doubt)/n>DOUBT_MAX)return {animal:null,reason:person?'person':'doubt',frames:n};return {animal:hit,frames:n}}}
   return {animal:null,reason:person>n/2?'person':doubt>n/2?'doubt':'timeout',frames:n}}
-// ---------- live session (browser only). cb: {onState(s), onMatch({animal,family,chip,conf}), onUnmatched(reason), onPerson(bool)}
+// ---------- live session (browser only). cb: {onState(s), onStatus(st), onMatch({animal,family,chip,conf}), onUnmatched(reason), onPerson(bool)}
 function supported(){return !!(W.navigator&&W.navigator.mediaDevices&&W.navigator.mediaDevices.getUserMedia)}
-function start(video,families,cb){cb=cb||{};let stream=null,timer=null,scanTo=null,dead=false,nFr=0,nDoubt=0;const V=voter();
+function start(video,families,cb){cb=cb||{};let stream=null,timer=null,scanTo=null,dead=false,busy=false,nFr=0,nDoubt=0,visionReady=false;const V=voter();
   const cv=W.document.createElement('canvas');cv.width=SIZE;cv.height=SIZE;const cx=cv.getContext('2d',{willReadFrequently:true});
   const FD=W.FaceDetector?new W.FaceDetector({fastMode:true,maxDetectedFaces:1}):null;
-  // One deadline, armed here and cleared in stop(): independent of getUserMedia, readyState, person/doubt, and classify await.
-  // Simpler than a top-of-tick check, which would still miss a hung getUserMedia (the interval is only armed after it resolves).
   function stop(){dead=true;if(timer){clearInterval(timer);timer=null}if(scanTo){clearTimeout(scanTo);scanTo=null}if(stream)stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});stream=null;if(video){try{video.srcObject=null}catch(e){}}try{cx.clearRect(0,0,SIZE,SIZE)}catch(e){}}
   function unmatched(why){if(dead)return;stop();cb.onUnmatched&&cb.onUnmatched(why)}
-  async function tick(){if(dead||!video||video.readyState<2)return;
-    const vw=video.videoWidth,vh=video.videoHeight,s=Math.min(vw,vh);cx.drawImage(video,(vw-s)/2,(vh-s)/2,s,s,0,0,SIZE,SIZE);
-    let faces=0;if(FD){try{faces=(await FD.detect(cv)).length}catch(e){}}
-    if(dead)return;
-    const img=cx.getImageData(0,0,SIZE,SIZE),f=features(img.data,SIZE,SIZE);
-    if(personGate(f,faces)){nFr++;nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();cb.onPerson&&cb.onPerson(true);return}   // dropped immediately, never analysed further
-    cb.onPerson&&cb.onPerson(false);nFr++;if(doubtful(f)){nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();return}   // H1: in doubt -> no vote
-    let r=null;if(W.ECHO_VISION&&W.ECHO_VISION.classify){try{const out=await W.ECHO_VISION.classify(img);r=mapLabels(out&&out.labels,families.animals)}catch(e){r=null}}
-    if(dead)return;
-    if(!r)r=classify(f);cx.clearRect(0,0,SIZE,SIZE);
-    const hit=V.push(r);if(hit&&nDoubt/Math.max(1,nFr)>DOUBT_MAX){unmatched('doubt');return}if(hit){const A=families.animals[hit],fam=families[A.family],sn=snapChip(fam,f.dom);if(dead)return;stop();cb.onMatch&&cb.onMatch({animal:hit,family:A.family,chip:sn&&sn.chip,conf:r.conf})}}
-  scanTo=setTimeout(()=>unmatched('timeout'),SCAN_TIMEOUT_MS);
+  function armTimeout(){if(!dead&&!scanTo)scanTo=setTimeout(()=>unmatched('timeout'),SCAN_TIMEOUT_MS)}
+  function beginScanning(){if(dead||timer||!stream||!visionReady)return;cb.onState&&cb.onState('scanning');timer=setInterval(tick,Math.round(1000/FPS))}
+  async function tick(){if(dead||busy||!video||video.readyState<2)return;busy=true;
+    try{const vw=video.videoWidth,vh=video.videoHeight,s=Math.min(vw,vh);cx.drawImage(video,(vw-s)/2,(vh-s)/2,s,s,0,0,SIZE,SIZE);
+      let faces=0;
+      const vis=W.ECHO_VISION,visOn=!!(vis&&(!vis.isReady||vis.isReady()));
+      if(visOn&&vis.detectFaces){try{const det=await vis.detectFaces(cv);faces=det?det.length:0}catch(e){}}
+      else if(FD){try{faces=(await FD.detect(cv)).length}catch(e){}}
+      if(dead)return;
+      const img=cx.getImageData(0,0,SIZE,SIZE),f=features(img.data,SIZE,SIZE);
+      if(personGate(f,faces)){nFr++;nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();cb.onPerson&&cb.onPerson(true);return}   // dropped immediately, never analysed further
+      cb.onPerson&&cb.onPerson(false);nFr++;if(doubtful(f)){nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();return}   // H1: in doubt -> no vote
+      let r=null;
+      if(visOn&&vis.classify){try{const out=await vis.classify(img);r=mapLabels(out&&out.labels,families.animals)}catch(e){r=null}}
+      if(dead)return;
+      if(!r&&!(vis&&vis.isReady&&vis.isReady()))r=classify(f);
+      cx.clearRect(0,0,SIZE,SIZE);
+      const hit=V.push(r);if(hit&&nDoubt/Math.max(1,nFr)>DOUBT_MAX){unmatched('doubt');return}if(hit){const A=families.animals[hit],fam=families[A.family],sn=snapChip(fam,f.dom);if(dead)return;stop();cb.onMatch&&cb.onMatch({animal:hit,family:A.family,chip:sn&&sn.chip,conf:r.conf})}}
+    finally{busy=false}}
+  // Lazy-load on-device ML before arming SCAN_TIMEOUT_MS so first-time model download never eats the scan window.
+  if(W.ECHO_VISION&&typeof W.ECHO_VISION.init==='function'){
+    cb.onState&&cb.onState('loading');
+    Promise.resolve(W.ECHO_VISION.init(st=>{if(!dead&&cb.onStatus)cb.onStatus(st)})).catch(()=>({ready:false})).then(()=>{
+      if(dead)return;visionReady=true;armTimeout();beginScanning();
+    });
+  }else{
+    visionReady=true;armTimeout();
+  }
   W.navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:640}},audio:false}).then(s=>{if(dead){s.getTracks().forEach(t=>t.stop());return}stream=s;video.srcObject=s;video.setAttribute('playsinline','');video.muted=true;
-    const p=video.play();if(p&&p.catch)p.catch(()=>{});cb.onState&&cb.onState('scanning');timer=setInterval(tick,Math.round(1000/FPS))})
+    const p=video.play();if(p&&p.catch)p.catch(()=>{});beginScanning()})
    .catch(e=>{unmatched(e&&e.name==='NotAllowedError'?'denied':'no_camera')});
   return {stop,get live(){return !dead}}}
 const API={oklab,okHex,dE,hex2rgb,TAXONOMY,mapLabels,PROTO,features,classify,patternOf,shapeOf,snapChip,personGate,voter,supported,start,
