@@ -192,7 +192,7 @@ function flushMilestones(){
 function talentLine(t){return B('talent_'+t).text}
 function start(){
   if(!S||S.setupDone===0)return setup();
-  Dialogue.load(CID()).then(()=>{initDialogue();famVars();gamesMigrate();fwMigrate();const last0=S.last;mlMigrate();mlSession();if(last0)S.last=last0;if(S.released){migrateCheckins();if(S.fw&&!S.fw.closed&&S.fw.step===9){afterHome();return closure()}return afterHome()}if(S.fw&&S.fw.state==='ceremony'){simulate();save();return fwCeremony(S.fw.path,true)}window.__awayMin=S.last?(now()-S.last)/6e4:0;if(window.__awayMin>=FWC().longAbsenceDays*1440)sess.welcomeBack=1;if(!S.scene)S.scene=scHome().id;if(window.__awayMin>=(C.foundMinAwayMinutes||20)&&!S.graceUntil)window.__foundScene=scPickSession();simulate();save();if(!localStorage.getItem('echo-nosetup')&&!sess.titled){sess.titled=1;return obReturnTitle(()=>home(true))}home(true)}).catch(e=>{console.error(e);h('<p style="padding:20px">Could not load dialogue. Please reload.</p>')});
+  Dialogue.load(CID()).then(()=>{initDialogue();famVars();gamesMigrate();fwMigrate();const last0=S.last;mlMigrate();mlSession();if(last0)S.last=last0;deliverPastPostcards();if(S.released){migrateCheckins();if(S.fw&&!S.fw.closed&&S.fw.step===9){afterHome();return closure()}return afterHome()}if(S.fw&&S.fw.state==='ceremony'){simulate();save();return fwCeremony(S.fw.path,true)}window.__awayMin=S.last?(now()-S.last)/6e4:0;if(window.__awayMin>=FWC().longAbsenceDays*1440)sess.welcomeBack=1;if(!S.scene)S.scene=scHome().id;if(window.__awayMin>=(C.foundMinAwayMinutes||20)&&!S.graceUntil)window.__foundScene=scPickSession();simulate();save();if(!localStorage.getItem('echo-nosetup')&&!sess.titled){sess.titled=1;return obReturnTitle(()=>home(true))}home(true)}).catch(e=>{console.error(e);h('<p style="padding:20px">Could not load dialogue. Please reload.</p>')});
 }
 const TAGLINE="ECHO: Every creature has a song to share. Can you hear it?";   // ui_tagline, /workspace/echo/onboarding/dialogue/shared_onboarding.json (also in dialogue/shared.json)
 function legacySetup(){   // test/playtest harness only (localStorage echo-nosetup)
@@ -212,7 +212,11 @@ function discover(){
   $('#bush').onclick=()=>reveal('fox');$('#tree').onclick=()=>reveal('owl');
 }
 async function reveal(kind){
-  Object.assign(S,{kind,g:genEcho(kind),needs:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],stickers:[],treasures:[],memories:[],memTags:[],vars:{},seen:[],chatHistory:[],foods:[],met:now(),days:1,lastHello:new Date(now()).toDateString()});
+  const prevEcho=!!(S.kind&&S.g&&(S.released||S.left));
+  if(prevEcho){archiveEcho(S.released?'farewell':'left');histSync();const keep=carryOver(),keepVars=keep.vars||{};   // Wave 4.1: legacy harness path carries over too
+    for(const k of ['fw','released','releasePath','checkins','postcards','pcv','lastCheckinDate','keepsake','gift','left','leftBefore','bondShown','glowMax','scene','scenesSeen','napUntil','metAt','holiday','dlg','cbCount','affLast','affBag','lvLast','nameChanged'])delete S[k];
+    Object.assign(S,keep,{vars:keepVars},{kind,g:genEcho(kind)},newEchoReset(true));delete S.setupDone}
+  else Object.assign(S,{kind,g:genEcho(kind),needs:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],stickers:[],treasures:[],memories:[],memTags:[],vars:{},seen:[],chatHistory:[],foods:[],met:now(),days:1,lastHello:new Date(now()).toDateString()});
   S.g.name=(window.FAMILIES&&FAMILIES.byKind[kind].default_name)||E().name;if(window.FAMILIES){const f=FAMILIES.byKind[kind];Object.assign(S.vars,{origin_animal:kind,family:f.label,family_plural:f.plural,default_name:f.default_name})} await Dialogue.load(kind==='fox'?'slyte':'whimber');initDialogue();
   const e=E();
   const px=!!window.PIXEL;
@@ -569,11 +573,46 @@ function orName(page){const F=FAM(),o=S.origin,f=F[o.family];page=page||0;const 
   pickTap($('#orkeep'),()=>say(dn),()=>orFinish(dn,true));
   $('#ortype').onclick=()=>{SFX('ui_tap');const d=full(`<div class="obpanel"><b>${U('ui_or_name_ask')}</b></div><div class="obfield"><input id="ortn" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" aria-label="Echo's name"></div><p class="obsmall" id="orth"></p><div class="row"><button class="btn" id="ortok">Next &gt;</button><button class="btn" id="ortx">${U('ui_ob_yes_change',1)}</button></div>`);
     d.querySelector('#ortx').onclick=()=>d.remove();d.querySelector('#ortok').onclick=()=>{const c=obNameCheck(d.querySelector('#ortn').value);if(!c.ok){SFX('ui_back');d.querySelector('#ortn').value='';d.querySelector('#orth').textContent=U('ui_ob_name_again');return}d.remove();orFinish(c.name,false)}}}
+// ---------- Wave 4.1 (Dec 21, Daniel): cross-Echo carry-over. "Pretty much everything except your bond with the Echo. No progress disappears." ----------
+// Every completed Echo is archived in S.echoHistory (durable, kept across new Echoes) and counted once in S.pastEchoesCount,
+// so later milestone rewards (e.g. an Echo reunion choir) have clean data. Only the Echo's own friendship and per-Echo state reset.
+const cloneJ=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+function echoKey(name,at){return String(name||'')+'@'+String(at||0)}
+function histSync(){if(!S)return;S.echoHistory=Array.isArray(S.echoHistory)?S.echoHistory:[];
+  // older saves: kind-leave friends already listed in S.wild join the history (never counted twice)
+  for(const w of S.wild||[]){if(!w)continue;const k=echoKey(w.name,w.left||w.farewellAt);if(!S.echoHistory.some(e=>e.key===k))S.echoHistory.push({key:k,name:w.name,kind:w.kind,family:w.family,animal:null,chip:null,farewellAt:w.left||null,how:'left',memories:cloneJ(w.memories||[])})}
+  S.pastEchoesCount=Math.max(S.pastEchoesCount||0,S.echoHistory.length)}
+function archiveEcho(how){if(!S||!S.kind||!S.g)return null;histSync();
+  const at=how==='left'?((S.left&&S.left.at)||now()):(S.released||now()),k=echoKey(S.g.name,at);
+  let e=S.echoHistory.find(x=>x.key===k);
+  if(!e){const o=S.origin||{};e={key:k,name:S.g.name,kind:S.kind,family:S.g.family||o.family||null,animal:o.animal||S.g.look||null,chip:S.g.pal||o.ramp||null,farewellAt:at,how};S.echoHistory.push(e);S.pastEchoesCount=(S.pastEchoesCount||0)+1}
+  // keepsakes of this Echo: refreshed while it is still the live Echo (postcards keep arriving on the after-farewell screen)
+  Object.assign(e,{g:cloneJ(S.g),days:S.days,stage:stage(),keepsake:cloneJ(S.keepsake)||null,gift:S.gift||null,firstSong:cloneJ(S.firstSong)||null,
+    memories:cloneJ(S.memories||[]),stickers:cloneJ(S.stickers||[]),talents:cloneJ(S.talents||[]),treasures:cloneJ(S.treasures||[]),
+    songMoments:cloneJ(S.bondMoments||[]),checkins:cloneJ(S.checkins||[]),postcards:cloneJ(S.postcards||[]),pcv:S.pcv});
+  return e}
+function echoSleep1(at){const d=new Date(at);d.setDate(d.getDate()+1);d.setHours(4,0,0,0);return d.getTime()}
+function deliverPastPostcards(){if(!S||!Array.isArray(S.echoHistory))return;let ch=false;   // letters from earlier Echoes keep arriving after a new Echo moves in
+  for(const e of S.echoHistory){if(!e||e.how!=='farewell'||!e.farewellAt||!Array.isArray(e.checkins))continue;
+    const due=e.checkins.filter(k=>!k.delivered&&(k.day===1?echoSleep1(e.farewellAt)<=now():e.farewellAt+k.day*864e5<=now()));
+    if(due.length){due.forEach(k=>k.delivered=true);ch=true}
+    e.postcards=e.checkins.filter(k=>k.delivered).map(k=>`<b>Day +${k.day} · ${k.type==='sign'?'small sign':k.type}</b><br>${k.text}`)}
+  if(ch)save()}
+// fields that belong to the child, not to one Echo (carried to every new Echo)
+const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy','mlSeeded','voice','music','musicQuiet','lowfx','quietHours','alwaysYes','fwShared','parallaxDen','camOrigin','weatherOverride','calm',
+  'vars','songs','oseed','originIdx','gv','best','v2','pairs','run','dig','fort','homesBuilt','hillStars','gameCounts',
+  'pairsLevel','digLevel','fortLevel','runLevel','catchLevel','stackLevel','eib','eibSongs','firstSong','foods','foodTiers',
+  'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset'];
+function carryOver(){const keep={};for(const k of CARRY_KEYS)if(S[k]!==undefined)keep[k]=S[k];return keep}
+function newEchoReset(prev){   // prev = is this a returning child (had an earlier Echo)?
+  return {needs:prev?{food:80,play:80,rest:80,comfort:80}:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],seen:[],chatHistory:[],met:now(),days:1,lastHello:new Date(now()).toDateString(),setupDone:1}}
 // P6: the Echo exists now. named_reply -> Home -> *_where_from_v2 -> tip. S.setupDone = 1.
 function orFinish(name,kept){const F=FAM(),o=S.origin,f=F[o.family],kind=f.kind;
-  const keep={kidId:S.kidId,bandAuto:S.bandAuto,mlSeeded:S.mlSeeded,bandEasy:S.bandEasy,child:S.child,voice:S.voice,music:S.music,musicQuiet:S.musicQuiet,vars:S.vars,ageBand:S.ageBand,oseed:S.oseed,originIdx:S.originIdx||0,songs:S.songs||[],alwaysYes:S.alwaysYes,pairsLevel:S.pairsLevel,digLevel:S.digLevel||S.fortLevel,runLevel:S.runLevel,catchLevel:S.catchLevel,stackLevel:S.stackLevel,fwShared:S.fwShared,lowfx:S.lowfx,wild:S.wild,quietHours:S.quietHours};
+  const prevEcho=!!(S.kind&&S.g);if(prevEcho&&(S.released||S.left))archiveEcho(S.released?'farewell':'left');histSync();   // Wave 4.1: archive the Echo that left, then carry the child's progress
+  const keep=carryOver();keep.wild=keep.wild||[];keep.vars=keep.vars||{};
   const g=genEcho(kind);g.seed=o.seed;if(o.ramp)g.pal=o.ramp;g.look=F.animals[o.animal].look||f.look_default;const _v=window.PIXEL?PIXEL.variant(g.seed,f.sprite,g.pal,o.fluff!=null?o.fluff:undefined):{pal:g.pal,fluff:0};g.pal=g.pal||_v.pal;g.fluff=_v.fluff;g.name=name;g.family=f.label;
-  S=Object.assign(keep,{kind,g,needs:keep.wild&&keep.wild.length?{food:80,play:80,rest:80,comfort:80}:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],stickers:[],treasures:[],memories:[],memTags:[],seen:[],chatHistory:[],foods:[],met:now(),days:1,lastHello:new Date(now()).toDateString(),
+  keep.stickers=keep.stickers||[];keep.treasures=keep.treasures||[];keep.memories=keep.memories||[];keep.memTags=keep.memTags||[];keep.foods=keep.foods||[];
+  S=Object.assign(keep,{kind,g},newEchoReset(prevEcho||keep.wild.length>0),{
     origin:{idx:o.idx,animal:o.animal,family:o.family,ramp:o.ramp||null,accent:null,src:o.src,declined:!!o.declined},setupDone:1});
   S.vars.origin_animal=F.animals[o.animal].word;S.vars.family=f.label;S.vars.family_plural=f.plural;S.vars.default_name=F.animals[o.animal].default_name||f.default_name;S.originIdx=(o.idx||0)+1;
   initDialogue();save();remember('The day we met in the meadow','met');
@@ -604,7 +643,7 @@ function wuRun(mode,done){if(!wuOn()||!window.Warmup||!mlOn()||!S||!S.g)return d
     Warmup.start({host,fam:FID(),sprite:svg(S.kind,S.g,'happy'),bg:`px/scenes/eib_glade_${FID()}_${tm}.png`,lowfx:lowFx(),mode,manifest:mf,
       speed:+(localStorage.getItem('echo-dev-wu-speed')||1)||1,line:k=>wuLine(k),say:(t,e)=>say(t,e,true),
       onResult:r=>{if(mode==='full'){try{EchoBack.applyWarmup(kidId(),r.r,now())}catch(e){}readingGrow()}},
-      onDone:r=>{if(r&&r.song){S.firstSong={fam:FID(),song:{v:1,bpm:r.song.bpm,tpb:12,n:r.song.n},notes:r.song.notes,ticks:r.song.ticks,at:now()};save()}done()}})})}
+      onDone:r=>{if(r&&r.song&&!S.firstSong){S.firstSong={fam:FID(),song:{v:1,bpm:r.song.bpm,tpb:12,n:r.song.n},notes:r.song.notes,ticks:r.song.ticks,at:now()};save()}done()}})})}
 // existing children without a warm-up: an ignorable chip by the Echo on a Home visit, once a session, gone after 10 s
 function wuInviteMaybe(){if(!wuOn()||!mlOn()||sess.wuInvite||S.released||!S.setupDone)return;const m=mlGet();if(!m||m.warm)return;
   setTimeout(()=>{if(sess.wuInvite||!document.getElementById('feed')||document.querySelector('.full,.book,.bondup,.eibinv')||S.napUntil>now())return;   // Nov 3: a quiet check (asleep() toasts "Shh… napping" over a sleeping Echo)
@@ -1205,6 +1244,13 @@ function openSongJar(){
   d.onclick=e=>{if(e.target===d){SFX('ui_back');d.remove()}};
   ov.appendChild(d);render();
 }
+function pastEchoHTML(e){const ks=e.keepsake,cards=(e.checkins||[]).filter(k=>k.delivered);
+  return `<div class="pastecho"><p class="mline"><b>${e.name}</b>${e.family?' · '+e.family:''}${e.days?' · '+e.days+' day(s) together':''}</p>
+  ${ks?`<span class="chip">${PI(({songleaf:'🍂',songfeather:'💫'})[ks.type]||'💫')}${ks.name}</span>`:''}
+  ${(e.talents||[]).map(t=>`<span class="chip">${PI('✨')}${t}</span>`).join('')}
+  ${cards.length?cards.map(k=>postcardHTML(k,0,true,e)).join(''):(e.postcards||[]).map(p=>`<div class="postcard">${p}</div>`).join('')}</div>`}
+function pastEchoesHTML(){histSync();deliverPastPostcards();const H=(S.echoHistory||[]).filter(e=>e&&!(S.released&&e.key===echoKey(S.g&&S.g.name,S.released)));
+  return H.length?`<h2>${PI('🍃')} Echoes in the wild</h2>`+H.map(pastEchoHTML).join(''):''}
 function book(){
   const e=E(),d=document.createElement('div');d.className='book';
   d.innerHTML=`<button class="btn small ico" style="float:right" id="x" aria-label="Close">${PI('✕')}</button><h1 style="margin:0">${PI('📖')} Memory Book</h1>${obLock('bk')}${S.badges.includes('place')&&scUnlocked().length>1?`<button class="btn small" id="places">${PI('🌲')}<span class="lbl">Our places</span></button>`:''}${window.SongJar?`<button class="btn small" id="bkjar">🎵 <span class="lbl">Song Jar</span></button>`:''}
@@ -1221,7 +1267,8 @@ function book(){
   ${(S.bondMoments||[]).length?`<h2>${PI('✨')} Song moments</h2>`+S.bondMoments.map((m,i)=>`<div class="chip bmom">Our song grew! ${BondUp.NAMES[m.to]} · day ${m.day||1} <button class="btn small" data-replay="${i}">Replay</button></div>`).join(''):''}
   <h2>Treasures</h2>${S.treasures.map(s=>`<span class="chip"${window.MusicFX?' data-snd="run_treasure_1"':''}>${PI('💎')}${s}</span>`).join('')||'<i>none yet</i>'}
   <h2>Things we figured out</h2>${S.memories.slice(-12).map(s=>`<div class="chip">${s}</div>`).join('')||'<i>none yet</i>'}
-  ${(S.wild||[]).length?`<h2>${PI('🍃')} Friends in the wild</h2>`+S.wild.map(w=>`<p class="mline">${w.name} · ${w.family||''} · ${'★'.repeat(Math.max(1,Math.min(9,w.stage||1)))}</p>`).join(''):''}
+  ${(S.wild||[]).length&&!(S.echoHistory||[]).length?`<h2>${PI('🍃')} Friends in the wild</h2>`+S.wild.map(w=>`<p class="mline">${w.name} · ${w.family||''} · ${'★'.repeat(Math.max(1,Math.min(9,w.stage||1)))}</p>`).join(''):''}
+  ${pastEchoesHTML()}
   ${S.checkins&&S.checkins.some(k=>k.delivered)?`<h2>${PI('🖼️')} Letters from the wild</h2>`+S.checkins.filter(k=>k.delivered).map((k,i)=>postcardHTML(k,i,true)).join(''):S.postcards&&S.postcards.length?'<h2>Letters from the wild</h2>'+S.postcards.map(p=>`<div class="postcard">${p}</div>`).join(''):''}`;
   SFX('ui_panel_open');SCR().appendChild(d);try{lvModal()}catch(e){}obWireLock(null);d.querySelector('#x').onclick=()=>{SFX('ui_back');d.remove();setTimeout(lvModal,50)};
   const pl=d.querySelector('#places');if(pl)pl.onclick=scPicker;
@@ -1298,7 +1345,7 @@ function leaveScreen(){const L=S.left,canVisit=!L.revisited&&now()-L.at<14*864e5
   h(`<div class="top"><b>${S.g.name}</b></div><div class="scene ${E().bg} pxscene" id="lv"><div class="mcard leavecard"><div class="mtop">${PI('✉️')}<span class="mt">A postcard</span></div><p class="mline">${nvLine('leave')}</p>${L.card2Shown?`<p class="mline">${nvLine('leave2')}</p>`:''}
     <div class="row">${canVisit?`<button class="btn" id="lvvisit">Visit ${S.g.name} again</button>`:''}<button class="btn" id="lvnew">Find a new friend</button><button class="btn small" id="lvbook">${PI('📖')}</button></div></div></div>`);
   if(canVisit)$('#lvvisit').onclick=()=>{L.revisited=1;delete S.left;S.leftBefore=L;for(const k in S.needs)S.needs[k]=70;S.last=now();save();home(true)};   // D4: once, same Echo, needs 70
-  $('#lvnew').onclick=()=>{(S.wild=S.wild||[]).push({name:S.g.name,kind:S.kind,family:S.g.family,bond:S.bond,stage:stage(),memories:S.memories.slice(),left:L.at});S.setupDone=0;S.origin={};save();orSeen()};
+  $('#lvnew').onclick=()=>{(S.wild=S.wild||[]).push({name:S.g.name,kind:S.kind,family:S.g.family,bond:S.bond,stage:stage(),memories:S.memories.slice(),left:L.at});archiveEcho('left');S.setupDone=0;S.origin={};save();orSeen()};
   $('#lvbook').onclick=()=>{try{book()}catch(e){}}}
 function holidaySet(on,until){S.holiday=on?{on:true,since:now(),until:until||null}:{on:false};save()}
 // ---------- Games v2 shared kit (games_v2.md §3.0): flat rewards, best store, end card, HUD best, bonus glow, quiet auto-Easy ----------
@@ -2086,7 +2133,7 @@ async function fwCeremony0(path,resume){
   await new Promise(res=>{if(!pxe||!window.NoteFX)return res();NoteFX.release({parent:$('#sc'),el:pxe,fam:FID(),
     to:fox?[200,150]:[196,40],seed:S.g.seed||1,lowfx:lowFx(),onDone:res})});
   await fwSay(B('last_call'));closure()}
-function fwRelease(){const f=fw();S.released=now();f.state='released';S.postcards=[];S.checkins=buildCheckins();S.pcv=Postcards.VERSION;save()}
+function fwRelease(){const f=fw();S.released=now();f.state='released';S.postcards=[];S.checkins=buildCheckins();S.pcv=Postcards.VERSION;archiveEcho('farewell');save()}
 function fwResumeCheck(){const f=S.fw;if(!f||S.released)return false;   // closed mid-ceremony before C9: resume at the edge / on the branch
   if(f.state==='ceremony'){fwCeremony(f.path,true);return true}return false}
 function closure(){
@@ -2116,8 +2163,8 @@ function deliverCheckins(){
   S.postcards=S.checkins.filter(k=>k.delivered).map(k=>`<b>Day +${k.day} · ${k.type==='sign'?'small sign':k.type}</b><br>${k.text}`);save();return due[due.length-1];
 }
 function pcScene(k,i){return k.scene||FUI().postcardScene}
-function postcardHTML(k,i,mini){const e=E(),g=S.g,scene=pcScene(k,i),tok=FUI().tokenEmoji||(e.token==='leaf'?'🍃':'🪶');
-  const front=k.type==='postcard'?`<div class="pcfront" style="background-image:url(px/pc_${scene}.png)"><div class="pcecho pose-${k.pose||'tall'}">${svg(S.kind,g,'happy')}</div><i class="pcstamp">${PI(tok)}</i>${window.MusicFX?MusicFX.stampHTML(FID(),scene):''}</div>`
+function postcardHTML(k,i,mini,pe){const pk=pe?(pe.kind||S.kind):S.kind,e=pe?(CR[pk]||E()):E(),g=pe?(pe.g||{name:pe.name}):S.g,scene=pcScene(k,i),tok=(pe?FUI(pk):FUI()).tokenEmoji||(e.token==='leaf'?'🍃':'🪶');
+  const front=k.type==='postcard'?`<div class="pcfront" style="background-image:url(px/pc_${scene}.png)"><div class="pcecho pose-${k.pose||'tall'}">${svg(pk,g,'happy')}</div><i class="pcstamp">${PI(tok)}</i>${window.MusicFX?MusicFX.stampHTML(FID(pk),scene):''}</div>`
     :k.type==='sign'?`<div class="pcfront sign" style="background-image:url(px/pc_${scene}.png)"><i class="pcsign">${PI(e.sign.split(' ')[0])}</i></div>`
     :`<div class="pcfront note"><i class="pcstamp">${PI('✉️')}</i><span>a note from ${g.name}</span></div>`;
   return `<div class="pcard${mini?' mini':''}">${front}<div class="pcback"><b>Day +${k.day} · ${k.type==='sign'?'small sign':k.type}</b><p>${k.text}</p></div></div>`}
@@ -2133,7 +2180,7 @@ function afterHome(){
   const show=()=>{const d=full(`<div class="pcwrap">${postcardHTML(fresh,i)}<button class="btn">${PI('📖')}<span class="lbl">Keep it in my Memory Book</span></button></div>`);d.classList.add('milestone');say(fresh.text);d.querySelector('button').onclick=()=>{d.remove();const m=$('#mail');m.classList.remove('full');m.innerHTML=PI('📪')}};
   $('#book').onclick=book;$('#mail').onclick=()=>fresh&&!sign?show():book();if(sign)$('#sign').onclick=()=>{$('#sign').remove();show()};
   $('#pc').onclick=()=>{S.clockOffset=(S.clockOffset||0)+864e5;save();afterHome();const nx=(S.checkins||[]).find(k=>!k.delivered);if(nx)toast('Next letter around day +'+nx.day)};
-  $('#again').onclick=()=>{if(confirm('Start with a new Echo? (This prototype keeps one save, so the old Memory Book will be cleared.)')){if(localStorage.getItem('echo-nosetup')){S={child:S.child,voice:S.voice};return discover()}S={child:S.child,kidId:S.kidId,bandAuto:S.bandAuto,mlSeeded:S.mlSeeded,voice:S.voice,music:S.music,vars:{child_named:S.vars&&S.vars.child_named},ageBand:S.ageBand,oseed:S.oseed||Math.floor(Math.random()*2e9)+1,originIdx:S.originIdx||1,songs:S.songs||[],alwaysYes:S.alwaysYes,fwShared:S.fwShared,setupDone:0};if(!S.vars.child_named)delete S.vars.child_named;save();orSeen()}};
+  $('#again').onclick=()=>{if(confirm('Start with a new Echo? Your songs, games and Memory Book stay with you.')){archiveEcho('farewell');S.setupDone=0;S.origin={};save();if(localStorage.getItem('echo-nosetup'))return discover();orSeen()}};
 }
 window.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S&&S.last&&now()-S.last>10*60e3){sess={feeds:0,games:0,naps:0,chats:0};simulate();save();if(!S.released)home(true)}});
 window.__echo={get state(){return S},openSongJar:()=>openSongJar(),songJar:()=>window.SongJar,soundBench:()=>soundBench(),devTools:()=>dev(),orFill:(t,x)=>orFill(t,x),orInvite:()=>orInvite(),chipLift:()=>chipLift(),choices:(l,cb,o)=>choices(l,cb,o),sessGames:()=>sess.games,funOnly:()=>funOnly(),bubSync:()=>bubSync(),lvPlace:(x,y)=>lvPlace(x,y),wakeUp:()=>wakeUp(document.querySelector('#cr .px-echo')),affPick:()=>affPick(S,C.affection,Math.random),affDo:id=>affDo(id),homeIn:i=>homeIn(i),denTwitch:()=>denTwitch(),twMigrate:s=>twClearingMigrate(s),lvMove:(t,f)=>lvMove(t,null,f),lvPos:()=>LIVE.pos,homeTap:()=>homeTap(),glow:()=>glowNow(),glowLevel:()=>glowLevel(),glowSync:()=>glowSync(),toast:t=>toast(t),tip:t=>tip(t),meters:()=>NeedsV2.meter(S.needs),led:()=>{const g=glowNow(),px=PIXEL.variant(S.g&&S.g.seed,SPR(),S.g&&S.g.pal).pal,A=PIXEL.AURA,sw=sess.swell&&now()-sess.swell<2000;return NeedsV2.led(S.needs,{glow:g,echoHex:A&&A.roles[px]?A.roles[px].glow:'#FFD27A',swell:!!sw})},simulate:()=>simulate(),sess:()=>sess,leaveScreen:()=>leaveScreen(),holiday:on=>holidaySet(on),setState:x=>{S=x},orDeclines:()=>orDeclines(),hash:x=>obHash(x),band:()=>tod(),talk:(t,ms)=>talk(t,ms),hug:()=>hug(),foodTaste:f=>foodTaste(f),foodMenu:()=>foodMenu(),feed:()=>feed(),runGame:()=>runGame(),games:()=>gamesFor().map(x=>x[1]),fw:{get s(){return fw()},calm:()=>fwCalm(),start:p=>fwCeremony(p),session:()=>fwSession()},milestone:id=>{mq.push({id});flushMilestones()},scene:{home:()=>scHome(),get cur(){return curScene().id},unlocked:()=>scUnlocked().map(s=>s.id),pick:()=>scPickSession(),picker:()=>scPicker()},living:{get st(){return LIVE.st},get pos(){return LIVE.pos},get act(){return LIVE.act},get log(){return LIVE.log},get foundAct(){return LIVE.foundAct},dbg:()=>({can:!!lvCanWander(),feed:!!document.getElementById('feed'),full:!!document.querySelector('.full,.book,.bondup'),ov:ov.innerHTML.trim().slice(0,60),b:($('#b')||{}).style&&$('#b').style.display,nap:S.napUntil>now(),next:LIVE.nextIdle-now(),timer:!!LIVE.timer,st:LIVE.st}),wander:()=>lvWander(),routine:b=>lvRoutine(b),found:()=>lvFound(),present:()=>lvPresent(),start:f=>lvStart(f),move:(to,f)=>lvMove(to,null,f)},home:g=>home(g),maybeBondUp:()=>maybeBondUp(),playBondUp:(a,b)=>playBondUp(a,b,false),trailGame:()=>trailGame(),connectGame:()=>connectGame(),gamesFor:()=>gamesFor().map(x=>x[1]),migrateCheckins:()=>migrateCheckins(),buildCheckins:()=>buildCheckins(),pairsLevel:()=>pairsLevel(),levels:()=>({pairs:pairsLevel(),dig:digLevel(),run:runLevel(),catch:v2Level('catch','catchLevel'),stack:v2Level('stack','stackLevel')}),setBand:b=>{obSetBand(b);save()},pcSettings:()=>pcSettings(),memoryGame:()=>memoryGame(),catchGame:()=>catchGame(),stackGame:()=>stackGame(),obGlow:(fid,seed,pal,l,look,fluff)=>obGlow(fid,seed,pal,l,look,fluff),obGlowPaint:()=>obGlowPaint(),orFinish:(n,k)=>orFinish(n,k),genEcho:k=>genEcho(k),svg:(k,g,m)=>svg(k,g,m),fortLevel:()=>fortLevel(),linesGame:()=>linesGame(),initDialogue:()=>initDialogue(),runConv:(id,d)=>runConv(id,d),callbackLine:()=>callbackLine(),bark:(k)=>B(k),ml:()=>mlGet(),book:()=>book(),eib:m=>echoBackGame(m),wuRun:(m,d)=>wuRun(m,d||(()=>home())),wuOn:()=>wuOn(),wuLine:k=>wuLine(k),v2Params:gm=>v2Params(gm,'auto',()=>'standard')};
