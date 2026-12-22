@@ -32,7 +32,7 @@
 .eibspark.go{opacity:1;animation:eibspark .9s steps(1) forwards}
 @keyframes eibspark{0%{background-position:0 0}33%{background-position:50% 0}66%{background-position:100% 0}100%{background-position:100% 0;opacity:0}}
 #cr.eibsing{animation:eibsway .9s steps(1,end) infinite}
-@keyframes eibsway{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-2px)}}
+@keyframes eibsway{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
 .eibinv{position:absolute;left:16%;bottom:44%;width:40px;height:40px;padding:0;border:0;background:url(px/eib/invite.png) no-repeat center/100%;
   image-rendering:pixelated;z-index:6;cursor:pointer;animation:eibbob 1.8s ease-in-out infinite;transition:opacity .6s}
 .eibinv.fade{opacity:0;pointer-events:none}
@@ -127,7 +127,7 @@
 .eibpad.guest.on{opacity:1;outline-style:solid}
 /* Wave 1: a correct tap makes the Echo bounce a little (transform is free: the singing sway is on the inner sprite) */
 #gs.eibgame .eibecho.eibhit{animation:eibhit .4s ease-out}
-@keyframes eibhit{0%{transform:translateX(-50%) translateY(0) scale(1)}35%{transform:translateX(-50%) translateY(-7%) scale(1.06,.94)}70%{transform:translateX(-50%) translateY(0) scale(.98,1.03)}100%{transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes eibhit{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-7%) scale(1.06,.94)}70%{transform:translateY(0) scale(.98,1.03)}100%{transform:translateY(0) scale(1)}}
 .eibrm ~ .eibecho.eibhit,#gs.eibrm .eibecho.eibhit{animation:none}
 @media (prefers-reduced-motion:reduce){#gs.eibgame .eibecho.eibhit{animation:none}}
 /* Wave 1: the Ancient Echo stage can make two pad rows; lift the round beads above them (they sat on the top row at bottom 24%). */
@@ -186,3 +186,42 @@
 .eib.solpads .eibpad .eiboct.lo{bottom:-19px}
 .eib.solpads .eibpads.crowd .eibpad .eiboct.lo{bottom:-17px}
 .eib:has(.eibpads.two) .eibpads{bottom:2%}
+
+/* ---- Wave 4.1 (Dec 21): Echo It Back full layout revamp (1-row + 2-row Sparkle Notes, 390x844 & 375x667) ---- */
+#screen.stretch #app > #gs.eibgame{margin-top:0!important}
+#gs.eibgame{display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#gs.eibgame > .bubble#b{position:absolute!important;top:5px!important;left:50%!important;transform:translateX(-50%)!important;z-index:20;max-width:162px}
+#gs.eibgame .eibecho{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;top:auto!important;transform:none!important;flex:none;margin:30px auto 0;pointer-events:none;z-index:3}
+#gs.eibgame .eib{position:relative;inset:auto;flex:1 1 auto;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none}
+#gs.eibgame .eibmid{flex:1 1 auto;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px 4px;box-sizing:border-box}
+#gs.eibgame .eibbeads{position:relative;left:auto;right:auto;bottom:auto!important;display:flex;justify-content:center;gap:5px;pointer-events:none;flex:none}
+#gs.eibgame .eibbeads i{width:8px;height:8px;border-width:1.5px;opacity:.9}
+#gs.eibgame .eibjartag{position:relative;left:auto;top:auto;transform:none;flex:none}
+#gs.eibgame .eibstrip{position:relative;left:auto;right:auto;top:auto!important;width:96%;display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+#gs.eibgame .eibrow.two .eibn{width:19px;height:19px}
+#gs.eibgame .eibrow.two .eibn.short{width:16px;height:16px}
+#gs.eibgame .eibrow.two .eibn.long::after{top:6px}
+#gs.eibgame .eib.solstrip .eibrow.two{row-gap:9px}
+#gs.eibgame .eibans:empty{min-height:24px}
+/* Bottom pad keyboard: anchored cleanly at bottom with crisp octave differentiation and zero collisions */
+#gs.eibgame .eibpads{position:relative;left:auto;right:auto;bottom:auto!important;width:98%;flex:none;margin:0 auto;padding:6px 2px 6px;box-sizing:border-box;gap:2px;--w:min(25px,calc((100% - (var(--n,8) - 1) * 2px) / var(--n,8)))}
+#gs.eibgame .eibpads:not(.two){flex-wrap:nowrap}
+#gs.eibgame .eib.solpads .eibpads{padding-bottom:14px}
+#gs.eibgame .eibpads.two{display:grid;grid-template-columns:repeat(var(--pc,6),minmax(0,24px));justify-content:center;column-gap:3px;row-gap:14px;padding-top:8px}
+#gs.eibgame .eib.solpads .eibpads.two{row-gap:21px;padding-bottom:14px}
+/* Crisp octave dots: high dot above pad, low dot tucked cleanly inside bottom-center of pad (never colliding with row-1 labels or row-2 pads) */
+#gs.eibgame .eibpad .eiboct{top:-5.5px;width:4.5px;height:4.5px;margin-left:-2.25px;background:#FFF7C2;box-shadow:0 0 0 1px #3B2A5C,0 0 2px rgba(255,236,140,.85)}
+#gs.eibgame .eibpad .eiboct.lo{top:auto;bottom:1.5px!important;width:4px;height:4px;margin-left:-2px;background:#FFF6E6;box-shadow:0 0 0 1px #3B2A5C}
+/* Subtle top highlight for high-octave pads — NO boxy white outer border */
+#gs.eibgame .eibpad.hi{filter:brightness(1.13) saturate(.94);box-shadow:inset 0 2px 0 rgba(255,255,255,.58)}
+#gs.eibgame .eibpad.hi.on{filter:brightness(1.24) saturate(.96)}
+#gs.eibgame .eibpad.lo{box-shadow:inset 0 -2px 0 rgba(35,24,58,.28)}
+/* Length chooser overlay: centered cleanly inside .eib without overlapping Echo or pads */
+#gs.eibgame .eibtiles{position:absolute;left:6%;right:6%;top:2%;bottom:4%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:auto;z-index:8}
+#gs.eibgame .eibtiles[hidden]{display:none}
+#gs.eibgame:has(.eibtiles:not([hidden])) .eibmid{visibility:hidden}
+/* Compact header voice switcher pill inside .top */
+#screen .top .eibvoice{position:static;left:auto;top:auto;transform:none;flex:none;display:inline-flex;align-items:center;gap:2.5px;min-height:20px;min-width:0;padding:2px 6px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:600;line-height:1.1;box-shadow:0 1.5px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.75);cursor:pointer;white-space:nowrap}
+#screen .top .eibvoice:active{transform:translateY(1px);box-shadow:0 .5px 0 #C9A96A}
+#screen .top .eibvoice[hidden]{display:none}
+#screen .top .eibvoice .eibvi{font-size:8px;line-height:1}

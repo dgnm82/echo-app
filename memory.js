@@ -10,9 +10,9 @@ for(const f of FAMS.order)DECK[f]=FAMS[f].games.memoryDeck;   // decks live in t
 const LEVELS={easy:{pairs:6,cols:3,rows:4,hintAfter:2,rounds:[2,4,6]},standard:{pairs:10,cols:4,rows:5,hintAfter:3,rounds:[3,6,10]},
   bigkid:{pairs:10,cols:4,rows:5,hintAfter:0,rounds:[3,6,10],stars:true}};
 const STAGES={
-  small: {id:'small', label:'Small',  pairs:6, cols:3,rows:4,face:'picture',sound:'tune',hintAfter:2,rounds:[2,4,6]},
-  big:   {id:'big',   label:'Big',    pairs:10,cols:4,rows:5,face:'picture',sound:'tune',hintAfter:3,rounds:[3,6,10]},
-  listen:{id:'listen',label:'Listen!',pairs:6, cols:3,rows:4,face:'listen', sound:'tune',hintAfter:4,rounds:[2,4,6]}
+  small: {id:'small', label:'Small',     sub:'6 pairs',        pairs:6, cols:3,rows:4,face:'picture',sound:'tune',hintAfter:2,rounds:[2,4,6]},
+  big:   {id:'big',   label:'Big',       sub:'10 pairs',       pairs:10,cols:4,rows:5,face:'picture',sound:'tune',hintAfter:3,rounds:[3,6,10]},
+  listen:{id:'listen',label:'Listen! ♪', sub:'Match by sound', pairs:6, cols:3,rows:4,face:'listen', sound:'tune',hintAfter:4,rounds:[2,4,6]}
 };
 const STAGE_ORDER=['small','big','listen'];
 // Legacy morph table kept for unit-test compatibility

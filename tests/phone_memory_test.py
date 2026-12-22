@@ -19,7 +19,10 @@ async def main():
     await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;document.getElementById('overlay').innerHTML=''")
     await pg.click('#play');await pg.wait_for_timeout(300);await shot('picker')
     labels=await play_labels(pg);assert any('Shiny Pairs' in l for l in labels) and any('Den Dig' in l for l in labels) and not any('Shiny Search' in l for l in labels),labels
-    await play_pick(pg,'Shiny Pairs');await pg.wait_for_timeout(600)
+    await play_pick(pg,'Shiny Pairs');await pg.wait_for_timeout(500)
+    # Wave 4.1: pre-game picker shows Small / Big / Listen! before the board starts
+    assert await pg.locator('.mempickbtn').count()==3,'pre-game picker shows 3 modes'
+    await pg.locator('.mempickbtn[data-mode="small"]').click();await pg.wait_for_timeout(600)
     g=await pg.evaluate("({n:__mem.cards.length,level:__mem.level})");assert g['level']=='easy' and g['n']==12,g   # first game ever is Easy
     # a miss (two different cards), shown, then turned back by the next tap
     a,bb=await pg.evaluate("(()=>{const c=__mem.cards;const a=0;const b=c.findIndex((x,j)=>j>0&&x.item!==c[0].item);return [a,b]})()")
@@ -43,6 +46,7 @@ async def main():
     await pg.wait_for_timeout(3500)
     # handheld keys on a second board (standard after the first game)
     await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());__echo.memoryGame()");await pg.wait_for_timeout(400)
+    await pg.locator('.mempickbtn[data-mode="big"]').click();await pg.wait_for_timeout(400)
     assert await pg.evaluate("__mem.level")=='standard'
     await pg.keyboard.press('ArrowRight');await pg.keyboard.press('b');await pg.keyboard.press('a');assert await pg.evaluate("__mem.cards[__mem.cursor].up"),'A flips the card under the cursor'
     await pg.click('#quit');await pg.wait_for_timeout(500)
