@@ -717,7 +717,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop
   const e=E(), m=mood(), w=want(), ready=fwShowPath();
   h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
    <div class="scene ${e.bg} pxscene sc-${curScene().id}" id="sc" style="${scStyle()}">${fwHomeBits()}
-   ${curScene()===scHome()?homeProp():''}   <div class="creature idle" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
+   ${curScene()===scHome()?homeProp():''}   <div class="creature idle${m==='sleep'?' asleep':''}" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
    <div class="bubble" id="b" style="display:none"></div>
    ${ready?`<button class="btn rel" id="rel">${PI('🌲')}<span class="lbl">${fwUI('ui_path_button',FUI().pathIndex)}</span></button>`:''}</div>
    <div class="dock"><button class="btn" id="feed">${window.PIXEL?PIXEL.icon('feed'):'🍎'}Feed</button><button class="btn" id="play">${window.PIXEL?PIXEL.icon('play'):'🎲'}Play</button><button class="btn" id="comfort">${window.PIXEL?PIXEL.icon('pet'):'💗'}Hug</button><button class="btn" id="rest">${window.PIXEL?PIXEL.icon('sleep'):'🛏️'}Rest</button></div>
@@ -827,7 +827,7 @@ function lvMove(to,done,fast){   // wander v1: Howlings walk (<40 px, 1 px/tick)
   if(d<1){done&&done();return}
   const look=(S.g&&S.g.look)||'',hopUp=fox&&y1<y0-20,gait=!fox?(d<30&&Math.abs(y1-y0)<4?'hop':'fly'):low?'walk':hopUp?'pounce':fast||d>=40?'trot':'walk';
   const sp=!fox?(gait==='hop'?2:(fast?Math.max(3,d/22):3)):low?2:gait==='walk'?(look==='wolf'?.9:1):fast?3:2,n=Math.max(1,Math.ceil(d/sp)),apex=fox?0:Math.min(24,12+d/12);let i=0;
-  const c=lvEl(),p=c&&c.querySelector('.px-echo');if(c)c.classList.add('lvmoving');
+  const c=lvEl(),p=c&&c.querySelector('.px-echo');if(c){c.classList.add('lvmoving');if(!low){c.classList.add('t1-anticipate');setTimeout(()=>c.classList.remove('t1-anticipate'),170)}}
   if(fox){if(p&&PIXEL.walk)PIXEL.walk(p,gait)}else if(gait==='fly'){if(p&&PIXEL.fly)PIXEL.fly(p,true);else setExpr('excited')}
   LIVE.timer=setInterval(()=>{i=Math.min(n,i+1);const t=i/n;let x=x0+(x1-x0)*t,y=y0+(y1-y0)*t;
     if(gait==='fly'||hopUp)y-=4*(hopUp?10:apex)*t*(1-t);                 // flight arc / pounce leap
