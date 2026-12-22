@@ -3737,7 +3737,7 @@
         "expr": "love"
       },
       {
-        "text": "Great hug! Want to play Meadow Dash?",
+        "text": "Great hug! Want to play Den Dig?",
         "expr": "excited"
       }
     ],
@@ -8137,7 +8137,7 @@
         "expr": "happy"
       },
       {
-        "text": "A nap can wait. I've still got some zoomies! Want to play Meadow Dash?",
+        "text": "A nap can wait. I've still got some zoomies! Want to play Den Dig?",
         "expr": "excited"
       },
       {
@@ -8145,7 +8145,7 @@
         "expr": "excited"
       },
       {
-        "text": "Not sleepy right now. Want to play Berry Catch?",
+        "text": "Not sleepy right now. Want to play Shiny Pairs?",
         "expr": "happy"
       },
       {
