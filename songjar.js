@@ -3,6 +3,8 @@
 // Basic notes in Echo It Back are never locked — the Song Jar adds fun extras:
 //   1. Discovered 3-4 note musical phrases from games (immediately join Echo It Back's tune rotation).
 //   2. Swappable instrument voices for Echo It Back (Echo's natural voice + 3 unlockable timbres).
+// Phase 2 (Wave 4): bonus sparkle notes. Finding SPARKLE.need tunes unlocks extra high (do', re', mi') and low (low sol, low la, low ti)
+// scale notes; the child can switch them on or off for Echo It Back in the Song Jar. The basic notes are always there either way.
 (function(W){
 const KEY='echo-songjar-v1';
 const TPB=24;
@@ -29,7 +31,13 @@ const PHRASES=[
   {id:'rainbow',   title:'Rainbow Arc',    steps:[0,2,4,5], bpm:104}
 ];
 
-function empty(){return {v:1,notes:0,voice:'natural',voices:['natural'],phrases:[]}}
+// Phase 2 bonus notes, as diatonic steps (do 0, do' 7, low sol -3). Only steps with a recorded note for that family.
+const SPARKLE={need:3,label:'Sparkle Notes',
+  high:{slyte:[7,8,9],twitchel:[7,8,9],whimber:[7,8]},
+  low:{slyte:[-1],twitchel:[-3,-2,-1],whimber:[-3,-2,-1]}};
+const sparkleSteps=fam=>((SPARKLE.high[fam]||[]).concat(SPARKLE.low[fam]||[])).sort((a,b)=>a-b);
+
+function empty(){return {v:1,notes:0,voice:'natural',voices:['natural'],phrases:[],sparkle:true}}
 
 function voiceIds(){return VOICES.map(v=>v.id)}
 function voiceById(id){return VOICES.find(v=>v.id===id)||VOICES[0]}
@@ -38,7 +46,8 @@ function phraseById(id){return PHRASES.find(p=>p.id===id)||null}
 function normPhrase(p){
   if(!p||typeof p!=='object')return null;
   const base=p.id?phraseById(p.id):null;
-  const steps=Array.isArray(p.steps)&&p.steps.length>=3?p.steps.map(x=>Math.max(0,Math.min(7,x|0))):base?base.steps.slice():null;
+  const steps=Array.isArray(p.steps)&&p.steps.length>=3?p.steps.map(x=>Math.max(-6,Math.min(13,x|0)))   // Wave 4: found tunes may use the bonus low / high sparkle notes
+    :base?base.steps.slice():null;
   if(!steps)return null;
   return {
     id:String(p.id||(base&&base.id)||('p_'+steps.join('_'))),
@@ -66,7 +75,7 @@ function repair(j){
       if(np&&!seen.has(np.id)){seen.add(np.id);phrases.push(np)}
     }
   }
-  return {v:1,notes,voice,voices,phrases};
+  return {v:1,notes,voice,voices,phrases,sparkle:j.sparkle!==false};   // Phase 1 jars (no sparkle field) start with sparkle notes on
 }
 
 function storage(){try{return W.localStorage}catch(e){return null}}
@@ -168,6 +177,13 @@ function cycleVoice(){
   return voiceById(next);
 }
 
+// ---- Phase 2: bonus sparkle notes (unlocked by finding tunes; never takes a basic note away)
+function sparkleUnlocked(jar){const j=jar?repair(jar):load();return j.phrases.length>=SPARKLE.need}
+function sparkleOn(jar){const j=jar?repair(jar):load();return j.phrases.length>=SPARKLE.need&&j.sparkle!==false}
+function setSparkle(on){const jar=load();jar.sparkle=!!on;save(jar);return sparkleOn(jar)}
+// the bonus steps to add beside the child's pads (none while locked or switched off)
+function bonusPads(fam,basePads,jar){if(!sparkleOn(jar))return [];const have=new Set(basePads||[]);return sparkleSteps(fam).filter(s=>!have.has(s))}
+
 // Convert a SongJar phrase to Echo It Back note tuples [[degree, oct, ticks], ...]
 function toEibNotes(steps){
   return (steps||[]).map(s=>{
@@ -209,7 +225,7 @@ function unlockAll(withPhrases){
   return saved;
 }
 
-const SJ={KEY,VOICES,PHRASES,empty,repair,load,save,clear,addNotes,discoverPhrase,
+const SJ={KEY,VOICES,PHRASES,SPARKLE,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
   unlockedVoices,nextVoice,activeVoice,setVoice,cycleVoice,voiceById,phraseById,
   toEibNotes,eibTunes,unlockAll};
 

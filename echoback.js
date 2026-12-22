@@ -244,11 +244,26 @@ function PadInput(root,opt){const live=new Map(),doc=root.ownerDocument||documen
 let TOK=0,cur=null;
 const msPerTick=bpm=>60000/bpm/TPB;
 const SOLN=['do','re','mi','fa','sol','la','ti'];
-function noteHTML(fam,s,ticks,cls){const n=nameOf(fam,s);return `<i class="eibn${ticks>=18?' long':ticks<=6?' short':''}${cls?' '+cls:''}" style="--c:${colOf(n)};--h:${colOf9(n)}" data-note="${n}" data-sol="${SOLN[((s%7)+7)%7]}"></i>`}
+// Wave 4: octaves. do' / re' / mi' (a dot above, like solfege) for the octave above, low sol, / low la, / low ti, (a dot below) for the octave below.
+const octOf=s=>Math.floor(s/7);
+const solOf=s=>SOLN[((s%7)+7)%7]+(octOf(s)>0?"'".repeat(octOf(s)):octOf(s)<0?','.repeat(-octOf(s)):'');
+const octCls=s=>octOf(s)>0?' hi':octOf(s)<0?' lo':'';
+const octMark=s=>octOf(s)>0?'<b class="eiboct" aria-hidden="true"></b>':octOf(s)<0?'<b class="eiboct lo" aria-hidden="true"></b>':'';
+const octWord=s=>octOf(s)>0?' high':octOf(s)<0?' low':'';
+function noteHTML(fam,s,ticks,cls){const n=nameOf(fam,s);return `<i class="eibn${ticks>=18?' long':ticks<=6?' short':''}${octCls(s)}${cls?' '+cls:''}" style="--c:${colOf(n)};--h:${colOf9(n)}" data-note="${n}" data-step="${s}" data-sol="${solOf(s)}">${octMark(s)}</i>`}
 // LIST2 #3 (Daniel, Oct 28): a row longer than 4 notes splits into two even rows (6 = 3+3, 8 = 4+4, odd: the top row gets the extra one);
 // 4 or fewer stay on one row. Same rule for the length dots on the start tiles. rowCols(n) = columns of the grid.
 const rowCols=n=>n>4?Math.ceil(n/2):Math.max(1,n);
-function layoutRow(row,n){row.classList.toggle('two',n>4);row.style.setProperty('--cols',rowCols(n))}
+function layoutRow(row,n){row.classList.toggle('two',n>4);row.style.setProperty('--cols',rowCols(n));fitRow(row)}
+// Wave 4: held notes carry a tail (margin-right), so 4 held notes were wider than the 180px screen and the centred row spilled off the left edge.
+// Measure the row's real content width (tails included) and step the note size down (--ns / short notes / tails) until it fits with room to spare.
+const FIT_STEPS=[[null,false],[26,false],[22,false],[20,true],[18,true],[16,true],[14,true],[12,true]];
+function rowSpan(row){let l=Infinity,r=-Infinity;for(const e of row.children){const b=e.getBoundingClientRect();if(!b.width)continue;l=Math.min(l,b.left);r=Math.max(r,b.right+(e.classList.contains('long')?(parseFloat(getComputedStyle(e).marginRight)||0)*b.width/e.offsetWidth:0))}return r>l?r-l:0}
+function fitRow(row){if(!row||!row.children.length||typeof row.getBoundingClientRect!=='function')return 0;const strip=row.parentElement;if(!strip)return 0;
+  row.classList.remove('fit','fitshort');row.style.removeProperty('--ns');row.style.removeProperty('--hs');
+  const avail=strip.getBoundingClientRect().width-6;if(!(avail>0))return 0;let k=0;
+  while(k<FIT_STEPS.length-1&&rowSpan(row)>avail){k++;const [ns,sh]=FIT_STEPS[k];row.classList.add('fit');row.classList.toggle('fitshort',sh);row.style.setProperty('--ns',ns+'px');row.style.setProperty('--hs',Math.round(ns*.7)+'px')}
+  row.dataset.fit=k;return k}
 // Nov 3 (LIST #1): the pads are one even row (--n equal shares), 6px labels once there are more than 6 pads (crowd), an even 2-row grid past 8
 function padsLayout(box,n){box.style.setProperty('--n',n);box.style.setProperty('--pc',Math.ceil(n/2));box.classList.toggle('crowd',n>6);box.classList.toggle('two',n>8)}
 const dotsHTML=n=>`<span class="eibdots" style="--n:${rowCols(n)}">${'<i></i>'.repeat(n)}</span>`;   // lengths are dots, never numbers
@@ -262,13 +277,15 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   // was stopped / replaced meanwhile is silenced when it is handed over (alive) or by stop() (SEQS). Visuals via Music.cue.
   const aseq=(ev,alive)=>{ev.forEach(e=>{const f=e.fn;e.fn=w=>{if(!alive())return null;return f(w)}});const M=W.Music,h=M&&M.seq?M.seq(ev):(ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000)),null);if(h)ESEQS.push(h);return h},
     acue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
-  let pads=padsFor(fam,ptier);const tunes=tunesFor(fam,ptier),basePads=pads.slice();
+  let pads=padsFor(fam,ptier);const tunes=tunesFor(fam,ptier);
+  if(W.SongJar&&SongJar.bonusPads)pads=[...new Set(pads.concat(SongJar.bonusPads(fam,pads)))].sort((a,b)=>a-b);   // Wave 4 Song Jar Phase 2: switched-on sparkle notes
+  const basePads=pads.slice();
   const LIM=(ML&&ML.data.levels[String(lvl)]&&ML.data.levels[String(lvl)].songbook)||{max_distinct:4,phrases:1};   // Ancient Echoes: what this music level copies
-  const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return `<button class="eibpad" data-pad="${s}"${sol!=='none'?` data-sol="${SOL[((s%7)+7)%7]}"`:''} style="--c:${colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')}"></button>`}).join('');
+  const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return `<button class="eibpad${octCls(s)}" data-pad="${s}"${sol!=='none'?` data-sol="${solOf(s)}"`:''} style="--c:${colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')}${octWord(s)}">${octMark(s)}</button>`}).join('');
   const root=document.createElement('div');root.className='eib'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='eib';if(api.color)api.gs.style.setProperty('--ec',api.color);
   root.innerHTML=`<div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div><button class="eibvoice" id="eibvoice" type="button" hidden></button>
     <div class="eibjartag" id="eibjartag" hidden></div>
-    <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
+    <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
     <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>
     <div class="eibtiles" hidden></div><i class="eibflo" hidden aria-hidden="true"></i>`;
   api.gs.appendChild(root);if(RM)api.gs.classList.add('eibrm');const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
@@ -290,15 +307,16 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   // Wave 1: while the Ancient Echo sings, its notes outside the child's pads appear as a small guest row (placed by pitch) and light up
   // with each note; the row goes away before the Echo hands back the child's part, which only uses the playable pads.
   let stageOn=false;
+  const guestOct=m=>{const d=midiOf(fam,0);return m>=d+12?' hi':m<d?' lo':''};   // guests are placed by midi: an octave up from do, or below do
   function showStage(notes){const G=ancStage(fam,notes,pads);stageOn=true;root.classList.add('ancsong');if(!G.length)return;
     const all=pads.map(s=>({midi:midiOf(fam,s),s})).concat(G.map(g=>({midi:g.midi,g})));all.sort((a,b)=>a.midi-b.midi);
     padsLayout(padBox,all.length);padBox.classList.add('stage');
-    padBox.innerHTML=all.map((z,i)=>z.g?`<i class="eibpad guest" data-guest="${z.g.key}" style="--c:${colOf(z.g.name)};--i:${i}" aria-hidden="true"></i>`
+    padBox.innerHTML=all.map((z,i)=>z.g?`<i class="eibpad guest${guestOct(z.g.midi)}" data-guest="${z.g.key}" style="--c:${colOf(z.g.name)};--i:${i}" aria-hidden="true">${guestOct(z.g.midi)===' hi'?octMark(7):guestOct(z.g.midi)===' lo'?octMark(-1):''}</i>`
       :padsHTML([z.s])).join('')}
   function hideStage(){if(!stageOn)return;stageOn=false;root.classList.remove('ancsong');if(padBox.classList.contains('stage')){padBox.classList.remove('stage');setPads(pads.slice())}}
   function lightEcho(x,ms){const s=step(x);if(!x[3]&&padEl(s))return light(s,ms);
     const g=padBox.querySelector(`[data-guest="m${midiOfNote(fam,x)}"]`);if(!g)return;g.classList.add('on');setTimeout(()=>g.classList.remove('on'),ms||260)}
-  function singEcho(at,done){const song=at.echo,notes=sbEchoNotes(song);phase='echo';padBox.classList.add('listen');padBox.classList.remove('turn');ask.innerHTML='';ans.innerHTML='';
+  function singEcho(at,done){groovePause();const song=at.echo,notes=sbEchoNotes(song);phase='echo';   // Wave 4: the backing beat rests while the Ancient Echo sings its own rhythmpadBox.classList.add('listen');padBox.classList.remove('turn');ask.innerHTML='';ans.innerHTML='';
     showStage(notes);const tk=TOK;whenLoaded(echoSamples(fam,notes)).then(()=>{if(tk===TOK)singEchoNow(at,notes,()=>{hideStage();done&&done()})})}
   function singEchoNow(at,notes,done){const k=msPerTick(sbBpm(at)),e=echoEl();if(e)e.classList.add('eibsing');
     let t=300;const my=++singing;const ev=[];notes.forEach(x=>{const d=Math.max(V.tempo.min_note_ms,x[2]*k);if(x[0])ev.push({t:t/1000,fn:w=>{const p=play(fam,0,{midi:midiOfNote(fam,x),when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');
@@ -312,14 +330,15 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   function pick(len){P.seed=(P.seed||0)+1;saveBook();const seed=(P.seed*7919+kid.length*104729+ptier)>>>0;
     const res=pickFresh({hand:tunes,len,seen:R?R.seen:[],lastSeq:st.lastSeq||null,seed,gen:sd=>gen(fam,ptier,len,sd)});
     const k=seqKey(res.tune.n);if(R)R.seen.push(k);st.lastSeq=k;lastId=res.tune.id;api.save&&api.save();return res.tune}
-  function sing(notes,bpm,done,o){o=o||{};phase=o.phase||'echo';padBox.classList.add('listen');padBox.classList.remove('turn');const tk=TOK;
+  function sing(notes,bpm,done,o){o=o||{};if(o.row!==ans)grooveResume();phase=o.phase||'echo';   // the Echo's own (child-part) tune keeps the beat; the Echo copying the child back keeps it too
+    padBox.classList.add('listen');padBox.classList.remove('turn');const tk=TOK;
     whenLoaded(padSamples(fam,notes)).then(()=>{if(tk===TOK)singNow(notes,bpm,done,o)})}
   function singNow(notes,bpm,done,o){const k=msPerTick(bpm)*(o.slow?1.15:1);
-    const row=o.row||ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');const els=[...row.children];
+    const row=o.row||ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');fitRow(row);const els=[...row.children];
     const e=echoEl();if(e)e.classList.add('eibsing');let t=350;const my=++singing;
     const ev=[];notes.forEach((x,i)=>{const s=step(x),d=Math.max(V.tempo.min_note_ms,x[2]*k);ev.push({t:t/1000,fn:w=>{const p=play(fam,s,{vol:o.soft?.8:1,when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');light(s,Math.min(420,d*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit')});return p}});t+=d});aseq(ev,()=>my===singing&&tok===TOK);
     later(t+250,()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}done&&done()})}
-  function yourTurn(){phase='child';answer=[];ans.innerHTML='';ans.classList.remove('many');layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');if(ph<=0)say('eib_your_turn',1500);
+  function yourTurn(){grooveResume();phase='child';answer=[];ans.innerHTML='';ans.classList.remove('many');layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');if(ph<=0)say('eib_your_turn',1500);
     clearTimeout(waitT);waitT=later(DATA.timing.answer_wait_ms,idle)}
   function idle(){if(phase!=='child'||answer.length)return;idles++;
     if(idles===1){say('eib_again',2000);later(1300,()=>sing(curNotes,tune.bpm,yourTurn,{slow:true,soft:true}))}
@@ -398,7 +417,8 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     // the new-note intro only counts the child's own pads (an Ancient Echo's extra pads are just for that tune)
     const own=basePads;R.anc=planAnc(len,chosen);
     R.jar={};
-    if(W.SongJar){const jt=SongJar.eibTunes(basePads);if(jt.length){
+    if(W.SongJar){const jt=SongJar.eibTunes(basePads);   // only tunes whose notes are all on the current pads (sparkle notes included only while switched on)
+      if(jt.length){
       const slot=[1,2,0,3,4].find(i=>!(R.anc&&R.anc[i]));
       if(slot!=null)R.jar[slot]=jt[(P.roundsDone||0)%jt.length]}}
     // opening: hello the first time; a new note (tier unlock) is played once on its own before the first tune
@@ -418,12 +438,15 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   // ---- Wave 1: a steady, gentle backing groove for the round. Soft low notes (the family's own samples, an octave down with playbackRate .5)
   // on the audio clock (Music.seq), one beat a quarter note at the round's tempo. oneShot already follows Music on/off and Quieter music.
   // It starts with the first tune, follows each tune's tempo, and stops at the round end, the soft stop and exit (stop() ends every ESEQS handle).
-  let GH=null,gBpm=0;const GLOG=[];   // GLOG: groove start/stop times (s, performance clock) for tests / screenshots
+  let GH=null,gBpm=0,gWant=0,gPaused=false;const GLOG=[];   // GLOG: groove start/stop times (s, performance clock) for tests / screenshots
   const glog=(ev,bpm)=>GLOG.push({ev,bpm,t:Math.round(performance.now())});
   function grooveStop(){if(!GH)return;try{GH.stop()}catch(e){}GH=null;gBpm=0;glog('stop')}
   function grooveNote(bass,w){if(!W.Music||!Music.oneShot)return null;const smp=sampleOf(fam,bass?0:4);if(!smp)return null;
     return Music.oneShot(smp,{vol:bass?.2:.1,when:w,rate:.5})}
-  function grooveAt(bpm){if(GH&&gBpm===bpm)return;grooveStop();gBpm=bpm;
+  // Wave 4: pause / resume around the Ancient Echo's melody. Paused, grooveAt only remembers the tempo; resume starts it again.
+  function groovePause(){gPaused=true;if(GH){grooveStop();glog('pause')}}
+  function grooveResume(){if(!gPaused)return;gPaused=false;glog('resume');if(gWant&&phase!=='end'&&phase!=='done')grooveAt(gWant)}
+  function grooveAt(bpm){gWant=bpm;if(gPaused)return;if(GH&&gBpm===bpm)return;grooveStop();gBpm=bpm;
     const M=W.Music,plan=groovePlan(bpm,Math.ceil(600/(60/(bpm>132?bpm/2:bpm))));   // up to 10 min of beats; stopped earlier by the round
     const ev=plan.map(b=>({t:b.t,fn:w=>tok===TOK?grooveNote(b.bass,w):null}));
     GH=M&&M.seq?M.seq(ev):null;if(GH)ESEQS.push(GH);glog('start',bpm)}
@@ -435,7 +458,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   const harmOf=s=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;   // a third above, or a third below when that note has no sample (the top pads)
   function duetPayoff(t,done){const notes=t.n,bpm=t.bpm,k=msPerTick(bpm);phase='react';
     root.classList.add('duet');padBox.classList.add('duet');flourish();sparkle('big');
-    const row=ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');const els=[...row.children];
+    const row=ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');fitRow(row);const els=[...row.children];
     const e=echoEl();if(e)e.classList.add('eibsing');let tt=250;const my=++singing;const ev=[];
     const raw=notes.map(x=>Math.max(V.tempo.min_note_ms,x[2]*k)),sum=raw.reduce((a,b)=>a+b,0),sc=sum>3400?3400/sum:1;   // a long tune is sung a little quicker so the payoff stays within ~4 s
     notes.forEach((x,i)=>{const s=step(x),d=Math.max(90,raw[i]*sc);
@@ -445,12 +468,12 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     later(Math.max(tt+300,2000),()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}
       root.classList.remove('duet');padBox.classList.remove('duet');done&&done()})}
   const input=PadInput(padBox,{down(s){play(fam,s);const p=padEl(s);if(p)p.classList.add('on');
-      if(phase!=='child')return;if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
+      if(phase!=='child')return;if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));fitRow(ans);const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
       clearTimeout(waitT);clearTimeout(gapT);
       if(answer.length>=asked.length+DATA.timing.extra_notes)return finish();
       gapT=later(eq(asked,answer.map(a=>a.s))?900:DATA.timing.answer_gap_ms,finish)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
-  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get stage(){return stageOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
+  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get grooveOn(){return !!GH},get groovePaused(){return gPaused},fitRows:()=>{fitRow(ask);fitRow(ans)},get stage(){return stageOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
   if(api.mode==='invite'||!P.roundsDone)newRound(P.len,false);else showTiles();
   api.save&&api.save();return cur}
 // grown-ups + age band hooks (game.js) and the Memory Book sticker tune
@@ -487,7 +510,7 @@ function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.crea
   b.onclick=e=>{e.stopPropagation();if(done)return;done=true;clearTimeout(t);b.remove();onYes&&onYes()};return b}
 Object.assign(EB,{start,stop,invite,noteHTML,matchTune,padsFor,tunesFor,nameOf,fileOf,colOf,colOf9,midiOf,step,fromStep,Song,Songbook,PadInput,Progress,gen,
   sbTunes,sbById,sbChild,sbPick,sbSlots,sbEchoNotes,sbHeard,ancStage,groovePlan,sbList,sbBpm,sbTune,midiOfNote,fileOfMidi,
-  _pure:{rowCols,padsLayout,matchTune,contour,norm,step,fromStep,spell,padsFor,tunesFor,Song,startLen,rampLen,phrasesFor,gen,bpmAt,noteMs,matchPhrased,Progress,stickersFor,rng,seqKey,pickFresh,simulateRounds,STABLE,CONTOURS,GEN_TRIES,FALLBACK_TRIES}});
+  solOf,octOf,_pure:{solOf,octOf,rowCols,padsLayout,matchTune,contour,norm,step,fromStep,spell,padsFor,tunesFor,Song,startLen,rampLen,phrasesFor,gen,bpmAt,noteMs,matchPhrased,Progress,stickersFor,rng,seqKey,pickFresh,simulateRounds,STABLE,CONTOURS,GEN_TRIES,FALLBACK_TRIES}});
 Object.defineProperties(EB,{cur:{get:()=>cur},data:{get:()=>DATA},inst:{get:()=>INST}});   // live getters (Object.assign would copy today's value)
 W.EchoBack=EB;if(typeof module!=='undefined')module.exports=EB;
 })(typeof window!=='undefined'?window:globalThis);

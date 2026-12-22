@@ -192,4 +192,14 @@ ok(['round','soft_stop_tunes','start','ramp','stickers','tempo'].every(k=>k in V
  ok(EB.ancStage('slyte',[[1,0,12],[0,0,12]],[0]).length===0,'rests and own pads make no guests');
  const gp=EB.groovePlan(88,8);ok(gp.length===8&&Math.abs(gp[1].t-60/88)<1e-9&&gp[0].bass&&!gp[1].bass&&gp[4].bass,'groove: one beat a quarter, bass on beat 1 of each bar');
  ok(Math.abs(EB.groovePlan(190,2)[1].t-60/95)<1e-9,'groove: half-time above 132 bpm');}
+// Wave 4: octave marks in the solfege labels (do' / re' / mi' above, low ti, below) and matchTune still grades the exact octave
+{const E=EB;
+ ok(E.solOf(0)==='do'&&E.solOf(7)==="do'"&&E.solOf(8)==="re'"&&E.solOf(9)==="mi'",'high-octave labels are do\' re\' mi\'');
+ ok(E.solOf(-1)==="ti,"&&E.solOf(-3)==="sol,"&&E.solOf(4)==='sol','low-octave labels carry the low mark, middle octave plain');
+ ok(E.octOf(7)===1&&E.octOf(-1)===-1&&E.octOf(6)===0,'octOf: octave index per step');
+ ok(E.matchTune([[1,1,12]],[[1,0,12]])!=='same','matchTune still grades do vs high do as different');
+ const h=E.noteHTML('slyte',7,12,''),l=E.noteHTML('slyte',0,12,''),lo=E.noteHTML('slyte',-1,12,'');
+ ok(/class="eibn hi"/.test(h)&&/eiboct/.test(h)&&/data-sol="do'"/.test(h),'floating high do carries the hi class, the dot and do\'');
+ ok(!/eiboct/.test(l)&&/class="eibn"/.test(l),'floating middle-octave notes have no octave dot');
+ ok(/class="eibn lo"/.test(lo)&&/eiboct lo/.test(lo),'floating low notes carry the lo class and a dot below');}
 console.log(`echoback: ${n} checks, ${bad} failed`);process.exit(bad?1:0);

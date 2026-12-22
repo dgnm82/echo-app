@@ -146,5 +146,27 @@ SJ.clear();
   ok(disc.isNew&&SJ.eibTunes(EB.padsFor('twitchel',2,EIB_DATA)).some(t=>t.id==='jar:sunbeam'),'burst phrase immediately enters Echo It Back rotation');
 }
 
-console.log(`songjar+dash: ${pass}/${pass+fail} passed`);
+
+// 8. Wave 4 Song Jar Phase 2: bonus sparkle notes unlock after 3 found tunes, can be switched off, never remove basic pads
+{
+  SJ.clear();
+  ok(!SJ.sparkleUnlocked()&&SJ.bonusPads('slyte',[0,2,4]).length===0,'sparkle notes locked with no found tunes');
+  SJ.discoverPhrase({id:'sunbeam'});SJ.discoverPhrase({id:'clover'});
+  ok(!SJ.sparkleUnlocked()&&SJ.bonusPads('slyte',[0,2,4]).length===0,'still locked after 2 found tunes');
+  SJ.discoverPhrase({id:'puddle'});
+  ok(SJ.sparkleUnlocked()&&SJ.sparkleOn(),'3 found tunes unlock sparkle notes (on by default)');
+  ok(JSON.stringify(SJ.bonusPads('slyte',[0,1,2,4,5]))===JSON.stringify([-1,7,8,9]),'slyte bonus: low ti + do\' re\' mi\'');
+  ok(JSON.stringify(SJ.bonusPads('slyte',[0,1,2,4,5,7,8,9]))===JSON.stringify([-1]),'bonus never repeats a pad the child already has');
+  ok(JSON.stringify(SJ.bonusPads('twitchel',[0,2,4]))===JSON.stringify([-3,-2,-1,7,8,9]),'twitchel bonus: low sol la ti + high do re mi');
+  ok(JSON.stringify(SJ.bonusPads('whimber',[0,2,4]))===JSON.stringify([-3,-2,-1,7,8]),'whimber bonus skips steps without a recorded note');
+  SJ.setSparkle(false);
+  ok(!SJ.sparkleOn()&&SJ.bonusPads('slyte',[0,2,4]).length===0&&SJ.sparkleUnlocked(),'switched off: no bonus pads, still unlocked');
+  SJ.setSparkle(true);
+  ok(SJ.sparkleOn(),'switched back on');
+  const base=EB.padsFor('twitchel',1,EIB_DATA);
+  ok(base.every(s=>[...base,...SJ.bonusPads('twitchel',base)].includes(s)),'basic pads always stay playable with sparkle notes on');
+  const old=SJ.repair({v:1,notes:3,voice:'natural',voices:['natural'],phrases:[]});
+  ok(old.sparkle===true,'Phase 1 jars without the sparkle field load with sparkle notes on');
+  console.log(`songjar+dash: ${pass}/${pass+fail} passed`);
+}
 if(fail)process.exit(1);
