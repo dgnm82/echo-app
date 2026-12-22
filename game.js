@@ -676,7 +676,7 @@ function renderBadge(){const el=$('#bond');if(!el)return;if(renderBadge.b!=null&
 function home(greet){if(window.EchoBack)EchoBack.stop();
   ov.innerHTML='';if(S.left)return leaveScreen();
   const e=E(), m=mood(), w=want(), ready=fwShowPath();
-  h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="bye" aria-label="Bye for now">${PI('👋')}</button><button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
+  h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
    <div class="scene ${e.bg} pxscene sc-${curScene().id}" id="sc" style="${scStyle()}">${fwHomeBits()}
    ${curScene()===scHome()?homeProp():''}   <div class="creature idle" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
    <div class="bubble" id="b" style="display:none"></div>
@@ -684,7 +684,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();
    <div class="dock"><button class="btn" id="feed">${window.PIXEL?PIXEL.icon('feed'):'🍎'}Feed</button><button class="btn" id="play">${window.PIXEL?PIXEL.icon('play'):'🎲'}Play</button><button class="btn" id="comfort">${window.PIXEL?PIXEL.icon('pet'):'💗'}Hug</button><button class="btn" id="rest">${window.PIXEL?PIXEL.icon('sleep'):'🛏️'}Rest</button></div>
    <div class="dbg"><button class="btn small" id="dbg" style="min-height:28px">dev</button></div>`);
   renderBadge();{const hm=$('#home');if(hm)hm.onclick=e=>{if(homeTap())e.stopPropagation()}}
-  const careTap=f=>()=>{sess.careAt=now();f()};$('#feed').onclick=careTap(feed);$('#play').onclick=play;$('#comfort').onclick=careTap(comfort);$('#rest').onclick=careTap(rest);$('#book').onclick=book;$('#bye').onclick=byeForNow;$('#how').onclick=how;$('#dbg').onclick=dev;
+  const careTap=f=>()=>{sess.careAt=now();f()};$('#feed').onclick=careTap(feed);$('#play').onclick=play;$('#comfort').onclick=careTap(comfort);$('#rest').onclick=careTap(restMenu);$('#book').onclick=book;$('#how').onclick=how;$('#dbg').onclick=dev;
   if(ready){$('#rel').onclick=fwStartByChild;if($('#path'))$('#path').onclick=fwStartByChild;$('#fwl').onclick=fwList}
   if($('#fwstar')&&!FWALK()&&ready)$('#fwstar').onclick=fwStartByChild;
   // stroke to pet
@@ -1054,6 +1054,16 @@ function pet(){if(asleep())return;const hf=S.needs.comfort>=NeedsV2.full;SFX('ca
 function needMetComfort(){if(window.NeedSelect){NeedSelect.pressures(S.needs,CID(),tod());needMet('cuddly')}}
 function hug(){if(asleep())return;const hf=S.needs.comfort>=NeedsV2.full;SFX('care_pet_sparkle',{gap:400});needMetComfort();S.needs.comfort=clamp(S.needs.comfort+C.restore.pet);addBond(0,false,'pet');save();   // hug starts as soon as the chip is tapped
   const q=window.NeedSelect&&NeedSelect.mem.queue,i=q?q.indexOf('after_hug'):-1;if(hf)talk(B('hug_full'),1800);else if(i>=0){q.splice(i,1);talk(B('after_hug'),2600)}else talk(B('pet'),1800)}   // hugs are never refused
+function restMenu(){
+  if(asleep())return;
+  SFX('ui_panel_open');
+  choices([['🛏️','Take a nap',null],['👋','Say bye',null]],i=>{if(i===0)rest();else byeForNow()});
+  const ch=ov.querySelector('.choices');
+  if(ch){ch.classList.add('restmenu');
+    const nb=ch.querySelector('.btn[data-i="0"]'),bb=ch.querySelector('.btn[data-i="1"]');
+    if(nb){nb.id='restnap';if(window.PIXEL){const ic=nb.querySelector('.pxi');if(ic)ic.outerHTML=PIXEL.icon('sleep')}}
+    if(bb){bb.id='bye';bb.setAttribute('aria-label','Bye for now')}}
+}
 function rest(){
   const e=E(); if(sess.naps>=C.sessionLimits.naps&&!NeedsV2.wants(S.needs,'rest',sess.wantShown))return talk(B('not_sleepy_play'));   // E7; Nov 3 (LIST #2): a sleepy Echo (the moon bubble's own rule) always naps
   sess.naps++;if(window.NeedSelect){NeedSelect.pressures(S.needs,CID(),tod());needMet('sleepy')}const fav=S.badges.includes('place');S.needs.rest=clamp(S.needs.rest+(fav?C.restore.restFav:C.restore.rest));S.needs.play=clamp(S.needs.play);
@@ -1243,16 +1253,27 @@ function play(){
 function playChoices(list,cb){choices(list,cb);const ch=ov.querySelector('.choices');if(ch)ch.classList.add('playmenu');
   return ch}
 function playMenu(start){start=start||(g=>{sess.games++;S.needs.rest=clamp(S.needs.rest-5);g(0)});
-  const top=[['🎵','Music'],[GROUND()?'⚽':'✨','Games'],['♪','Song Jar']];
-  const ch=playChoices(top,i=>{if(i===0){const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)start(e[2]);else gamesMenu(start,0)}else if(i===1)gamesMenu(start,0);else if(window.SongJar)openSongJar()});
-  if(ch&&window.PIXEL){const g=ch.querySelector('.btn[data-i="1"] .pxi');if(g)g.outerHTML=PIXEL.icon('play')}}
-function gamesMenu(start,page){const G=gamesFor().filter(x=>x[2]!==echoBackGame),P=[];   // pages of <=3 options: all on one page if <=3, else 2 games + "More games" until <=3 remain
-  if(G.length<=3)P.push(G);else{let i=0;while(G.length-i>3){P.push(G.slice(i,i+2));i+=2}P.push(G.slice(i))}
-  const p=Math.min(page,P.length-1),more=p<P.length-1,L=P[p].map(x=>[x[0],x[1],null]);if(more)L.push(['⏩','More games',null]);
-  playChoices(L,i=>{if(more&&i===L.length-1)gamesMenu(start,p+1);else start(P[p][i][2])});
-  const ch=ov.querySelector('.choices');if(!ch)return;const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
-  bk.innerHTML=`<span class="lbl">${p>0?'Back to games':'Back'}</span>`;ch.insertBefore(bk,hint);
-  pickTap(bk,null,()=>{ov.innerHTML='';if(p>0)gamesMenu(start,p-1);else playMenu(start)})}
+  const top=[[GROUND()?'⚽':'✨','Games'],['🎵','Music']];
+  const ch=playChoices(top,i=>{if(i===0)gamesMenu(start);else musicMenu(start)});
+  if(ch){ch.classList.add('playtop');
+    const gb=ch.querySelector('.btn[data-i="0"]'),mb=ch.querySelector('.btn[data-i="1"]');
+    if(gb){gb.classList.add('pm-games');if(window.PIXEL){const g=gb.querySelector('.pxi');if(g)g.outerHTML=PIXEL.icon('play')}}
+    if(mb)mb.classList.add('pm-music')}}
+function gamesMenu(start){const G=gamesFor().filter(x=>x[2]!==echoBackGame);
+  const L=G.map(x=>[x[0],x[1],null]);
+  playChoices(L,i=>start(G[i][2]));
+  const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('gameslist');
+  const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
+  bk.innerHTML='<span class="lbl">Back</span>';ch.insertBefore(bk,hint);
+  pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
+function musicMenu(start){const M=[];
+  const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)M.push(['🎵',e[1],()=>start(e[2])]);
+  if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar()]);
+  playChoices(M.map(x=>[x[0],x[1],null]),i=>M[i][2]());
+  const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('musiclist');
+  const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
+  bk.innerHTML='<span class="lbl">Back</span>';ch.insertBefore(bk,hint);
+  pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
 let GT=0;   // game token: a pending next-round timer is dropped if the child left the game
 function gamesFor(){const fox=GROUND(),G=GG(),L=[[G.icons.pairs,G.titles.pairs,memoryGame],[G.icons.dig,G.titles.dig,linesGame]];
   if(S.bond>=C.unlock.catch)L.push([G.icons.catch||(fox?'🍓':'🌟'),G.titles.catch,catchGame]);
@@ -1601,16 +1622,29 @@ function pairsLevel(){const p=pairsState(),set=S.pairsLevel||'auto';if(window.Di
 function memoryGame(forcedMode){
   const fox=GROUND(),SP=SPR(),G=GG(),TITLE=G.titles.pairs,NEXT=MEM_NEXT;
   const p=pairsState(),level=pairsLevel(),SND=(window.MusicFX&&MusicFX.pairsData&&MusicFX.pairsData(FID()))||null;
-  const mode=(forcedMode&&MemoryEngine.STAGES[forcedMode])?forcedMode:MemoryEngine.defaultMode(p);
+  const hasMode=typeof forcedMode==='string'&&!!MemoryEngine.STAGES[forcedMode];
+  if(!hasMode){
+    gameShell(TITLE);const gs=$('#gs');gs.classList.add('memgame','mempick');$('#toast').classList.remove('on');
+    const order=MemoryEngine.STAGE_ORDER||['small','big','listen'];
+    gs.insertAdjacentHTML('beforeend',`<div class="mempickwrap">
+      <div class="mempickecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>
+      <div class="mempickbtns" role="group" aria-label="Pick a board">${order.map(id=>{const st=MemoryEngine.STAGES[id];return `<button type="button" class="btn mempickbtn mempick-${id}" data-mode="${id}"><span class="mp-lbl">${st.label}</span><small class="mp-sub">${st.sub||''}</small></button>`}).join('')}</div>
+    </div>`);
+    gs.querySelectorAll('.mempickbtn').forEach(btn=>btn.onclick=()=>{const m=btn.dataset.mode;if(!m)return;SFX('ui_tap');p.preferredMode=m;save();memoryGame(m)});
+    $('#quit').onclick=()=>endGame(false);
+    window.__mem=null;window.__memMode=m=>memoryGame(m);
+    talk({text:'Pick a board!',expr:'happy'},2600);
+    return;
+  }
+  const mode=forcedMode;
   const g=MemoryEngine.create({species:FID(),deck:G.memoryDeck,token:G.token,level,mode,seed:(S.g.seed||1)*17+p.games*13+(mode==='big'?5:mode==='listen'?9:1),disguise:S.talents.includes('Master of Disguise'),sounds:SND});
   const isListen=mode==='listen';
   const total=g.L.pairs,img=it=>`px/mem/${SP}_${it}`;let nightVision=S.talents.includes('Night Vision');let misses=0,pairsSaid=0,alive=true,kbd=false,backT=null;
   gameShell(`${TITLE} · 0/${total}`);const gs=$('#gs');gs.classList.add('memgame');$('#toast').classList.remove('on');
-  gs.insertAdjacentHTML('beforeend',`<div class="memmodes" role="group" aria-label="Card set"><button type="button" class="memmodebtn${mode==='small'?' on':''}" data-mode="small">Small</button><button type="button" class="memmodebtn${mode==='big'?' on':''}" data-mode="big">Big</button><button type="button" class="memmodebtn${mode==='listen'?' on':''}" data-mode="listen">Listen! ♪</button></div><div class="memgrid c${g.cols}" id="mg" role="grid" aria-label="Cards">${g.cards.map((c,i)=>`<button class="mcardbtn" data-i="${i}" aria-label="Card ${i+1}"></button>`).join('')}</div>
+  gs.insertAdjacentHTML('beforeend',`<div class="memgrid c${g.cols}" id="mg" role="grid" aria-label="Cards">${g.cards.map((c,i)=>`<button class="mcardbtn" data-i="${i}" aria-label="Card ${i+1}"></button>`).join('')}</div>
     <div class="memecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div><div class="memside"><span id="mcount">0/${total}</span><div id="mstars"></div></div>`);
   gs.classList.add(isListen?'mem-listen':'mem-picture');gs.dataset.stage=mode;
   const B_=[...gs.querySelectorAll('.mcardbtn')];
-  gs.querySelectorAll('.memmodebtn').forEach(btn=>btn.onclick=()=>{const m=btn.dataset.mode;if(!m||m===mode)return;alive=false;clearTimeout(backT);document.removeEventListener('keydown',key);p.preferredMode=m;save();memoryGame(m)});
   // Wave 4 Cozy Pairs: visual stages show 100% unobstructed card pictures (no overlay!); Listen! shows ONLY a clean musical note card until matched, then reveals the glowing picture.
   function face(i){const c=g.cards[i],el=B_[i],open=c.up&&!c.paired;
     if(isListen&&open){
@@ -1650,9 +1684,10 @@ function memoryGame(forcedMode){
     SFXm('memory_all_cleared');setExpr('delighted');react('excited');talk(B('pairs_done'),2400);remember(`We found all ${total} pairs`,'pairs_'+total);save();
     const nextM=mode==='small'?'big':mode==='big'?'listen':null;
     const nextLbl=nextM==='big'?'Try Big Set!':nextM==='listen'?'Try Listen! ♪':'';
-    gs.insertAdjacentHTML('beforeend',`<div class="fbdone memdone">${PI('✨')}<span>All ${total} pairs!</span>${PI('✨')}${g.L.stars?`<div>${Array.from({length:MemoryEngine.stars(g)},()=>PI('🌟')).join('')}</div>`:''}<div class="memdonebtns">${nextM?`<button type="button" class="btn" id="memnext">${nextLbl}</button>`:''}<button type="button" class="btn" id="memagain">Play Again</button><button type="button" class="btn" id="memdonebtn">Done</button></div></div>`);
+    gs.insertAdjacentHTML('beforeend',`<div class="fbdone memdone">${PI('✨')}<span>All ${total} pairs!</span>${PI('✨')}${g.L.stars?`<div>${Array.from({length:MemoryEngine.stars(g)},()=>PI('🌟')).join('')}</div>`:''}<div class="memdonebtns">${nextM?`<button type="button" class="btn" id="memnext">${nextLbl}</button>`:''}<button type="button" class="btn" id="memagain">Play Again</button><button type="button" class="btn" id="memmodesbtn">Modes</button><button type="button" class="btn" id="memdonebtn">Done</button></div></div>`);
     if($('#memnext'))$('#memnext').onclick=()=>{p.preferredMode=nextM;save();memoryGame(nextM)};
     if($('#memagain'))$('#memagain').onclick=()=>memoryGame(mode);
+    if($('#memmodesbtn'))$('#memmodesbtn').onclick=()=>memoryGame();
     if($('#memdonebtn'))$('#memdonebtn').onclick=()=>endGame(true);
     setTimeout(()=>{roundDone(2,NEXT);lullaby()},600);document.removeEventListener('keydown',key)}
   B_.forEach((b,i)=>b.onclick=()=>{kbd=false;if(g.pending){MemoryEngine.resolve(g);handle();return}tap(i)});

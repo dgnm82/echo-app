@@ -88,11 +88,11 @@ async def needs_part(b):
   # the bug: the moon shows after this session's nap, Rest said "not sleepy"
   await state("Object.assign(S.needs,{food:90,play:90,comfort:90,rest:40});ss.naps=1")
   check(await pg.evaluate(moon),'needs: rest 40 -> the moon bubble shows')
-  await T(pg,'#rest',600);await pg.screenshot(path=f'{SHOT}/02_rest_after_moon.png')
+  await T(pg,'#rest',350);await T(pg,'#restnap',600);await pg.screenshot(path=f'{SHOT}/02_rest_after_moon.png')
   check(await pg.evaluate("__echo.state.napUntil>Date.now()"),'needs: moon showing + the session nap used -> Rest still naps (no "not sleepy")')
   await state("Object.assign(S.needs,{food:90,play:90,comfort:90,rest:80});ss.naps=1")
   check(not await pg.evaluate(moon),'needs: rest 80 -> no moon')
-  await T(pg,'#rest',600);check(await pg.evaluate("!(__echo.state.napUntil>Date.now())"),'needs: no moon + nap used -> Rest declines (unchanged)')
+  await T(pg,'#rest',350);await T(pg,'#restnap',600);check(await pg.evaluate("!(__echo.state.napUntil>Date.now())"),'needs: no moon + nap used -> Rest declines (unchanged)')
   await state("Object.assign(S.needs,{food:40,play:90,comfort:90,rest:90});ss.feeds=3")
   check(await pg.evaluate("(document.querySelector('#sc .thought')||{dataset:{}}).dataset.w==='🍎'"),'needs: food 40 -> the food bubble')
   await T(pg,'#feed',500);check(await pg.locator('#overlay .choices button').count()>=2,'needs: food bubble + 3 feeds used -> the food menu still opens')
@@ -189,9 +189,12 @@ async def bye_part(b):
     ctx,pg,errs=await setup(b,PH)
     await pg.evaluate(f"__echo.sess().chats=99;__echo.state.ageBand='{band}';__echo.state.needs.rest=90;document.getElementById('overlay').innerHTML='';__echo.home()");await pg.wait_for_timeout(1500)
     if band=='7-8':await pg.screenshot(path=f'{SHOT}/03_bye_home.png')
-    check(await pg.locator('#bye').count()==1,f'bye {band}: a "Bye for now" button on the home screen')
+    check(await pg.locator('.top #bye').count()==0,f'bye {band}: no vague Bye icon in top bar')
+    await T(pg,'#rest',350)
+    check(await pg.locator('#bye').count()==1,f'bye {band}: a labeled Say bye button inside the Rest menu')
     if not await pg.locator('#bye').count():await ctx.close();continue
     lab=await pg.get_attribute('#bye','aria-label');check(lab=='Bye for now',f'bye {band}: labelled {lab!r}')
+    await pg.evaluate("document.getElementById('overlay').innerHTML=''")
     if band=='5-6':   # tapped while the Echo is busy at a wander spot (the wander's end timer must not wake the sleeper)
       quiet=0   # let the first-day origin talk finish (answer it like a kid), so the Echo is free to wander
       for _ in range(150):
@@ -209,10 +212,13 @@ async def bye_part(b):
     # a 50 ms watcher records any toast bubble that is visible (#toast.on: a tip, or the missions check's "Shh… napping") from the tap until the Feed tap below
     tip0=await pg.evaluate("""(()=>{__echo.tip('Tip: tap the buttons below to care for '+__echo.state.g.name);const t=document.getElementById('toast');return t.classList.contains('on')&&t.textContent.startsWith('Tip')})()""")
     check(tip0,f'bye {band}: a tip is showing just before the tap (the test can see one)')
+    for _ in range(3):
+      await pg.evaluate("Alive.log.length=0;document.getElementById('overlay').innerHTML=''");await T(pg,'#rest',150)
+      if await pg.locator('#bye').count():break
     await pg.evaluate("""(()=>{const T='Tip: tap the buttons below to care for '+__echo.state.g.name;window.__tipSeen=[];const t0=Date.now();
       document.getElementById('bye').addEventListener('click',()=>{[600,1800,5000,9000].forEach(ms=>setTimeout(()=>__echo.tip(T),ms));
         window.__tipW=setInterval(()=>{const e=document.getElementById('toast');if(e.classList.contains('on'))__tipSeen.push((Date.now()-t0)+' '+e.textContent)},50)},{once:true,capture:true})})()""")
-    await pg.evaluate("Alive.log.length=0;document.getElementById('overlay').innerHTML=''");await pg.locator('#bye').click()   # an open choice list eats the first outside tap (by design);await pg.wait_for_timeout(700)
+    await pg.locator('#bye').click();await pg.wait_for_timeout(700)
     if band=='7-8':await pg.screenshot(path=f'{SHOT}/03_bye_wave.png')
     if band=='7-8':
       await pg.wait_for_timeout(1300)   # the line is up and the 0.6 s / 1.8 s tips have fired

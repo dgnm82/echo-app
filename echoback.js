@@ -283,14 +283,21 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   const LIM=(ML&&ML.data.levels[String(lvl)]&&ML.data.levels[String(lvl)].songbook)||{max_distinct:4,phrases:1};   // Ancient Echoes: what this music level copies
   const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return `<button class="eibpad${octCls(s)}" data-pad="${s}"${sol!=='none'?` data-sol="${solOf(s)}"`:''} style="--c:${colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')}${octWord(s)}">${octMark(s)}</button>`}).join('');
   const root=document.createElement('div');root.className='eib'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='eib';if(api.color)api.gs.style.setProperty('--ec',api.color);
-  root.innerHTML=`<div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div><button class="eibvoice" id="eibvoice" type="button" hidden></button>
-    <div class="eibjartag" id="eibjartag" hidden></div>
-    <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
+  root.innerHTML=`<div class="eibmid">
+      <div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(V.round)}</div>
+      <div class="eibjartag" id="eibjartag" hidden></div>
+      <div class="eibstrip" aria-live="polite"><div class="eibslots" aria-hidden="true"></div><div class="eibrow eibask" aria-label="The Echo's tune"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i><i class="eibpuff"></i></div>
+    </div>
     <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>
     <div class="eibtiles" hidden></div><i class="eibflo" hidden aria-hidden="true"></i>`;
-  api.gs.appendChild(root);if(RM)api.gs.classList.add('eibrm');const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
+  api.gs.appendChild(root);if(RM)api.gs.classList.add('eibrm');
+  const prevVoice=document.getElementById('eibvoice');if(prevVoice)prevVoice.remove();
+  const voiceBtn=document.createElement('button');voiceBtn.className='eibvoice';voiceBtn.id='eibvoice';voiceBtn.type='button';voiceBtn.hidden=true;
+  const topBar=api.gs.parentNode&&api.gs.parentNode.querySelector('.top'),quitBtn=topBar&&topBar.querySelector('#quit');
+  if(topBar&&quitBtn)topBar.insertBefore(voiceBtn,quitBtn);else root.appendChild(voiceBtn);
+  const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
     beads=[...root.querySelectorAll('.eibbeads i')],slots=root.querySelector('.eibslots'),puff=root.querySelector('.eibpuff'),tiles=root.querySelector('.eibtiles'),
-    voiceBtn=root.querySelector('#eibvoice'),jarTag=root.querySelector('#eibjartag');
+    jarTag=root.querySelector('#eibjartag');
   function syncVoiceBtn(){if(!voiceBtn||!W.SongJar)return;const U=SongJar.unlockedVoices();if(U.length<=1){voiceBtn.hidden=true;return}
     const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML=`<span class="eibvi">${v.icon}</span><span>${v.short}</span>`;
     voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
@@ -502,6 +509,7 @@ EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bp
 let ESEQS=[];   // running round sequences (audio clock), silenced by stop()
 function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
 function stop(){TOK++;ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
+  const vb=typeof document!=='undefined'&&document.getElementById('eibvoice');if(vb)vb.remove();
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
 function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.createElement('button');b.className='eibinv'+(o.lowfx?' rm':'');b.setAttribute('aria-label','Sing with me');
