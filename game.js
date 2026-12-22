@@ -712,7 +712,7 @@ function pcReset(set){const R=UA('ui_pc_reset');const d=full(`<div class="obpane
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('hold');t=setTimeout(()=>{window.__wiped=1;localStorage.removeItem(KEY);localStorage.removeItem('echo-pc-cool');localStorage.removeItem('echo-songbook-v1');localStorage.removeItem('echo-songjar-v1');d.innerHTML=`<div class="obpanel">${R[2]}</div>`;setTimeout(()=>location.reload(),1600)},OBC.gate.holdMs)});
   const up=()=>{clearTimeout(t);b.classList.remove('hold')};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)}
 function renderBadge(){const el=$('#bond');if(!el)return;if(renderBadge.b!=null&&S.bond>renderBadge.b)SFX('bond_meter_tick',{gap:800,vol:.5});renderBadge.b=S.bond;const f=S.bond/500;el.setAttribute('aria-label','Song '+S.bond+' of 500');el.innerHTML=`<i class="pxheart"></i>`+[0,1,2,3,4].map(i=>`<i class="seg${f>i/5+.001?' on':''}"></i>`).join('')}
-function home(greet){if(window.EchoBack)EchoBack.stop();
+function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop();
   ov.innerHTML='';if(S.left)return leaveScreen();
   const e=E(), m=mood(), w=want(), ready=fwShowPath();
   h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
@@ -1315,6 +1315,7 @@ function gamesMenu(start){const G=gamesFor().filter(x=>x[2]!==echoBackGame);
   pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
 function musicMenu(start){const M=[];
   const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)M.push(['🎵',e[1],()=>start(e[2])]);
+  if(window.Duet)M.push(['🎶',Duet.title,()=>start(duetGame)]);   // Wave 5.1: Duet with a Friend (3rd Music item, the Wave 3 limit)
   if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar()]);
   playChoices(M.map(x=>[x[0],x[1],null]),i=>M[i][2]());
   const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('musiclist');
@@ -1341,6 +1342,16 @@ function echoBackGame(mode){if(!window.EchoBack)return;gameShell(EchoBack.title)
     onDone:()=>{if($('#gs')!==gs)return;EchoBack.stop();endGame(true)}})})}
 function gameShell(title){GT++;if(window.MusicFX&&MusicFX.motifStop)MusicFX.motifStop();ov.innerHTML='';   // O1: a Home chooser left open in #overlay (outside #app) must not stay over a game started by script
   if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&curGame==='eib')Music.stop();else if(window.Music){const fox=GROUND(),MG=(FAMD().music||{}).games||{},M={pairs:fox?'shiny_pairs':'starlight_pairs',dig:fox?'fort_builder':'hollow_builder',catch:fox?'berry_catch':'starfall_catch',stack:fox?'pancake_tower':'cloud_steps',run:fox?'meadow_dash':'moonlight_glide'};Music.game(MG[curGame]||M[curGame]||M.run)}const _t=document.getElementById('toast');if(_t)_t.classList.remove('on');h(`<div class="top"><b>${title}</b><button class="btn small" id="quit">Done</button></div><div class="scene ${E().bg}" id="gs"><div class="bubble" id="b" style="top:3%"></div></div>`);$('#quit').onclick=()=>{endGame(false)}}
+// Wave 5.1: Duet with a Friend (duet.js). A visiting Echo from another family; pads only. Fills the Play need gently, like Echo It Back.
+function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.short||'Duet');   /* short top-bar title (design 3.3): the full name would push Done off 375/390 beside the voice pill */const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
+  gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
+  $('#quit').onclick=()=>{Duet.stop();endGame(false)};
+  EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;Duet.start({gs,fam:FID(),tier:Math.min(4,glowNow()),lowfx:lowFx(),band:S.ageBand||'7-8',kid:kidId(),color:S.g.coat,
+    friendArt:fid=>{const seed=((S.oseed||7)*31+fid.length)>>>0,v=window.PIXEL?PIXEL.variant(seed,fid):{};   // the family's base look: its sheets exist for every palette (no 404 probe)
+      return ART.creature(fid,{seed,pal:v.pal,fluff:v.fluff,look:(FAMILIES[fid]||{}).look_base},'happy')},
+    talk:(t,ms)=>talk(t,ms),react:e=>react(e),
+    onTurn:()=>{S.needs.play=clamp(S.needs.play+C.restore.play);save()},
+    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();endGame(true)}})})}
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
 function endGame(finished){GT++;if(sess.gameT0){NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=0}if(finished)fwTick(null,curGame);if(sess.afterOneMore){sess.afterOneMore=0;save();home();return setTimeout(()=>{talk(B('after_one_more'),2600);setTimeout(fwTimeToGo,2700)},500)}if(window.NeedSelect)NeedSelect.pressures(S.needs,CID(),tod());if(finished){needMet('playful');S.needs.play=clamp(S.needs.play+C.restore.playFinish);if(window.SongJar&&['pairs','dig','stack','eib'].includes(curGame))SongJar.addNotes(2,curGame)}save();home();if(finished)talk(B('game_end'));maybeChat()}
