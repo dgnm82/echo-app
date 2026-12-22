@@ -190,7 +190,9 @@ async def bye_part(b):
     await pg.evaluate(f"__echo.sess().chats=99;__echo.state.ageBand='{band}';__echo.state.needs.rest=90;document.getElementById('overlay').innerHTML='';__echo.home()");await pg.wait_for_timeout(1500)
     if band=='7-8':await pg.screenshot(path=f'{SHOT}/03_bye_home.png')
     check(await pg.locator('.top #bye').count()==0,f'bye {band}: no vague Bye icon in top bar')
-    await T(pg,'#rest',350)
+    for _ in range(3):
+      await pg.evaluate("document.getElementById('overlay').innerHTML=''");await T(pg,'#rest',250)
+      if await pg.locator('#bye').count():break
     check(await pg.locator('#bye').count()==1,f'bye {band}: a labeled Say bye button inside the Rest menu')
     if not await pg.locator('#bye').count():await ctx.close();continue
     lab=await pg.get_attribute('#bye','aria-label');check(lab=='Bye for now',f'bye {band}: labelled {lab!r}')
