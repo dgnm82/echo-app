@@ -602,8 +602,10 @@ const DEN=(function(){
     }
     const tint=sc.querySelector?sc.querySelector('.den-tint'):null;
     if(tint&&tint.style){
+      const scWrap=sc.querySelector?sc.querySelector('.den-scenery'):null;
       const a=p.ambient_tint_rgba;
-      tint.style.background=`rgba(${a[0]},${a[1]},${a[2]},${a[3]})`;
+      if(scWrap)tint.style.background=(scWrap.dataset&&scWrap.dataset.scenery==='day'&&p.id==='cozy_dusk')?`rgba(${a[0]},${a[1]},${a[2]},${a[3]})`:'transparent';
+      else tint.style.background=`rgba(${a[0]},${a[1]},${a[2]},${a[3]})`;
     }
   }
   // Tier 1: a slow, calm side-to-side drift per scenery layer (whole art px, farther layers move less), frozen when motion is reduced
@@ -611,7 +613,7 @@ const DEN=(function(){
   function driftFor(el){
     const a=+el.dataset.amp||0;
     if(!a||isBypassed())return [0,0];
-    return [Math.round(a*Math.sin(driftT/1000*6.283/18+a*1.7)),0];
+    return [+(a*Math.sin(driftT/1000*6.283/18+a*1.7)).toFixed(2),0];
   }
   function syncDom(scEl){
     try{
@@ -666,9 +668,23 @@ const DEN=(function(){
       const o=offsetForLayer(par);
       return `<div class="den-plane den-sc den-${lid.toLowerCase()}${lid==='FF'?' den-flies':''}" data-layer="${lid}" data-par="${par}" data-amp="${amp}" style="z-index:${z};background-image:url(px/dens/scenery/${f}.png);transform:translate3d(${o.dx}px,${o.dy}px,0)"></div>`;
     }).join('');
+    // Tier 1 night sky: soft moonlight halo + 9 twinkling tappable musical night stars aligned to NIGHT_STARS
+    let nightBits='';
+    if(when==='night'&&set!=='room'){
+      const moonXY=set==='branch'?[28,16]:[128,13];
+      nightBits+=`<div class="den-moon-glow" aria-hidden="true" style="left:${moonXY[0]-22}px;top:${moonXY[1]+DEN_OY-22}px"></div>`;
+      const starSrc=set==='branch'?BRANCH_NIGHT_STARS:NIGHT_STARS;
+      const pickIdx=set==='branch'?[16,20,24,27,31,34,36,41,44]:[18,21,30,34,40,45,48,51,58];
+      pickIdx.forEach((idx,k)=>{
+        const p=starSrc[idx];if(!p)return;
+        const sx=p[0]-8,sy=p[1]-65,wy=p[1]-8,isBig=p[2]||k===1||k===2||k===7;
+        const dur=(2.4+(k%5)*0.45).toFixed(2),del=(-(k*0.63)).toFixed(2);
+        nightBits+=`<span class="den-night-star${isBig?' big':''}" data-star-idx="${idx}" data-sx="${sx}" data-sy="${sy}" role="button" tabindex="0" aria-label="Musical star ${k+1}" style="left:${sx}px;top:${wy}px;--tw-dur:${dur}s;--tw-del:${del}s"></span>`;
+      });
+    }
     // the mockups carry their own lighting, so no ambient tint over them (night stays the approved true night); dusk keeps its warm wash
     return `<div class="den-wrap ios-den-stage den-scenery" data-den="${st.denId}" data-tod="${st.presetId}" data-scenery="${when}" data-set="${set}" data-sprite-protect="1" style="position:absolute;left:0;top:${-DEN_OY}px;width:180px;height:320px;overflow:hidden;pointer-events:none;z-index:0">`+
-      planes+
+      planes+nightBits+
       `<div class="den-tint" data-sprite-protect="1" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:12;pointer-events:none;background:${when==='day'&&st.presetId==='cozy_dusk'?rgba:'transparent'}"></div>`+
       `<canvas class="den-motes" width="196" height="336" aria-hidden="true" style="position:absolute;left:-8px;top:-8px;width:196px;height:336px;z-index:16;pointer-events:none"></canvas>`+
       `</div>`;
@@ -721,15 +737,68 @@ const DEN=(function(){
   }
   function seedMotes(p){
     const wm=p&&p.weather_motes;motes=[];if(!wm)return;
-    const n=lowFxNow()?wm.lowfx_count:wm.max_count,r=rng(p.id.length*131+n);
-    for(let i=0;i<n;i++){const sp=wm.speed_px_s[0]+r()*(wm.speed_px_s[1]-wm.speed_px_s[0]);
-      motes.push({x:12+r()*172,y:16+r()*240,vx:(r()-.5)*sp,vy:-sp*(.3+r()*.4),ph:r()*6.28,c:wm.colors_hex[i%wm.colors_hex.length],big:i%3===0})}
+    const isNight=p.id==='starlight_night';
+    const n=lowFxNow()?wm.lowfx_count:Math.max(wm.max_count,isNight?14:14),r=rng(p.id.length*131+n);
+    if(isNight){
+      for(let i=0;i<n;i++){
+        const fly=i<10;
+        const sp=fly?(2.2+r()*3.0):(1.4+r()*1.8);
+        motes.push({
+          kind:fly?'firefly':'mote',
+          x:14+r()*168,y:fly?(142+r()*124):(68+r()*72),
+          vx:(r()-.5)*sp,vy:fly?((r()-.5)*sp*.6):(-sp*.25),
+          ph:r()*6.28,ph2:r()*6.28,
+          c:fly?(i%2?'#FFE875':'#FFF7BC'):'#DCE6FF',
+          big:fly&&i%3===0
+        });
+      }
+      return;
+    }
+    const dayColors=['#FFF6C4','#FFEAA0','#A8DF8E','#C4ECAA','#FFD6E5'];
+    for(let i=0;i<n;i++){
+      const petal=i%3===0;
+      const sp=wm.speed_px_s[0]+r()*(wm.speed_px_s[1]-wm.speed_px_s[0]);
+      motes.push({
+        kind:petal?'petal':'mote',
+        x:10+r()*174,y:64+r()*196,
+        vx:petal?(2.4+r()*2.8):((r()-.5)*sp*.7),
+        vy:petal?(2.2+r()*2.6):(-sp*(.22+r()*.32)),
+        ph:r()*6.28,ph2:r()*6.28,
+        c:petal?dayColors[2+(i%3)]:dayColors[i%2],
+        big:i%4===0
+      });
+    }
   }
   function stepMotes(cv,dt){
     const cx=cv.getContext&&cv.getContext('2d');if(!cx)return;cx.clearRect(0,0,196,336);
-    for(const m of motes){m.ph+=dt*2;m.x+=(m.vx+Math.sin(m.ph)*1.2)*dt;m.y+=m.vy*dt;
-      if(m.y<8)m.y=260;if(m.x<4)m.x=188;if(m.x>190)m.x=6;
-      if(Math.sin(m.ph*1.7)>-.6){cx.fillStyle=m.c;const s=m.big?2:1;cx.fillRect(Math.round(m.x),Math.round(m.y),s,s)}}   // whole pixels only
+    for(const m of motes){
+      m.ph+=dt*(m.kind==='firefly'?1.6:2.0);m.ph2=(m.ph2||0)+dt*1.1;
+      if(m.kind==='firefly'){
+        m.x+=(m.vx+Math.sin(m.ph*.9)*2.6)*dt;
+        m.y+=(m.vy+Math.cos(m.ph2*1.3)*1.8)*dt;
+        if(m.y<132)m.y=266;if(m.y>272)m.y=138;if(m.x<8)m.x=186;if(m.x>188)m.x=10;
+        const glow=0.35+0.65*(0.5+0.5*Math.sin(m.ph*1.4));
+        const rx=Math.round(m.x),ry=Math.round(m.y);
+        cx.fillStyle=`rgba(255,232,122,${(glow*0.28).toFixed(2)})`;
+        cx.fillRect(rx-2,ry-2,m.big?6:5,m.big?6:5);
+        cx.fillStyle=`rgba(255,246,188,${(glow*0.58).toFixed(2)})`;
+        cx.fillRect(rx-1,ry-1,m.big?4:3,m.big?4:3);
+        cx.fillStyle=m.c;
+        cx.fillRect(rx,ry,m.big?2:1,m.big?2:1);
+      }else if(m.kind==='petal'){
+        m.x+=(m.vx+Math.sin(m.ph)*2.2)*dt;
+        m.y+=m.vy*dt;
+        if(m.y>274){m.y=66;m.x=8+((m.x+53)%176)}
+        if(m.x>190)m.x=6;if(m.x<4)m.x=188;
+        cx.fillStyle=m.c;
+        const horiz=Math.sin(m.ph*2)>0;
+        cx.fillRect(Math.round(m.x),Math.round(m.y),horiz?2:1,horiz?1:2);
+      }else{
+        m.x+=(m.vx+Math.sin(m.ph)*1.1)*dt;m.y+=m.vy*dt;
+        if(m.y<64)m.y=262;if(m.x<4)m.x=188;if(m.x>190)m.x=6;
+        if(Math.sin(m.ph*1.7)>-.55){cx.fillStyle=m.c;const s=m.big?2:1;cx.fillRect(Math.round(m.x),Math.round(m.y),s,s)}
+      }
+    }
   }
   function live(scEl){
     if(typeof W.requestAnimationFrame!=='function')return false;
@@ -1104,7 +1173,10 @@ const ENV_HOTSPOTS=(function(){
     opts=opts||{};const indoor=opts.sceneId&&isIndoor(opts.sceneId,fam);
     if(indoor){if(onShelf(x,y,opts.sceneId,fam)||!inWindow(x,y,opts.sceneId,fam))return null}else if(y>=SKY_MAX_Y)return null;
     fam=(fam==='owl'||fam==='whimber')?'whimber':(fam==='cat'||fam==='twitchel')?'twitchel':'slyte';
-    const sol=indoor?(opts.solar||(DEN.solar?DEN.solar():SOLAR.at(Date.now()))):skySolar(opts.solar||(DEN.solar?DEN.solar():SOLAR.at(Date.now())),scEl);
+    const baseSol=opts.solar||(DEN.solar?DEN.solar():SOLAR.at(Date.now()));
+    const scNight=!opts.solar&&!!(scEl&&scEl.querySelector&&scEl.querySelector('.den-wrap[data-scenery=night],.room-wrap[data-scenery=night]'));
+    const effSol=scNight?Object.assign({},baseSol,{phase:'night',sunUp:false,sun:null}):baseSol;
+    const sol=indoor?effSol:skySolar(effSol,scEl);
     // indoors the window glows where you tap it: sunbeam (day) or moon glint (dusk/night), never stars/clouds on a shelf
     let kind=indoor?((sol.phase==='dusk'||sol.phase==='night')?'moon':'sun'):skyKind(x,y,sol);
     // Wave 2: at night the painted stars of the new scenery answer a tap on (or right next to) them: that star glows and sings its own note
@@ -1116,7 +1188,7 @@ const ENV_HOTSPOTS=(function(){
       const room=!!(w&&w.classList&&w.classList.contains('room-wrap'));
       if(w&&((!indoor&&(kind==='star'||kind==='moon'))||(indoor&&room&&kind==='moon'))){
         const list=room?(D.roomNightStars||[]):(w.dataset&&w.dataset.set==='branch')?(D.branchNightStars||[]):(D.nightStars||[]);
-        let best=8;list.forEach((p,i)=>{const sx=p[0]-8,sy=p[1]-65,dd=Math.hypot(x-sx,y-sy);if(dd<best){best=dd;star={i,x:sx,y:sy,big:p[2]}}});
+        let best=10;list.forEach((p,i)=>{const sx=p[0]-8,sy=p[1]-65,dd=Math.hypot(x-sx,y-sy);if(dd<best){best=dd;star={i,x:sx,y:sy,big:p[2]}}});
         if(star&&kind==='moon'&&!indoor){const b=sol.moon;   // on the moon disc itself the moon still wins
           if(b&&Math.hypot(x-b.x,y-b.y)<=(sol.painted?sol.painted.r+2:BODY_R-4))star=null}
         if(star)kind='star'}}
@@ -1139,7 +1211,10 @@ const ENV_HOTSPOTS=(function(){
         const n=low?3:8;for(let i=0;i<n;i++){const a=i/n*6.283,r=10+(i%2)*4;add('env-spark lvfx rise',`position:absolute;left:${Math.round(cx+Math.cos(a)*r)}px;top:${Math.round(cy+Math.sin(a)*r)}px;width:2px;height:2px;background:${i%2?'#FFF6E6':col};z-index:31;pointer-events:none`,'',800)}}
       else if(star){const sx=star.x,sy=star.y;
         add('env-star-glow lvfx'+(low?' calm':''),'position:absolute;left:'+(sx-11)+'px;top:'+(sy-11)+'px;width:23px;height:23px;z-index:31;pointer-events:none','',900);
-        add('env-star-core lvfx'+(low?' calm':''),'position:absolute;left:'+(sx-2)+'px;top:'+(sy-2)+'px;width:5px;height:5px;z-index:31;pointer-events:none','',900)}
+        add('env-star-core lvfx'+(low?' calm':''),'position:absolute;left:'+(sx-2)+'px;top:'+(sy-2)+'px;width:5px;height:5px;z-index:31;pointer-events:none','',900);
+        if(!low){[[-7,-6],[8,-5],[-6,7],[7,6]].forEach(([dx,dy])=>add('env-star-spark lvfx',`position:absolute;left:${sx}px;top:${sy}px;width:2px;height:2px;background:#FFF7CC;z-index:31;pointer-events:none;--sx:${dx}px;--sy:${dy}px`,'',720))}
+        const domStar=scEl.querySelector&&scEl.querySelector(`.den-night-star[data-star-idx="${star.i}"]`);
+        if(domStar){domStar.classList.add('lit');clearTimeout(domStar._litT);domStar._litT=setTimeout(()=>domStar.classList.remove('lit'),900)}}
       else add('env-sky-'+kind+' lvfx'+(low?' calm':' rise'),`position:absolute;left:${x-4}px;top:${y-4}px;width:8px;height:8px;z-index:31;pointer-events:none;background:${kind==='star'?'radial-gradient(circle,#FFF6E6 0 25%,#FFD27A 26% 40%,transparent 45%)':'radial-gradient(circle,#FFFFFF 0 45%,#EEF6FF 46% 60%,transparent 65%)'}`,'',800);
       notes.forEach((n,i)=>add('env-note alnote lvfx'+(low?' calm':' rise'),`position:absolute;left:${(star?star.x+3:cx+2)+i*8}px;top:${(star?star.y-9:cy-8)-i*3}px;color:${kind==='moon'||kind==='star'?'#E8E4FF':'#FFD27A'};z-index:31;pointer-events:none`,i%2?'♫':'♪',1000));
     }
