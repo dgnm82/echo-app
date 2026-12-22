@@ -64,7 +64,7 @@ function motifOk(M,f,where,ctx){if(!M||!M.families||!M.families[f]||MOTIF_WHERE.
 MFX._pure={beatAt,nearBeat,catchState,catchStep,ladderStep,hummRate,cutAtPhrase,hookNotes,openingNotes,catchOrder,growChoice,growPlan,stackStep,noteCol,beatOn,swayFrame,seqMs,skyEnv,motifShape,humShape,motifOk};
 if(typeof module!=='undefined'){module.exports=MFX;return}
 // ---------------- sound
-function note(f,n,o){const M=W.Music;if(!M||!M.oneShot)return null;return M.oneShot(nfile(f,n),Object.assign({vol:.5,duck:.75},o||{}))}
+function note(f,n,o){const M=W.Music;if(!M||!M.oneShot)return null;const TV=W.ToneVoices,tn=TV&&TV.native?TV.native():null,oo=Object.assign({vol:.5,duck:.75},o||{});if(tn){oo.out=tn;if(TV.notePlayed)TV.notePlayed()}return M.oneShot(nfile(f,n),oo)}
 MFX.note=note;MFX.ok=f=>!!fam(f);   // tunes.json loaded and this family has data
 MFX.beat=function(){const M=W.Music,c=M&&M.clock&&M.clock();if(!c||!TEMPO||!TEMPO[c.name])return null;const m=TEMPO[c.name];return Object.assign(beatAt(c.t,m.bpm,m.beatsPerBar,m.beats),{name:c.name,t:c.t})};
 MFX.onBeatNow=function(){const M=W.Music,c=M&&M.clock&&M.clock();if(!c||!TEMPO||!TEMPO[c.name])return false;return nearBeat(c.t,TEMPO[c.name].bpm)};
