@@ -4361,11 +4361,63 @@
       {
         "text": "That was plenty of hugs for now. Shall we do something else?",
         "expr": "love"
+      },
+      {
+        "text": "Chirp! That hug was lovely. Want to sing together?",
+        "expr": "love"
+      },
+      {
+        "text": "My feathers feel soft and cozy. Shall we flutter around a bit?",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you for the hugs. My wings feel light and cheerful.",
+        "expr": "love"
+      },
+      {
+        "text": "I'm warm and happy. Maybe we could play a little game?",
+        "expr": "happy"
+      },
+      {
+        "text": "That hug made me want to chirp a happy tune!",
+        "expr": "excited"
+      },
+      {
+        "text": "I'm cozy all the way to my beak. Shall we see what's new in the meadow?",
+        "expr": "love"
+      },
+      {
+        "text": "Hugs are so nice. Want to perch together and watch the clouds?",
+        "expr": "love"
       }
     ],
     "play_full": [
       {
         "text": "I've had a fine time playing. My wings could use a rest.",
+        "expr": "happy"
+      },
+      {
+        "text": "My feathers are happy from all that play. Shall we rest a moment?",
+        "expr": "happy"
+      },
+      {
+        "text": "That was lovely. Want to perch and listen to a song?",
+        "expr": "love"
+      },
+      {
+        "text": "I've fluttered and played. A quiet moment sounds nice.",
+        "expr": "happy"
+      },
+      {
+        "text": "Plenty of play for now. Let's sit together for a bit.",
+        "expr": "happy"
+      },
+      {
+        "text": "My wings feel pleasantly tired. Shall we do something gentle?",
+        "expr": "happy"
+      },
+      {
+        "text": "Chirp! What a fun time. Let's find a cozy perch.",
         "expr": "happy"
       }
     ],
@@ -9894,6 +9946,66 @@
           "moment": "music_react_mission_back"
         },
         "music": "timbre"
+      }
+    ],
+    "feed_full_play": [
+      {
+        "text": "I'm full, but I've still got room for a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "My tummy is happy. My wings are ready for a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "No more snacks for now, thank you. Shall we play?",
+        "expr": "happy"
+      },
+      {
+        "text": "Chirp! I'm content. Want to flutter around a bit?",
+        "expr": "excited"
+      },
+      {
+        "text": "I'm all set for snacks. A little song would be lovely.",
+        "expr": "love"
+      },
+      {
+        "text": "Thank you, I'm happy with what I had. Let's find something fun to do.",
+        "expr": "happy"
+      },
+      {
+        "text": "My feathers feel cheerful. Want to try a game?",
+        "expr": "happy"
+      }
+    ],
+    "not_sleepy_play": [
+      {
+        "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "A nap can wait. My wings are ready to flutter!",
+        "expr": "excited"
+      },
+      {
+        "text": "Not sleepy yet. Shall we play a little game?",
+        "expr": "happy"
+      },
+      {
+        "text": "Chirp! I'm bright and awake. Want to sing?",
+        "expr": "excited"
+      },
+      {
+        "text": "Rest can wait. Let's look around the meadow.",
+        "expr": "happy"
+      },
+      {
+        "text": "My feathers are cheerful. A game sounds lovely.",
+        "expr": "happy"
+      },
+      {
+        "text": "No nap just yet. Shall we do something fun?",
+        "expr": "happy"
       }
     ]
   },

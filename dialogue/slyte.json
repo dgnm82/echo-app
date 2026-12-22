@@ -3711,12 +3711,64 @@
       {
         "text": "I've had plenty of hugs for now. Time to stretch my legs.",
         "expr": "love"
+      },
+      {
+        "text": "That hug was wonderful! My tail is wagging like crazy.",
+        "expr": "love"
+      },
+      {
+        "text": "Thank you for the hugs. Want to go exploring together?",
+        "expr": "happy"
+      },
+      {
+        "text": "My ears are all happy and floppy from that hug.",
+        "expr": "love"
+      },
+      {
+        "text": "I'm cozy from head to tail. Shall we play a game?",
+        "expr": "happy"
+      },
+      {
+        "text": "Hugs make my whole tail wag! Let's find something fun to do.",
+        "expr": "excited"
+      },
+      {
+        "text": "That was a great hug. Want to sing a song together?",
+        "expr": "love"
+      },
+      {
+        "text": "I'm warm and happy all over. Shall we run around the meadow?",
+        "expr": "happy"
       }
     ],
     "play_full": [
       {
         "text": "Phew! I think my zoomies have run out.",
         "expr": "excited"
+      },
+      {
+        "text": "That was a great romp! My paws could use a rest.",
+        "expr": "happy"
+      },
+      {
+        "text": "I've played lots. Want to sit together for a bit?",
+        "expr": "happy"
+      },
+      {
+        "text": "My tail is happy and a little tired from playing.",
+        "expr": "happy"
+      },
+      {
+        "text": "Whew! Let's slow down and look around together.",
+        "expr": "happy"
+      },
+      {
+        "text": "Plenty of play for now. A song would be lovely.",
+        "expr": "love"
+      },
+      {
+        "text": "My ears are happy, and ready for something calm.",
+        "expr": "happy"
       }
     ],
     "away_note": [
@@ -8047,6 +8099,66 @@
           "moment": "music_react_mission_back"
         },
         "music": "timbre"
+      }
+    ],
+    "feed_full_play": [
+      {
+        "text": "I'm full, but I've still got room for a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "My tummy is happy. My paws are ready for a game!",
+        "expr": "excited"
+      },
+      {
+        "text": "No more snacks for now, thank you. Want to run around?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm content. Shall we play or go exploring?",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you, I'm happy with what I had. A game sounds great!",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm all set. Let's stretch our legs together.",
+        "expr": "happy"
+      },
+      {
+        "text": "Happy tummy, happy paws. Shall we sing a little?",
+        "expr": "love"
+      }
+    ],
+    "not_sleepy_play": [
+      {
+        "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "A nap can wait. I've still got some zoomies!",
+        "expr": "excited"
+      },
+      {
+        "text": "My ears are perked. Shall we play a game?",
+        "expr": "excited"
+      },
+      {
+        "text": "Not sleepy right now. Want to stretch our legs?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm bright and ready. Let's go exploring!",
+        "expr": "excited"
+      },
+      {
+        "text": "No nap just yet. A game sounds great!",
+        "expr": "happy"
+      },
+      {
+        "text": "My tail is wagging. Want to play or sing?",
+        "expr": "happy"
       }
     ]
   },

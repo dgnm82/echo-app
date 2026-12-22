@@ -3860,11 +3860,63 @@
       {
         "text": "I'm all hugged out. My next plan is a bit of exploring.",
         "expr": "love"
+      },
+      {
+        "text": "Purr. That hug was lovely. Want to find a sunny spot together?",
+        "expr": "love"
+      },
+      {
+        "text": "My whiskers are still tingling happily. Shall we play a little game?",
+        "expr": "happy"
+      },
+      {
+        "text": "Snuggle received! My tail is curled up all cozy now.",
+        "expr": "love"
+      },
+      {
+        "text": "Thank you for the hugs. Let's go see what's new in the meadow.",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm all warm and cozy inside. Want to sing a song together?",
+        "expr": "love"
+      },
+      {
+        "text": "That was a wonderful hug. My paws feel light and happy.",
+        "expr": "happy"
+      },
+      {
+        "text": "Mmm, hugs are the best. Shall we sit and watch the clouds for a bit?",
+        "expr": "love"
       }
     ],
     "play_full": [
       {
         "text": "Phew. Even my zoomies need a nap.",
+        "expr": "happy"
+      },
+      {
+        "text": "That was lots of fun! My paws could use a little rest.",
+        "expr": "happy"
+      },
+      {
+        "text": "I've played and played. Want to sit together for a bit?",
+        "expr": "happy"
+      },
+      {
+        "text": "Purr. My tail is tuckered out from all that playing.",
+        "expr": "happy"
+      },
+      {
+        "text": "What a fun time! Shall we do something calm, like singing?",
+        "expr": "happy"
+      },
+      {
+        "text": "My whiskers are happy, and a cozy break sounds nice now.",
+        "expr": "love"
+      },
+      {
+        "text": "I've had a wonderful play. Let's find a sunny spot to relax.",
         "expr": "happy"
       }
     ],
@@ -9281,6 +9333,66 @@
           "moment": "music_react_mission_back"
         },
         "music": "timbre"
+      }
+    ],
+    "feed_full_play": [
+      {
+        "text": "I'm full, but I've still got room for a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "My tummy is happy. Want to play a game instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "No more snacks for now, thank you. Shall we play?",
+        "expr": "happy"
+      },
+      {
+        "text": "Purr. I'm all set for snacks. A game sounds fun!",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you, but I'm happy with what I had. Let's go exploring!",
+        "expr": "happy"
+      },
+      {
+        "text": "Snack time can wait. Want to sing a song together?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm content and cozy. Shall we play or go for a wander?",
+        "expr": "love"
+      }
+    ],
+    "not_sleepy_play": [
+      {
+        "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "My paws are ready for a game. Want to play instead?",
+        "expr": "excited"
+      },
+      {
+        "text": "No nap for me yet. Shall we play a game?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm not sleepy at all. Let's go exploring!",
+        "expr": "excited"
+      },
+      {
+        "text": "Purr. My eyes are bright and ready for fun.",
+        "expr": "happy"
+      },
+      {
+        "text": "A nap can wait. Want to sing a song together?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm wide awake and wiggly. What shall we play?",
+        "expr": "giggling"
       }
     ]
   },
