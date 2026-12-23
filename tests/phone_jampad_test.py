@@ -323,6 +323,106 @@ async def main():
         check(cross_echo["newKind"] == "fox" and cross_echo["hasSteelDrum"] and cross_echo["hasRunSong"] and cross_echo["hasTrack0"],
               f"Jam Pad tracks, unlocked Steel Drum, and saved My Run Song survive Farewell -> New Echo: {cross_echo}")
 
+        # 10. Dec 22 (Daniel): the background theme kept playing through Jam Pad. It must stop on entering Jam Pad, stay off while
+        #     jamming, and come back on Done. Same for Duet; the Song Jar silences it while open (browse + playback) and restores it on close.
+        BG="(()=>({playing:Music.playing||null,level:+Music.level.toFixed(2)}))()"
+        async def settle_home():
+            await wait_js(pg, "document.getElementById('play') && Music.playing && /^bg_/.test(Music.playing)")
+            await pg.wait_for_timeout(2500)   # let any talk duck finish
+        async def open_music(label):
+            for _ in range(4):
+                if 'Just listen' in await pg.evaluate("document.body.innerText"):
+                    await pg.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Just listen')).click()")
+                    await pg.wait_for_timeout(1500)
+                    for _ in range(10):
+                        await pg.mouse.click(180, 250); await pg.wait_for_timeout(500)
+                        if await pg.locator('#play').count(): break
+                await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''")
+                await pg.click("#play"); await pg.wait_for_timeout(400)
+                if await pg.locator('.pm-music').count():
+                    await pg.click('.pm-music'); await pg.wait_for_timeout(400)
+                if await pg.locator('.choices .btn', has_text=label).count():
+                    await pg.locator('.choices .btn', has_text=label).first.click(); return
+            raise AssertionError('could not open ' + label)
+
+        await settle_home()
+        home_bg = await pg.evaluate(BG)
+        check(bool(home_bg["playing"]) and home_bg["playing"].startswith("bg_"), f"Home theme loop is playing before Jam Pad: {home_bg}")
+        await pg.evaluate("__echo.openJamPad()")
+        await wait_js(pg, "document.querySelector('.jp-root')")
+        await pg.wait_for_timeout(800)
+        bg = await pg.evaluate(BG)
+        check(bg["playing"] is None, f"Entering Jam Pad stops the background theme: {bg}")
+        await pg.click('.jp-pad[data-slot="2"]'); await pg.wait_for_timeout(500)
+        await pg.click('.jp-inst[data-inst="sub_bass"]'); await pg.wait_for_timeout(300)
+        await pg.locator('.jp-mpad[data-note="0"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(300)
+        await pg.click("#jp-play"); await pg.wait_for_timeout(300)
+        await pg.click("#jp-play"); await pg.wait_for_timeout(300)
+        await pg.evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))"); await pg.wait_for_timeout(300)
+        bg = await pg.evaluate(BG)
+        check(bg["playing"] is None, f"Theme stays off while jamming (pad tap, instrument switch, pause/play, taps): {bg}")
+        await pg.click("#quit")
+        await settle_home()
+        bg = await pg.evaluate(BG)
+        check(bool(bg["playing"]) and bg["playing"].startswith("bg_") and bg["level"] > 0.5, f"Done from Jam Pad resumes the Home theme: {bg}")
+
+        # Duet: theme off throughout, back on Done; 2 pad rows + 8-note Friend/You trays fit with row-2 pads and labels inside the viewport
+        await pg.evaluate("""(()=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1')||'{}');b.progress=b.progress||{};
+          for(const k in b.progress){const p=b.progress[k];p.ml=p.ml||{};p.ml.level=5;p.len=8}
+          localStorage.setItem('echo-songbook-v1',JSON.stringify(b));try{SongJar.unlockAll(true)}catch(e){};try{SongJar.setSparkle(true)}catch(e){}})()""")
+        DUET_FIT="""(()=>{const ps=[...document.querySelectorAll('#duet .eibpad')],vh=innerHeight;
+          if(!ps.length)return {ok:false,why:'no pads'};
+          const mt=Math.max(...ps.map(p=>p.getBoundingClientRect().top)),r2=ps.filter(p=>p.getBoundingClientRect().top>=mt-2);
+          const bad=r2.filter(p=>{const r=p.getBoundingClientRect(),a=getComputedStyle(p,'::after');const lh=parseFloat(a.lineHeight)||8;
+            const labBottom=a.content!=='none'&&p.dataset.sol?r.bottom+Math.abs(parseFloat(a.bottom)||0):r.bottom;return r.bottom>vh||labBottom>vh}).map(p=>p.dataset.sol);
+          const bub=document.getElementById('b').getBoundingClientRect(),pair=document.getElementById('duetpair').getBoundingClientRect();
+          return {ok:!bad.length&&pair.top>=bub.bottom-2,bad,vh,row2:r2.length,two:!!document.querySelector('#duet .eibpads.two'),
+            askTwo:!!document.querySelector('#duet .eibask.two'),ansTwo:!!document.querySelector('#duet .eibans.two'),
+            bubBottom:Math.round(bub.bottom),pairTop:Math.round(pair.top),appFits:document.getElementById('app').scrollHeight<=document.getElementById('app').clientHeight}})()"""
+        for (w, h) in [(390, 844), (375, 667), (430, 932)]:
+            await pg.set_viewport_size({"width": w, "height": h}); await pg.wait_for_timeout(300)
+            await settle_home()
+            await open_music("Duet")
+            await wait_js(pg, "document.getElementById('duet') && window.Duet && Duet.cur")
+            for _ in range(50):
+                await pg.wait_for_timeout(300)
+                if await pg.evaluate("Duet.cur && Duet.cur.phase==='child'"): break
+            bg = await pg.evaluate(BG)
+            check(bg["playing"] is None, f"{w}x{h}: entering Duet stops the background theme: {bg}")
+            pads = await pg.evaluate("[...document.querySelectorAll('#duet .eibpad')].map(p=>+p.dataset.pad)")
+            for k in range(8):
+                if not await pg.evaluate("Duet.cur && Duet.cur.phase==='child'"): break
+                await pg.locator(f'#duet .eibpad[data-pad="{pads[k % len(pads)]}"]').tap(); await pg.wait_for_timeout(220)
+            await pg.wait_for_timeout(700)
+            bg = await pg.evaluate(BG)
+            check(bg["playing"] is None, f"{w}x{h}: theme stays off while playing Duet notes: {bg}")
+            fit = await pg.evaluate(DUET_FIT)
+            check(fit["two"] and fit["askTwo"] and fit["ansTwo"] and fit["ok"] and fit["appFits"],
+                  f"{w}x{h}: Duet 2 pad rows + 2-row Friend/You trays: every row-2 pad and label inside the viewport, Echoes below the bubble: {fit}")
+            if w in (390, 375):
+                os.makedirs("/workspace/echo/pm/jampad_bgm_shots", exist_ok=True)
+                await pg.screenshot(path=f"/workspace/echo/pm/jampad_bgm_shots/duet_2row_{w}.png")
+            await pg.click("#quit")
+            await settle_home()
+            bg = await pg.evaluate(BG)
+            check(bool(bg["playing"]) and bg["playing"].startswith("bg_") and bg["level"] > 0.5, f"{w}x{h}: Done from Duet resumes the Home theme: {bg}")
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(300)
+
+        # Song Jar
+        await settle_home()
+        await pg.evaluate("__echo.openSongJar()"); await pg.wait_for_timeout(1200)
+        bg = await pg.evaluate(BG)
+        check(bg["level"] <= 0.01, f"Opening the Song Jar silences the background theme: {bg}")
+        if await pg.locator('.sjwrap [data-sjbj]').count():
+            await pg.locator('.sjwrap [data-sjbj]').first.click(); await pg.wait_for_timeout(1200)
+        bg = await pg.evaluate(BG)
+        check(bg["level"] <= 0.01, f"Theme stays silent during Song Jar Band Jam playback: {bg}")
+        await pg.evaluate("document.querySelector('.sjwrap').click()")
+        await pg.wait_for_timeout(2000)
+        bg = await pg.evaluate(BG)
+        check(not await pg.evaluate("!!document.querySelector('.sjwrap')") and bg["level"] > 0.5 and bool(bg["playing"]),
+              f"Closing the Song Jar brings the Home theme back: {bg}")
+
         await br.close()
 
     httpd.shutdown()

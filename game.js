@@ -1217,10 +1217,11 @@ function playJarPhrase(steps,bpm){
 }
 function openSongJar(){
   if(!window.SongJar)return;
-  SFX('ui_panel_open');
+  SFX('ui_panel_open');ov.innerHTML='';   // a choice list still open underneath would keep its outside-tap dismiss armed, and the next tap inside the jar would wipe the whole overlay
   const d=document.createElement('div');d.className='full sjwrap';
   let selKey=null,playingKey=null,playingStyle=null;
-  const closeJar=()=>{if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove()};
+  const closeJar=()=>{if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false)};   // bring back whatever loop was under the Song Jar
+  if(window.Music)Music.duck(true);   // Song Jar (browse + phrase / Band Jam playback): silence the background loop while it is open
   function bandRowHTML(key){
     if(!window.BandJam)return '';
     return `<div class="sjband" role="group" aria-label="Play with a band">${BandJam.STYLES.map(s=>{
@@ -1401,7 +1402,7 @@ function echoBackGame(mode){if(!window.EchoBack)return;gameShell(EchoBack.title)
     onRound:o=>{done=true;sess.eibRounds=(sess.eibRounds||0)+1;if(sess.eibRounds<=2&&!funOnly())addBond(0,true,sess.eibRounds===2?'game':'care');save()},
     onDone:()=>{if($('#gs')!==gs)return;EchoBack.stop();endGame(true)}})})}
 function gameShell(title){GT++;if(window.MusicFX&&MusicFX.motifStop)MusicFX.motifStop();ov.innerHTML='';   // O1: a Home chooser left open in #overlay (outside #app) must not stay over a game started by script
-  if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&curGame==='eib')Music.stop();else if(window.Music){const fox=GROUND(),MG=(FAMD().music||{}).games||{},M={pairs:fox?'shiny_pairs':'starlight_pairs',dig:fox?'fort_builder':'hollow_builder',catch:fox?'berry_catch':'starfall_catch',stack:fox?'pancake_tower':'cloud_steps',run:fox?'meadow_dash':'moonlight_glide'};Music.game(MG[curGame]||M[curGame]||M.run)}const _t=document.getElementById('toast');if(_t)_t.classList.remove('on');h(`<div class="top"><b>${title}</b><button class="btn small" id="quit">Done</button></div><div class="scene ${E().bg}" id="gs"><div class="bubble" id="b" style="top:3%"></div></div>`);$('#quit').onclick=()=>{endGame(false)}}
+  if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&(curGame==='eib'||title==='Jam Pad'||(window.Duet&&title===(Duet.short||'Duet'))))Music.stop();else if(window.Music){const fox=GROUND(),MG=(FAMD().music||{}).games||{},M={pairs:fox?'shiny_pairs':'starlight_pairs',dig:fox?'fort_builder':'hollow_builder',catch:fox?'berry_catch':'starfall_catch',stack:fox?'pancake_tower':'cloud_steps',run:fox?'meadow_dash':'moonlight_glide'};Music.game(MG[curGame]||M[curGame]||M.run)}const _t=document.getElementById('toast');if(_t)_t.classList.remove('on');h(`<div class="top"><b>${title}</b><button class="btn small" id="quit">Done</button></div><div class="scene ${E().bg}" id="gs"><div class="bubble" id="b" style="top:3%"></div></div>`);$('#quit').onclick=()=>{endGame(false)}}
 // Wave 5.1: Duet with a Friend (duet.js). A visiting Echo from another family; pads only. Fills the Play need gently, like Echo It Back.
 function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.short||'Duet');   /* short top-bar title (design 3.3): the full name would push Done off 375/390 beside the voice pill */const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);

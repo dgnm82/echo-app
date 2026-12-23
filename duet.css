@@ -29,3 +29,18 @@
   #gs.eibgame.duetgame .duetpair > .creature,#gs.eibgame.duetgame .duetpair > .creature::after{transition:none}}
 #gs.eibrm.duetgame .duetfriend.eibsing{animation:none}
 /* the friend is a little smaller than the child's Echo (clear pecking order); scaled from its feet so both stand on the same ground */
+/* Dec 22 (Daniel's phone): with 2 pad rows + 8-note Friend/You trays the 2nd pad row ran off the bottom, while the 78px top margin
+   left dead space between the speech bubble and the two Echoes. Pull the pair up into that space; the pads keep their bottom anchor. */
+#gs.eibgame.duetgame:has(.eibpads.two) .duetpair{margin-top:46px}   /* only the 2-pad-row layout; the normal Duet keeps its 78px. 46px (not less): the friend's first-turn bubble wraps to 2 lines, and the child's ears + the friend's turn icon must stay below it */
+/* Tighten the vertical rhythm below the pair (tray gaps, pad row gap, label strip) so row 2 + its labels stay inside 375x667. */
+#gs.eibgame.duetgame .eibmid{padding-top:0;padding-bottom:0;gap:2px}
+#gs.eibgame.duetgame .eibstrip{gap:2px}
+#gs.eibgame.duetgame .eib.solpads .eibpads.two{row-gap:17px;padding-bottom:12px}
+/* Friend/You tray: the low-octave dot sat just under the shape, on top of the solfège label (sol, / la,). Tuck it inside the shape's bottom, as on the pads. */
+#gs.eibgame.duetgame .eibstrip .eibn .eiboct.lo{bottom:1px}
+/* 375x667 (non-stretch, 320 virtual px): with the pair at 46px the 2-row Duet made #app 329 virtual px tall (9 over), pushing row-2 labels off screen.
+   Tighten the tray rows and pad block on non-stretch screens only; taller stretch screens keep the roomier spacing. */
+#screen:not(.stretch) #gs.eibgame.duetgame .eib.solstrip .eibrow.two{row-gap:5px}
+#screen:not(.stretch) #gs.eibgame.duetgame .eibstrip{gap:0}
+#screen:not(.stretch) #gs.eibgame.duetgame .eibpads.two{padding-top:4px}
+#screen:not(.stretch) #gs.eibgame.duetgame .eib.solpads .eibpads.two{row-gap:14px;padding-bottom:8px}
