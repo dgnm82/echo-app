@@ -459,7 +459,7 @@ function start(api){
     if(S.eraseMode)return 'Tap pad to clear';
     if(S.countInSlot>=0)return 'Get ready… '+Math.max(1,5-S.countInLeft);
     if(S.recSlot>=0)return 'Recording!';
-    if(S.playing&&activeTrackCount()>0)return 'Jamming!';
+    if(S.playing&&activeTrackCount()>0)return ''; // Daniel: no "Jamming!" label; the dancing Echo + beat dots show playback
     if(hasAnyTracks())return 'Tap ▶ to jam!';
     return 'Tap a pad!';
   }
