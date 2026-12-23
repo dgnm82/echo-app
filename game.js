@@ -1219,8 +1219,9 @@ function openSongJar(){
   if(!window.SongJar)return;
   SFX('ui_panel_open');ov.innerHTML='';   // a choice list still open underneath would keep its outside-tap dismiss armed, and the next tap inside the jar would wipe the whole overlay
   const d=document.createElement('div');d.className='full sjwrap';
-  let selKey=null,playingKey=null,playingStyle=null;
-  const closeJar=()=>{if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false)};   // bring back whatever loop was under the Song Jar
+  let selKey=null,playingKey=null,playingStyle=null,jamPlayId=null;
+  const stopJamSong=()=>{jamPlayId=null;if(window.JamPad&&JamPad.stopSong)try{JamPad.stopSong()}catch(_){}};
+  const closeJar=()=>{stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false)};   // bring back whatever loop was under the Song Jar
   if(window.Music)Music.duck(true);   // Song Jar (browse + phrase / Band Jam playback): silence the background loop while it is open
   function bandRowHTML(key){
     if(!window.BandJam)return '';
@@ -1232,6 +1233,8 @@ function openSongJar(){
   function render(){
     const jar=SongJar.load(),nv=SongJar.nextVoice(jar),act=SongJar.activeVoice(jar);
     const myList=jar.myTunes||[];
+    const jamList=SongJar.jamSongs?SongJar.jamSongs(jar):[];
+    if(jamPlayId&&!jamList.some(j=>j.id===jamPlayId))stopJamSong();
     if(!selKey){selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null}
     if(selKey&&selKey.startsWith('my:')&&!myList[+selKey.slice(3)])selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null;
     if(selKey&&selKey.startsWith('ph:')&&!jar.phrases[+selKey.slice(3)])selKey=jar.phrases.length?'ph:0':myList.length?'my:0':null;
@@ -1247,6 +1250,12 @@ function openSongJar(){
     const sparkleHtml=`<h2 class="sjh">Sparkle Notes</h2><div class="sjsp${spUn?' unlocked':' locked'}"><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i><small>${sjSol(s)}</small></span>`).join('')}</div>`+
       (spUn?`<button type="button" class="sjtoggle${spOn?' on':''}" id="sjspk" role="switch" aria-checked="${spOn?'true':'false'}"><span>Sparkle notes in Echo It Back</span><b>${spOn?'On':'Off'}</b></button>`
         :`<small class="sjsp-hint">Find ${spLeft} more tune${spLeft===1?'':'s'} to unlock high and low sparkle notes!</small>`)+`</div>`;
+    const jamHtml=jamList.map(j=>{
+      const n=j.tracks.filter(Boolean).length,L=Math.max(j.bars*16,...j.tracks.filter(Boolean).map(t=>t.len)),bars=L/16;
+      const on=jamPlayId===j.id;
+      return `<div class="sjitem sjjitem${on?' playing':''}" data-jamid="${j.id}"><div class="sjph-wrap"><div class="sjjmeta"><span class="sjph-t">${j.title}</span><small>🥁 Jam · ${n} track${n===1?'':'s'} · ${bars} bar${bars===1?'':'s'}</small></div><button type="button" class="sjdel" data-sjjdel="${j.id}" aria-label="Remove ${j.title}">✕</button></div>`+
+        `<div class="sjjacts"><button type="button" class="sjjbtn sjjplay${on?' on':''}" data-sjjplay="${j.id}" aria-pressed="${on?'true':'false'}">${on?'⏹ Stop':'▶ Play'}</button><button type="button" class="sjjbtn sjjopen" data-sjjopen="${j.id}" aria-label="Open ${j.title} in Jam Pad">🎹 Open</button></div></div>`;
+    }).join('');
     const myHtml=myList.length?myList.map((mt,i)=>{
       const key='my:'+i,dots=mt.steps.slice(0,8).map(s=>`<i class="sjdot" style="background:${noteHex(s)}"></i>`).join('');
       return `<div class="sjitem${selKey===key?' sel':''}"><div class="sjph-wrap"><button type="button" class="sjph" data-sjmy="${i}"><span class="sjph-meta"><span class="sjph-t">${mt.title}</span><small>Saved tune</small></span><span class="sjph-d">${dots}</span></button><button type="button" class="sjdel" data-sjdel="${mt.id}" aria-label="Remove ${mt.title}">✕</button></div>${selKey===key?bandRowHTML(key):''}</div>`;
@@ -1261,14 +1270,37 @@ function openSongJar(){
       <h2 class="sjh">Voices in Echo It Back</h2>
       <div class="sjvoices">${voicesHtml}</div>
       ${sparkleHtml}
+      ${jamList.length?`<h2 class="sjh">My jams (${jamList.length})</h2><div class="sjphrases sjjams">${jamHtml}</div>`:''}
       <h2 class="sjh">My tunes (${myList.length})</h2>
       <div class="sjphrases sjmy">${myHtml}</div>
       <h2 class="sjh">Found Tunes (${jar.phrases.length})</h2>
       <div class="sjphrases">${phrasesHtml}</div>
     </div>`;
     d.querySelector('#sjx').onclick=closeJar;
+    d.querySelectorAll('[data-sjjplay]').forEach(b=>b.onclick=()=>{
+      const id=b.dataset.sjjplay,j=jamList.find(x=>x.id===id);if(!j||!window.JamPad||!JamPad.playSong)return;
+      if(jamPlayId===id){stopJamSong();render();return}
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      jamPlayId=id;
+      JamPad.playSong(j,{fam:FID(),loops:2,
+        onBeat:()=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo')},
+        onStop:()=>{if(jamPlayId===id){jamPlayId=null;if(d.isConnected)render()}}});
+      render();
+    });
+    d.querySelectorAll('[data-sjjopen]').forEach(b=>b.onclick=()=>{
+      const j=jamList.find(x=>x.id===b.dataset.sjjopen);if(!j||!window.JamPad||!JamPad.loadSong)return;
+      closeJar();
+      JamPad.loadSong(j);
+      jamPadGame();
+    });
+    d.querySelectorAll('[data-sjjdel]').forEach(b=>b.onclick=e=>{
+      e.stopPropagation();
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      SongJar.removeJamSong(b.dataset.sjjdel);
+      render();
+    });
     d.querySelectorAll('[data-sjv]').forEach(b=>b.onclick=()=>{
-      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       SongJar.setVoice(b.dataset.sjv);
       playJarPhrase([0,2,4],132);
       render();
@@ -1276,26 +1308,27 @@ function openSongJar(){
     const spb=d.querySelector('#sjspk');if(spb)spb.onclick=()=>{const on=!SongJar.sparkleOn();SongJar.setSparkle(on);if(on)playJarPhrase([7,8,9],132);render()};
     d.querySelectorAll('[data-sjmy]').forEach(b=>b.onclick=()=>{
       const idx=+b.dataset.sjmy,mt=myList[idx];if(!mt)return;
-      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       selKey='my:'+idx;
       playJarPhrase(mt.steps,mt.bpm);
       render();
     });
     d.querySelectorAll('[data-sjdel]').forEach(b=>b.onclick=e=>{
       e.stopPropagation();
-      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       SongJar.removeMyTune(b.dataset.sjdel);
       render();
     });
     d.querySelectorAll('[data-sjph]').forEach(b=>b.onclick=()=>{
       const idx=+b.dataset.sjph,p=jar.phrases[idx];if(!p)return;
-      if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       selKey='ph:'+idx;
       playJarPhrase(p.steps,p.bpm);
       render();
     });
     d.querySelectorAll('[data-sjbj]').forEach(b=>b.onclick=()=>{
       if(!window.BandJam)return;
+      stopJamSong();
       const key=b.dataset.sjbj,stId=b.dataset.bjstyle;
       if(playingKey===key&&playingStyle===stId){BandJam.stop();playingKey=null;playingStyle=null;render();return}
       const item=key.startsWith('my:')?myList[+key.slice(3)]:jar.phrases[+key.slice(3)];

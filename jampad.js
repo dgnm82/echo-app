@@ -161,7 +161,7 @@ function stop(){
   s.uiTimers.forEach(t=>clearTimeout(t));
   s.uiTimers.length=0;
   if(W.JamAudio)W.JamAudio.stopAll();
-  ['jp-tempo','jp-play'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove()});
+  ['jp-tempo','jp-play','jp-save'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove()});
   if(s.root&&s.root.parentNode)s.root.remove();
 }
 
@@ -227,16 +227,20 @@ function start(api){
   // ---- Top bar controls (Tempo pill + Play/Pause button injected before #quit)
   const topBar=gs.parentNode&&gs.parentNode.querySelector('.top');
   const quitBtn=topBar&&topBar.querySelector('#quit');
-  ['jp-tempo','jp-play'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove()});
+  ['jp-tempo','jp-play','jp-save'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove()});
 
   const tempoBtn=document.createElement('button');
   tempoBtn.type='button';tempoBtn.id='jp-tempo';tempoBtn.className='jp-topbtn jp-tempo';
   const playBtn=document.createElement('button');
   playBtn.type='button';playBtn.id='jp-play';playBtn.className='jp-topbtn jp-play';
+  // Save sits in the top bar before Done: the status bar (Clear + Clear all) has no room for it on 375x667.
+  const saveBtn=document.createElement('button');
+  saveBtn.type='button';saveBtn.id='jp-save';saveBtn.className='jp-topbtn jp-save';saveBtn.textContent='Save';
 
   if(topBar&&quitBtn){
     topBar.insertBefore(tempoBtn,quitBtn);
     topBar.insertBefore(playBtn,quitBtn);
+    topBar.insertBefore(saveBtn,quitBtn);
   }
 
   function syncTopControls(){
@@ -407,7 +411,30 @@ function start(api){
     syncCtrls();
     if(S.playing)drawLoop();
   }
-  function refresh(){renderGrid();setStatus(defaultStatus())}
+  function syncSave(){
+    const can=hasAnyTracks()&&!!W.SongJar&&!!W.SongJar.saveJamSong;
+    saveBtn.disabled=!can;saveBtn.classList.toggle('off',!can);
+    saveBtn.setAttribute('aria-label',can?'Save this jam to the Song Jar':'Save: record a loop first');
+  }
+  function refresh(){renderGrid();setStatus(defaultStatus());syncSave()}
+
+  // ---- Save to the Song Jar (a deep-copied snapshot; the active board is untouched)
+  let savedTm=null;
+  function saveToJar(){
+    if(!W.SongJar||!W.SongJar.saveJamSong)return null;
+    if(S.rec&&!S.rec.ending)commitRec(false);   // keep a take that is still being recorded
+    if(!hasAnyTracks()){syncSave();return null}
+    const res=W.SongJar.saveJamSong(JSON.parse(JSON.stringify(S.data)));
+    if(!res||!res.song)return null;
+    setStatus('Saved!');
+    saveBtn.classList.add('saved');
+    if(savedTm)clearTimeout(savedTm);
+    savedTm=setTimeout(()=>{savedTm=null;saveBtn.classList.remove('saved');if(S.alive&&statusEl.textContent==='Saved!')setStatus(defaultStatus())},1800);
+    S.uiTimers.push(savedTm);
+    return res;
+  }
+  saveBtn.onclick=()=>{ensureAudioReady();saveToJar()};
+  S.saveToJar=saveToJar;
 
   function onBeat(a){
     if(a<0){refresh();return}   // count-in numbers 4-3-2-1
@@ -807,6 +834,72 @@ function start(api){
   refresh();
 }
 
+// ---- Saved-jam playback for the Song Jar (no Jam Pad screen needed)
+// Plays a saved board's unmuted tracks with their own instruments at its saved bpm, starting on the next downbeat, for 'loops'
+// full passes of the longest loop (default 2), then stops by itself. stopSong() ends it early (Stop, another song, closing the jar).
+let song=null;
+function songLoopTicks(b){let L=b.bars*BAR_TICKS;b.tracks.forEach(t=>{if(t&&t.len>L)L=t.len});return L}
+function stopSong(){
+  if(!song)return;
+  const P=song;song=null;
+  clearInterval(P.timer);clearTimeout(P.endTm);
+  if(W.JamAudio)W.JamAudio.stopAll();
+  if(P.onStop)try{P.onStop(P.why||'stop')}catch(e){}
+}
+async function playSong(board,opts){
+  opts=opts||{};
+  stopSong();
+  const b=repair(Object.assign({v:SCHEMA},board||{}));
+  if(!b.tracks.some(t=>t&&!t.muted))return false;
+  if(W.Sound&&typeof W.Sound.unlock==='function'){try{W.Sound.unlock()}catch(e){}}
+  const c=getCtx();if(!c)return false;
+  if(c.state!=='running'){try{await c.resume()}catch(e){}}
+  const A=W.JamAudio;if(!A)return false;
+  A.ensureBus();
+  const fam=opts.fam||'twitchel';
+  const jobs=[A.loadDrums()];
+  b.tracks.forEach(t=>{
+    if(!t)return;
+    const inst=instById(t.inst);
+    if(inst.id==='natural')jobs.push(A.loadEcho(fam,NOTE_STEPS));
+    else if(inst.type==='melody')NOTE_STEPS.forEach((_,i)=>A.renderNote(inst.id,noteOpts(inst.id,i,fam).midi));
+  });
+  const P={timer:null,endTm:null,onStop:opts.onStop,onBeat:opts.onBeat,why:null,fam};
+  song=P;
+  await Promise.all(jobs.map(j=>Promise.resolve(j).catch(()=>null)));
+  if(song!==P)return false;
+  if(c.state!=='running')return (stopSong(),false);
+  const td=60/(b.bpm*BEAT_TICKS),L=songLoopTicks(b),loops=Math.max(1,opts.loops||2);
+  const active=b.tracks.filter(t=>t&&!t.muted).length,gain=active>=6?.62:active>=3?.78:1;
+  const t0=c.currentTime+.08;
+  let abs=0,next=t0,beat=-1;
+  const step=()=>{
+    if(song!==P)return;
+    const horizon=c.currentTime+.1;
+    while(next<horizon&&abs<L*loops){
+      for(let i=0;i<SLOTS;i++){
+        const tr=b.tracks[i];
+        if(tr&&!tr.muted){const tk=abs%tr.len;for(const ev of tr.events)if(ev.tick===tk)triggerSound(tr.inst,ev.note,fam,next,gain)}
+      }
+      if(abs%BEAT_TICKS===0&&P.onBeat){const bb=abs/BEAT_TICKS;setTimeout(()=>{if(song===P&&bb!==beat){beat=bb;try{P.onBeat(bb)}catch(e){}}},Math.max(0,(next-c.currentTime)*1000))}
+      abs++;next+=td;
+    }
+    if(abs>=L*loops){
+      clearInterval(P.timer);
+      P.endTm=setTimeout(()=>{if(song===P){P.why='end';song=null;if(P.onStop)try{P.onStop('end')}catch(e){}}},Math.max(0,(next+.6-c.currentTime)*1000));
+    }
+  };
+  P.timer=setInterval(step,25);
+  step();
+  return true;
+}
+function loadSong(board){   // put a saved jam's tracks, bpm and bars on the active board (loop options stay as they are)
+  const b=repair(Object.assign({v:SCHEMA},board||{}));
+  const d=load();
+  d.tracks=b.tracks;d.bpm=b.bpm;d.bars=b.bars;
+  return save(d);
+}
+
 const JP={
   KEY,SCHEMA,SLOTS,TEMPOS,INSTRUMENTS,STARTER_IDS,NOTE_STEPS,BAR_OPTS,
   unlockedInstruments,load,save,clearStorage,repair,start,stop,
@@ -836,6 +929,8 @@ const JP={
   undo:()=>cur&&cur.undoPass(),
   setOption:(k,v)=>cur&&cur.set(k,v),
   position:()=>cur&&cur.playing?cur.rawAbs():null,
+  saveToJar:()=>cur&&cur.saveToJar?cur.saveToJar():null,
+  playSong,stopSong,loadSong,songPlaying:()=>!!song,
   ready:id=>{   // every pad of an instrument has its buffer (drums decoded, Echo's notes preloaded, voices rendered)
     if(!cur||!W.JamAudio)return false;
     const inst=instById(id),n=inst.type==='drums'?4:8;

@@ -275,3 +275,17 @@
 .sjbj.on{background:linear-gradient(#FFF1B8,#FFD166);color:#2E1F4D;box-shadow:0 1px 0 #B88424,inset 0 0 0 1px #C9942A}
 /* Phone fixes (Dec 22): during a nap the dock keeps each button's true need step; only the urgent pulse + lift rest, since care waits until the Echo wakes */
 #screen .dock.napping .btn[data-need="1"]{animation:none;transform:none}
+
+/* Song Jar: saved Jam Pad jams (Dec 23) */
+.sjjmeta{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 2px 3px 6px}
+.sjjmeta .sjph-t{font-size:7.5px;font-weight:600;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sjjmeta small{font-size:5.8px;color:#7B689B;white-space:nowrap;line-height:1.2}
+.sjjitem .sjph-wrap{background:#FFF;border-radius:8px 8px 0 0;box-shadow:inset 0 0 0 1px #E6D8B8}
+.sjjacts{display:flex;gap:3px;padding:0 4px 4px;background:#FFF;border-radius:0 0 8px 8px;box-shadow:0 1.5px 0 #DDD0B0,inset 1px 0 0 #E6D8B8,inset -1px 0 0 #E6D8B8,inset 0 -1px 0 #E6D8B8}
+.sjjitem .sjph-wrap{box-shadow:0 0 0 #DDD0B0,inset 1px 0 0 #E6D8B8,inset -1px 0 0 #E6D8B8,inset 0 1px 0 #E6D8B8}
+.sjjbtn{flex:1 1 0;min-width:0;min-height:16px;padding:2px 4px;border:0;border-radius:999px;font-family:inherit;font-size:6.6px;font-weight:600;white-space:nowrap;cursor:pointer;color:#3B2C59;background:linear-gradient(#FFFDF7,#F5E7C6);box-shadow:0 1px 0 #C9A96A}
+.sjjbtn:active{transform:translateY(1px)}
+.sjjplay{background:linear-gradient(#E4F8EC,#B9ECCD);box-shadow:0 1px 0 #6FB58C}
+.sjjplay.on{background:linear-gradient(#FFF1B8,#FFD166);box-shadow:0 1px 0 #B88424,inset 0 0 0 1px #C9942A}
+.sjjopen{background:linear-gradient(#EFE9FF,#D8CCFF);box-shadow:0 1px 0 #9C88D6}
+.sjjitem.playing .sjph-wrap,.sjjitem.playing .sjjacts{background:#FFF9E6}

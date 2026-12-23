@@ -305,3 +305,9 @@
   .jp-pad-big{font-size:10px}
   .jp-pad-plus{font-size:8px}
 }
+
+/* Save to the Song Jar (Dec 23): a Save pill in the top bar before Done (the status bar has no room on 375x667).
+   Dimmed until at least one loop pad has notes; turns green for a moment after a save. */
+#screen .top .jp-save{background:linear-gradient(#FFF3C4,#FFD978);color:#3B2A5C;padding:3px 6px}
+#screen .top .jp-save.off,#screen .top .jp-save:disabled{opacity:.45;box-shadow:none;cursor:default}
+#screen .top .jp-save.saved{background:#6EE7B7;color:#1D3D35}

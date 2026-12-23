@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Playwright phone verification: 12-Pad Jam Pad + Free Starter Voices + Phase 1 Games-to-Music.
-Uses /usr/bin/google-chrome --headless=new on port 8836 (own server, shut down at the end).
+Uses /usr/bin/google-chrome --headless=new on port 8838 (own server, shut down at the end).
 Dec 22 v2: instant taps (AudioBuffer start(0)), 2/4/8-bar looper (default 4), count-in, metronome, Overdub, Undo, hybrid drum pack,
 rendered melodic voices, schema v2 migration, and a 375x667 / 390x844 / 430x932 layout audit with screenshots in SHOT_DIR.
 """
@@ -11,8 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from origin_pick import pick, nocam, through_invite
 
-PORT = 8836
-SHOT_DIR = "/workspace/echo/pm/jampad_v2_shots"
+PORT = 8838
+SHOT_DIR = "/workspace/echo/pm/jampad_save_shots"
 os.makedirs(SHOT_DIR, exist_ok=True)
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -643,6 +643,204 @@ async def main():
         bg = await pg.evaluate(BG)
         check(not await pg.evaluate("!!document.querySelector('.sjwrap')") and bg["level"] > 0.5 and bool(bg["playing"]),
               f"Closing the Song Jar brings the Home theme back: {bg}")
+
+        # 11. Dec 23 (Daniel): Save Jam Pad jams to the Song Jar, play them there, open them back in Jam Pad.
+        SAVE_FIT = """(() => {
+            const b = document.getElementById('jp-save'), top = document.querySelector('.top');
+            if (!b) return { ok: false, why: 'no save button' };
+            const r = b.getBoundingClientRect(), vw = innerWidth;
+            const kids = [...top.children].map(e => ({ id: e.id || e.tagName, l: e.getBoundingClientRect().left, r: e.getBoundingClientRect().right,
+                clip: e.scrollWidth > e.clientWidth + 1 }));
+            let overlap = false, gaps = [];
+            for (let i = 1; i < kids.length; i++) { const g = kids[i].l - kids[i-1].r; gaps.push(Math.round(g)); if (g < 2) overlap = true; }
+            const rg = document.createRange(); rg.selectNodeContents(b);
+            const txtClip = rg.getBoundingClientRect().width > r.width + .5;
+            const inside = r.left >= -1 && r.right <= vw + 1 && r.top >= -1 && r.height >= 24 && r.width >= 24;
+            return { ok: inside && !overlap && !txtClip && !kids.some(k => k.clip), inside, overlap, txtClip, gaps, kids: kids.map(k => k.id + ':' + Math.round(k.l) + '-' + Math.round(k.r) + (k.clip ? ' CLIP' : '')),
+                disabled: b.disabled, label: b.textContent.trim(), h: Math.round(r.height) };
+        })()"""
+        SJ_FIT = """(() => {
+            const card = document.querySelector('.sjcard');
+            if (!card) return { ok: false, why: 'no song jar' };
+            const cr = card.getBoundingClientRect();
+            const hOver = card.scrollWidth > card.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth + 1;
+            const items = [...document.querySelectorAll('.sjjitem')];
+            const bad = [];
+            const hit = (a, b) => a.left < b.right - .5 && a.right > b.left + .5 && a.top < b.bottom - .5 && a.bottom > b.top + .5;
+            for (const it of items) {
+                const ir = it.getBoundingClientRect();
+                if (ir.left < cr.left - .5 || ir.right > cr.right + .5) bad.push('item outside card');
+                const parts = [...it.querySelectorAll('.sjph-t, small, .sjdel, .sjjbtn')];
+                for (const p of parts) {
+                    const r = p.getBoundingClientRect();
+                    if (r.left < ir.left - .5 || r.right > ir.right + .5 || r.top < ir.top - .5 || r.bottom > ir.bottom + .5) bad.push(p.className + ' outside item');
+                    const rg = document.createRange(); rg.selectNodeContents(p);
+                    if (rg.getBoundingClientRect().width > r.width + .5) bad.push(p.className + ' text wider than box');
+                }
+                for (let i = 0; i < parts.length; i++) for (let k = i + 1; k < parts.length; k++) if (hit(parts[i].getBoundingClientRect(), parts[k].getBoundingClientRect())) bad.push('overlap ' + parts[i].className + '/' + parts[k].className);
+                const btns = [...it.querySelectorAll('.sjjbtn')];
+                if (btns.length !== 2 || btns.some(b => b.getBoundingClientRect().height < 24)) bad.push('buttons ' + btns.length);
+            }
+            const txt = card.innerText.toLowerCase();
+            const banned = ['bond', 'secret song', 'undefined'].filter(w => txt.includes(w));
+            const bands = items.reduce((n, it) => n + it.querySelectorAll('.sjbj, [data-sjbj]').length, 0);
+            return { ok: !hOver && !bad.length && !banned.length && !bands && items.length > 0, hOver, bad, banned, bands, items: items.length,
+                titles: items.map(it => it.querySelector('.sjph-t').textContent), info: items.map(it => it.querySelector('small').textContent) };
+        })()"""
+        STARTS = "window.__st.length"
+
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(200)
+        await pg.evaluate("document.querySelectorAll('.full,.sjwrap').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''")
+        if await pg.evaluate("!!document.querySelector('.jp-root')"):
+            await pg.click("#quit"); await pg.wait_for_timeout(400)
+        await pg.evaluate("(() => { JamPad.clearStorage(); const j = SongJar.load(); j.jamSongs = []; SongJar.save(j); })()")
+        await pg.evaluate("__echo.openJamPad()"); await wait_js(pg, "document.querySelector('.jp-root')"); await pg.wait_for_timeout(300)
+        sf = await pg.evaluate(SAVE_FIT)
+        check(sf["ok"] and sf["disabled"] and sf["label"] == "Save", f"Empty board: Save sits in the top bar, dimmed/disabled, header fits: {sf}")
+        await pg.screenshot(path=f"{SHOT_DIR}/jampad_save_empty_390.png")
+
+        # record jam A: Cozy Kit on pad 1 + Deep Sub Bass on pad 2, 4 bars, 118 bpm
+        await pg.evaluate("JamPad.setBpm(118); JamPad.setBars(4); JamPad.selectInstrument('cozy_kit')")
+        await pg.click('.jp-pad[data-slot="0"]')
+        await wait_js(pg, "JamPad.state().recSlot === 0", 2000)
+        for note in [0, 1, 0, 2]:
+            await pg.locator(f'.jp-dpad[data-note="{note}"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(300)
+        await wait_js(pg, "JamPad.state().recSlot === -1 && JamPad.state().tracks[0]", 12000)
+        await pg.evaluate("JamPad.selectInstrument('sub_bass')"); await pg.wait_for_timeout(100)
+        await pg.click('.jp-pad[data-slot="1"]')
+        await wait_js(pg, "JamPad.state().recSlot === 1", 4000)
+        for note in [0, 4, 2]:
+            await pg.locator(f'.jp-mpad[data-note="{note}"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(300)
+        await wait_js(pg, "JamPad.state().recSlot === -1 && JamPad.state().tracks[1]", 12000)
+        if await pg.evaluate("JamPad.state().playing"):
+            await pg.click("#jp-play"); await pg.wait_for_timeout(200)
+        sf = await pg.evaluate(SAVE_FIT)
+        check(sf["ok"] and not sf["disabled"], f"With loops recorded, Save is enabled: {sf}")
+        board_before = await pg.evaluate("localStorage.getItem('echo-jampad-v1')")
+        jamA = await pg.evaluate("JSON.stringify(JamPad.load().tracks)")
+        await pg.click("#jp-save"); await pg.wait_for_timeout(150)
+        st_saved = await pg.evaluate("document.getElementById('jp-status').textContent")
+        songs = await pg.evaluate("SongJar.jamSongs()")
+        check(st_saved == "Saved!" and len(songs) == 1 and songs[0]["title"] == "My Jam 1" and songs[0]["bpm"] == 118 and songs[0]["bars"] == 4,
+              f"Tapping Save shows 'Saved!' and stores the jam in the Song Jar: status={st_saved!r}, songs={[(s['title'], s['bpm'], s['bars']) for s in songs]}")
+        check(await pg.evaluate("localStorage.getItem('echo-jampad-v1')") == board_before, "Saving never changes the active Jam Pad board (echo-jampad-v1)")
+        got = [t and (t["inst"], len(t["events"])) for t in songs[0]["tracks"]] if songs else []
+        check(got[:2] == [("cozy_kit", 4), ("sub_bass", 3)], f"Saved jam A keeps its tracks: {got}")
+        await pg.screenshot(path=f"{SHOT_DIR}/jampad_saved_390.png")
+        await pg.click("#jp-save"); await pg.click("#jp-save"); await pg.wait_for_timeout(150)
+        check(len(await pg.evaluate("SongJar.jamSongs()")) == 1, "Tapping Save again on the same unchanged jam does not store a duplicate")
+
+        # jam B: change tempo + add a Marimba loop on pad 3 -> a second distinct saved jam
+        await pg.evaluate("JamPad.setBpm(85); JamPad.selectInstrument('marimba')"); await pg.wait_for_timeout(100)
+        await pg.click('.jp-pad[data-slot="2"]')
+        await wait_js(pg, "JamPad.state().recSlot === 2", 4000)
+        for note in [2, 4, 5]:
+            await pg.locator(f'.jp-mpad[data-note="{note}"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(300)
+        await wait_js(pg, "JamPad.state().recSlot === -1 && JamPad.state().tracks[2]", 12000)
+        if await pg.evaluate("JamPad.state().playing"):
+            await pg.click("#jp-play"); await pg.wait_for_timeout(200)
+        await pg.click("#jp-save"); await pg.wait_for_timeout(150)
+        songs = await pg.evaluate("SongJar.jamSongs()")
+        jamB = await pg.evaluate("JSON.stringify(JamPad.load().tracks)")
+        check(len(songs) == 2 and [s["title"] for s in songs] == ["My Jam 2", "My Jam 1"] and songs[0]["bpm"] == 85 and songs[1]["bpm"] == 118,
+              f"Saving a second, different jam keeps both: {[(s['title'], s['bpm']) for s in songs]}")
+        await pg.click("#quit"); await wait_js(pg, "document.getElementById('play')"); await pg.wait_for_timeout(400)
+
+        # Song Jar on 3 phones
+        for (w, h) in [(375, 667), (390, 844), (430, 932)]:
+            await pg.set_viewport_size({"width": w, "height": h}); await pg.wait_for_timeout(300)
+            await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
+            await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(500)
+            await pg.screenshot(path=f"{SHOT_DIR}/songjar_top_{w}.png")
+            await pg.evaluate("(()=>{const c=document.querySelector('.sjcard'),h=document.querySelector('.sjjams').previousElementSibling;c.scrollTop = Math.max(0, Math.min(c.scrollTop + h.getBoundingClientRect().top - c.getBoundingClientRect().top - 6, c.scrollTop + document.querySelector('.sjjitem').getBoundingClientRect().bottom - c.getBoundingClientRect().bottom + 6))})()")
+            await pg.wait_for_timeout(200)
+            jf = await pg.evaluate(SJ_FIT)
+            check(jf["ok"] and jf["items"] == 2 and all("Jam" in i and "tracks" in i and "bars" in i for i in jf["info"]),
+                  f"{w}x{h}: saved Jam Pad songs render in the Song Jar with 0 horizontal scroll / clipping / overlap, no Band Jam pills: {jf}")
+            await pg.screenshot(path=f"{SHOT_DIR}/songjar_jams_{w}.png")
+
+            # Jam Pad with the Save button, on this phone size
+            await pg.click("#sjx"); await pg.wait_for_timeout(300)
+            await pg.evaluate("__echo.openJamPad()"); await wait_js(pg, "document.querySelector('.jp-root')"); await pg.wait_for_timeout(300)
+            fit = await layout_fit(pg); sf = await pg.evaluate(SAVE_FIT)
+            check(fit["ok"] and sf["ok"] and not sf["disabled"], f"{w}x{h}: Jam Pad with the Save button fits (0 clipping / overlap / scroll): {sf} / {fit['ok']}")
+            await pg.screenshot(path=f"{SHOT_DIR}/jampad_save_{w}.png")
+            await pg.evaluate("document.getElementById('jp-status').textContent='Saved!'")
+            fit2 = await layout_fit(pg)
+            check(fit2["ok"], f"{w}x{h}: 'Saved!' status fits: {fit2}")
+            await pg.screenshot(path=f"{SHOT_DIR}/jampad_saved_{w}.png")
+            await pg.click("#quit"); await wait_js(pg, "document.getElementById('play')"); await pg.wait_for_timeout(300)
+
+        # playback in the Song Jar
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(300)
+        await settle_home()
+        await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(600)
+        n0 = await pg.evaluate(STARTS)
+        await pg.locator('[data-sjjplay]').first.click()
+        await wait_js(pg, "JamPad.songPlaying()", 4000); await pg.wait_for_timeout(2500)
+        n1 = await pg.evaluate(STARTS)
+        lab = await pg.evaluate("document.querySelector('[data-sjjplay]').textContent.trim()")
+        bg = await pg.evaluate(BG)
+        check(n1 > n0 + 3 and "Stop" in lab and bg["level"] <= 0.01, f"Play on a saved jam starts its multi-track loop (button shows Stop, theme stays silent): starts {n0}->{n1}, {lab!r}, {bg}")
+        await pg.screenshot(path=f"{SHOT_DIR}/songjar_jam_playing_390.png")
+        await pg.locator('[data-sjjplay]').first.click(); await pg.wait_for_timeout(300)
+        n2 = await pg.evaluate(STARTS); await pg.wait_for_timeout(1500)
+        n3 = await pg.evaluate(STARTS)
+        lab = await pg.evaluate("document.querySelector('[data-sjjplay]').textContent.trim()")
+        check(not await pg.evaluate("JamPad.songPlaying()") and n3 <= n2 + 1 and "Play" in lab, f"Stop ends the saved jam playback: starts {n2}->{n3}, {lab!r}")
+
+        # plays through 2 loop cycles then stops by itself (jam B: 4 bars at 85 bpm = 11.3 s per cycle)
+        await pg.locator('[data-sjjplay]').first.click(); await wait_js(pg, "JamPad.songPlaying()", 4000)
+        ended = await wait_js(pg, "!JamPad.songPlaying()", 30000)
+        lab = await pg.evaluate("document.querySelector('[data-sjjplay]').textContent.trim()")
+        check(ended and "Play" in lab, f"A saved jam plays 2 full loop cycles and then stops by itself: {lab!r}")
+
+        # starting another Song Jar song stops the jam
+        await pg.locator('[data-sjjplay]').first.click(); await wait_js(pg, "JamPad.songPlaying()", 4000); await pg.wait_for_timeout(500)
+        if await pg.locator('[data-sjmy]').count():
+            await pg.locator('[data-sjmy]').first.click(); await pg.wait_for_timeout(300)
+            check(not await pg.evaluate("JamPad.songPlaying()"), "Playing a saved tune stops the saved jam")
+        # closing the Song Jar stops the jam and brings the theme back
+        await pg.locator('[data-sjjplay]').first.click(); await wait_js(pg, "JamPad.songPlaying()", 4000); await pg.wait_for_timeout(500)
+        await pg.click("#sjx"); await pg.wait_for_timeout(2000)
+        bg = await pg.evaluate(BG)
+        check(not await pg.evaluate("JamPad.songPlaying()") and not await pg.evaluate("!!document.querySelector('.sjwrap')") and bg["level"] > 0.5,
+              f"Closing the Song Jar stops the saved jam and brings the Home theme back: {bg}")
+
+        # Open loads the saved jam back into Jam Pad
+        await pg.evaluate("JamPad.clearStorage()")
+        await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(500)
+        await pg.locator('[data-sjjopen]').nth(1).click()   # My Jam 1 (118 bpm)
+        await wait_js(pg, "document.querySelector('.jp-root')"); await pg.wait_for_timeout(400)
+        opened = await pg.evaluate("({jar: !!document.querySelector('.sjwrap'), st: JamPad.state(), tracks: JSON.stringify(JamPad.load().tracks), songs: SongJar.jamSongs().length})")
+        check(not opened["jar"] and opened["st"]["bpm"] == 118 and opened["st"]["bars"] == 4 and opened["tracks"] == jamA and opened["songs"] == 2,
+              f"Open on My Jam 1 loads its tracks, bpm and bars into Jam Pad (saved songs kept): bpm={opened['st']['bpm']} bars={opened['st']['bars']} tracksMatch={opened['tracks'] == jamA}")
+        await pg.screenshot(path=f"{SHOT_DIR}/jampad_opened_saved_390.png")
+        await pg.click("#quit"); await wait_js(pg, "document.getElementById('play')"); await pg.wait_for_timeout(300)
+        await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(400)
+        await pg.locator('[data-sjjopen]').nth(0).click()   # My Jam 2 (85 bpm)
+        await wait_js(pg, "document.querySelector('.jp-root')"); await pg.wait_for_timeout(400)
+        opened = await pg.evaluate("({st: JamPad.state(), tracks: JSON.stringify(JamPad.load().tracks)})")
+        check(opened["st"]["bpm"] == 85 and opened["tracks"] == jamB, f"Open on My Jam 2 restores its own tracks and 85 bpm: bpm={opened['st']['bpm']} tracksMatch={opened['tracks'] == jamB}")
+        await pg.click("#quit"); await wait_js(pg, "document.getElementById('play')"); await pg.wait_for_timeout(300)
+
+        # delete a saved jam
+        await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(400)
+        await pg.locator('[data-sjjdel]').first.click(); await pg.wait_for_timeout(300)
+        left = await pg.evaluate("SongJar.jamSongs().map(s=>s.title)")
+        check(left == ["My Jam 1"] and await pg.locator('.sjjitem').count() == 1, f"Deleting a saved jam removes only that jam: {left}")
+
+        # saved jams carry across Farewell -> New Echo
+        await pg.click("#sjx"); await pg.wait_for_timeout(300)
+        await pg.evaluate("window.__wiped=1;localStorage.removeItem('echo-proto-v1');")
+        await pg.reload(wait_until="networkidle"); await pg.wait_for_timeout(300)
+        await adopt(pg, "fox", "Mia")
+        carry = await pg.evaluate("({kind: __echo.state.kind, songs: SongJar.jamSongs().map(s=>[s.title, s.bpm, s.tracks.filter(Boolean).length])})")
+        check(carry["kind"] == "fox" and carry["songs"] == [["My Jam 1", 118, 2]], f"Saved Jam Pad songs stay in the Song Jar after Farewell -> New Echo: {carry}")
+        await pg.evaluate("__echo.openSongJar()"); await wait_js(pg, "document.querySelector('.sjwrap .sjjitem')"); await pg.wait_for_timeout(400)
+        check(await pg.locator('.sjjitem').count() == 1, "The new Echo's Song Jar shows the saved jam")
+        await pg.click("#sjx"); await pg.wait_for_timeout(300)
+
 
         await br.close()
 

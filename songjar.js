@@ -74,7 +74,8 @@ function empty(){
     myTunes:[],
     sparkle:true,
     gameStats:emptyGameStats(),
-    jamUnlocks:[]
+    jamUnlocks:[],
+    jamSongs:[]
   };
 }
 
@@ -124,6 +125,31 @@ function normGameStats(raw){
   return base;
 }
 
+// Saved Jam Pad jams (Dec 23): a deep-copied board snapshot {v:2,bpm,bars,tracks[12]} per song, kept in the Song Jar across Echoes.
+const MAX_JAM_SONGS=12;
+const JAM_INSTS=['cozy_kit','sub_bass','natural','musicbox','marimba','flute','bouncy_beat','funky_clav','kalimba','steel_drum','space_pad','synth_lead','kit_808'];
+const JAM_LENS=[32,64,128];
+function normJamTrack(t){
+  if(!t||typeof t!=='object'||!JAM_INSTS.includes(t.inst)||!Array.isArray(t.events))return null;
+  const len=JAM_LENS.includes(t.len|0)?(t.len|0):32;
+  const seen=new Set(),events=[];
+  for(const ev of t.events){
+    if(!ev||typeof ev!=='object')continue;
+    const tick=((ev.tick|0)%len+len)%len,note=Math.max(0,Math.min(7,ev.note|0)),k=tick+':'+note;
+    if(!seen.has(k)){seen.add(k);events.push({tick,note})}
+  }
+  if(!events.length)return null;
+  events.sort((a,b)=>a.tick-b.tick||a.note-b.note);
+  return {inst:t.inst,muted:!!t.muted,len,events};
+}
+function normJamBoard(b){
+  b=b&&typeof b==='object'?b:{};
+  const tracks=Array.from({length:12},(_,i)=>Array.isArray(b.tracks)?normJamTrack(b.tracks[i]):null);
+  return {v:2,bpm:[85,100,118].includes(+b.bpm)?+b.bpm:100,bars:[2,4,8].includes(+b.bars)?+b.bars:4,tracks};
+}
+function jamSig(b){return JSON.stringify([b.bpm,b.bars,b.tracks])}
+function jamTrackCount(song){return (song.tracks||[]).filter(Boolean).length}
+
 function repair(j){
   if(!j||typeof j!=='object')return empty();
   const notes=Math.max(0,Math.floor(+j.notes||0));
@@ -153,7 +179,20 @@ function repair(j){
   if(Array.isArray(j.jamUnlocks))for(const id of j.jamUnlocks)if(validJam.has(id))jamSet.add(id);
   for(const u of JAM_UNLOCKS)if(u.check(gameStats))jamSet.add(u.id);
   const jamUnlocks=JAM_UNLOCKS.map(u=>u.id).filter(id=>jamSet.has(id));
-  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false,gameStats,jamUnlocks};
+  const jamSeen=new Set(),jamSongs=[];
+  if(Array.isArray(j.jamSongs)){
+    for(let i=0;i<j.jamSongs.length&&jamSongs.length<MAX_JAM_SONGS;i++){
+      const raw=j.jamSongs[i];
+      if(!raw||typeof raw!=='object')continue;
+      const b=normJamBoard(raw);
+      if(!b.tracks.some(Boolean))continue;
+      const id=String(raw.id||('jam_'+i));
+      if(jamSeen.has(id))continue;
+      jamSeen.add(id);
+      jamSongs.push(Object.assign({id,title:String(raw.title||('My Jam '+(i+1))),savedAt:typeof raw.savedAt==='number'?raw.savedAt:0},b));
+    }
+  }
+  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false,gameStats,jamUnlocks,jamSongs};
 }
 
 function storage(){try{return W.localStorage}catch(e){return null}}
@@ -377,9 +416,41 @@ function removeMyTune(id){
   return {removed:jar.myTunes.length<before,jar:saved};
 }
 
-const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,SPARKLE,MAX_MY_TUNES,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
+function jamSongs(jar){const j=jar?repair(jar):load();return j.jamSongs.map(x=>JSON.parse(JSON.stringify(x)))}
+// Save a Jam Pad board snapshot. The same unchanged jam (same tracks, mutes, bpm, bars) is never stored twice: it returns the existing song.
+function saveJamSong(board,opts){
+  opts=opts||{};
+  const jar=load();
+  const b=normJamBoard(board);
+  if(!b.tracks.some(Boolean))return {song:null,isNew:false,jar};
+  const sig=jamSig(b);
+  const existing=jar.jamSongs.find(x=>jamSig(x)===sig);
+  if(existing)return {song:JSON.parse(JSON.stringify(existing)),isNew:false,jar};
+  let n=1;while(jar.jamSongs.some(x=>x.title==='My Jam '+n))n++;
+  const entry=Object.assign({
+    id:opts.id||('jam_'+Date.now().toString(36)+'_'+Math.floor(Math.random()*1000)),
+    title:opts.title||('My Jam '+n),
+    savedAt:typeof opts.now==='number'?opts.now:Date.now()
+  },b);
+  jar.jamSongs.unshift(entry);
+  if(jar.jamSongs.length>MAX_JAM_SONGS)jar.jamSongs.length=MAX_JAM_SONGS;
+  const saved=repair(jar);
+  save(saved);
+  return {song:JSON.parse(JSON.stringify(entry)),isNew:true,jar:saved};
+}
+function removeJamSong(id){
+  const jar=load();
+  const before=jar.jamSongs.length;
+  jar.jamSongs=jar.jamSongs.filter(t=>t.id!==id);
+  const saved=repair(jar);
+  save(saved);
+  return {removed:jar.jamSongs.length<before,jar:saved};
+}
+
+const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,SPARKLE,MAX_MY_TUNES,MAX_JAM_SONGS,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
   recordGameStats,jamUnlocks,jamUnlockInfo,unlockJam,
   myTunes,saveMyTune,removeMyTune,
+  jamSongs,saveJamSong,removeJamSong,jamTrackCount,
   unlockedVoices,nextVoice,activeVoice,setVoice,cycleVoice,voiceById,phraseById,
   toEibNotes,eibTunes,unlockAll};
 
