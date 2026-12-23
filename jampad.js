@@ -1,13 +1,20 @@
 // Project Echo — 12-Pad Jam Pad (Live Loop Station)
 // Two-zone portrait live looper: 3x4 12-pad loop grid + live playable instrument deck.
-// All audio synthesizes via ToneVoices.bus() (vendored Tone.js 15.1.22) with a Web Audio fallback.
-// Zero external audio files, invisible 1/16th quantization, and cross-Echo localStorage persistence.
+// v2 (Dec 22, Daniel: "the real looper and hybrid"): every sound is a ready AudioBuffer from JamAudio (jampad_audio.js), so a pad tap
+// starts sound at once; loops are 2 / 4 / 8 bars (default 4), recording starts at once (or on the next bar line while loops play),
+// optional 3-2-1 count-in, soft metronome click while recording, Overdub (layer onto a loop) and Undo (the last pass).
+// Invisible 1/16th quantization and cross-Echo localStorage persistence (schema v2; v1 2-bar loops load as 2-bar tracks).
 (function(W){
-const KEY='echo-jampad-v1';
+const KEY='echo-jampad-v1';   // storage slot kept; the schema version lives inside (v:2)
+const SCHEMA=2;
 const SLOTS=12;
 const BEAT_TICKS=4;     // 4 sixteenth-notes per beat
 const BAR_TICKS=16;     // 4 beats per bar
-const LOOP_TICKS=32;    // 2 bars = 8 beats = 32 ticks
+const BAR_OPTS=[2,4,8];
+const DEFAULT_BARS=4;
+const LEN_OPTS=BAR_OPTS.map(b=>b*BAR_TICKS);
+const V1_LEN=32;        // schema v1: every loop was 2 bars
+const UNDO_MAX=20;
 const TEMPOS=[
   {bpm:85,  label:'Slow',   icon:'🐢'},
   {bpm:100, label:'Cozy',   icon:'☀️'},
@@ -59,33 +66,37 @@ function stepToMidi(fam,step,octShift){
 }
 function midiToFreq(m){return 440*Math.pow(2,((m||60)-69)/12)}
 
-// ---- Persistence (echo-jampad-v1, survives reloads & farewell -> new Echo)
-function emptyTrack(){return null}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// ---- Persistence (survives reloads & farewell -> new Echo)
 function emptyState(){
-  return {v:1,bpm:100,selectedInst:'cozy_kit',tracks:Array.from({length:SLOTS},emptyTrack)};
+  return {v:SCHEMA,bpm:100,bars:DEFAULT_BARS,metronome:true,countIn:false,overdub:false,selectedInst:'cozy_kit',tracks:Array.from({length:SLOTS},()=>null)};
 }
-function normTrack(t){
+function normTrack(t,legacy){
   if(!t||typeof t!=='object'||!INST_MAP[t.inst]||!Array.isArray(t.events))return null;
+  const len=!legacy&&LEN_OPTS.includes(t.len|0)?(t.len|0):V1_LEN;
   const events=[];
   const seen=new Set();
   for(const ev of t.events){
     if(!ev||typeof ev!=='object')continue;
-    const tick=((ev.tick|0)%LOOP_TICKS+LOOP_TICKS)%LOOP_TICKS;
-    const note=Math.max(0,Math.min(7,ev.note|0));
+    const tick=((ev.tick|0)%len+len)%len;
+    const note=clamp(ev.note|0,0,7);
     const k=tick+':'+note;
     if(!seen.has(k)){seen.add(k);events.push({tick,note})}
   }
   if(!events.length)return null;
   events.sort((a,b)=>a.tick-b.tick||a.note-b.note);
-  return {inst:t.inst,muted:!!t.muted,events};
+  return {inst:t.inst,muted:!!t.muted,len,events};
 }
 function repair(raw){
   if(!raw||typeof raw!=='object')return emptyState();
+  const legacy=!(+raw.v>=2);
   const bpm=[85,100,118].includes(+raw.bpm)?+raw.bpm:100;
+  const bars=BAR_OPTS.includes(+raw.bars)?+raw.bars:DEFAULT_BARS;
   const unlocked=new Set(unlockedInstruments().map(x=>x.id));
   const selectedInst=unlocked.has(raw.selectedInst)?raw.selectedInst:'cozy_kit';
-  const tracks=Array.from({length:SLOTS},(_,i)=>Array.isArray(raw.tracks)?normTrack(raw.tracks[i]):null);
-  return {v:1,bpm,selectedInst,tracks};
+  const tracks=Array.from({length:SLOTS},(_,i)=>Array.isArray(raw.tracks)?normTrack(raw.tracks[i],legacy):null);
+  return {v:SCHEMA,bpm,bars,metronome:raw.metronome===undefined?true:!!raw.metronome,countIn:!!raw.countIn,overdub:!!raw.overdub,selectedInst,tracks};
 }
 function storage(){try{return W.localStorage}catch(e){return null}}
 function load(){
@@ -103,183 +114,37 @@ function clearStorage(){
   try{if(st)st.removeItem(KEY)}catch(e){}
 }
 
-// ---- Audio Engine (ToneVoices.bus() + Web Audio fallback)
-const synthCache={tone:null,bus:null,nodes:{}};
-
-function getCtx(){
-  if(W.Sound&&W.Sound.ctx)return W.Sound.ctx;
-  return null;
-}
-
+// ---- Audio (JamAudio buffers; live taps start(0), loop hits start at their audio-clock time)
+function getCtx(){return W.Sound&&W.Sound.ctx||null}
 function ensureAudioReady(){
   if(W.Sound&&typeof W.Sound.unlock==='function'){try{W.Sound.unlock()}catch(e){}}
-  if(W.ToneVoices){
-    try{
-      if(W.ToneVoices.state==='idle')W.ToneVoices.load();
-      if(W.ToneVoices.state==='ready')W.ToneVoices.start();
-    }catch(e){}
-  }
+  const c=getCtx();
+  if(c&&c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+  if(W.JamAudio)W.JamAudio.ensureBus();
+  if(cur&&!cur.prepared&&c){cur.prepared=true;prepareAudio(cur.fam,cur.data.selectedInst)}
 }
-
-function ensureToneNodes(){
-  if(!W.ToneVoices||W.ToneVoices.state!=='ready')return null;
-  const T=W.ToneVoices.tone&&W.ToneVoices.tone();
-  const bus=W.ToneVoices.bus&&W.ToneVoices.bus();
-  if(!T||!bus)return null;
-  if(synthCache.tone===T&&synthCache.bus===bus&&synthCache.nodes.sub_bass)return synthCache.nodes;
-  const N={};
-  try{
-    N.sub_bass=new T.PolySynth(T.Synth,{maxPolyphony:4,volume:-7,
-      oscillator:{type:'triangle'},
-      envelope:{attack:.012,decay:.32,sustain:.35,release:.22}}).connect(bus);
-    N.funky_clav=new T.PolySynth(T.FMSynth,{maxPolyphony:6,volume:-9,
-      harmonicity:2,modulationIndex:4.5,
-      oscillator:{type:'sawtooth'},modulation:{type:'square'},
-      envelope:{attack:.003,decay:.24,sustain:.05,release:.12},
-      modulationEnvelope:{attack:.002,decay:.12,sustain:0,release:.08}}).connect(bus);
-    N.kalimba=new T.PolySynth(T.FMSynth,{maxPolyphony:6,volume:-7,
-      harmonicity:3.5,modulationIndex:2.2,
-      oscillator:{type:'sine'},modulation:{type:'sine'},
-      envelope:{attack:.002,decay:.55,sustain:0,release:.28},
-      modulationEnvelope:{attack:.001,decay:.08,sustain:0,release:.08}}).connect(bus);
-    N.steel_drum=new T.PolySynth(T.FMSynth,{maxPolyphony:6,volume:-8,
-      harmonicity:2.01,modulationIndex:3.4,
-      oscillator:{type:'sine'},modulation:{type:'triangle'},
-      envelope:{attack:.003,decay:.45,sustain:.04,release:.24},
-      modulationEnvelope:{attack:.002,decay:.14,sustain:0,release:.1}}).connect(bus);
-    N.space_pad=new T.PolySynth(T.Synth,{maxPolyphony:6,volume:-11,
-      oscillator:{type:'sine'},
-      envelope:{attack:.14,decay:.35,sustain:.55,release:.65}}).connect(bus);
-    N.synth_lead=new T.PolySynth(T.Synth,{maxPolyphony:6,volume:-10,
-      oscillator:{type:'triangle'},
-      envelope:{attack:.01,decay:.22,sustain:.35,release:.2}}).connect(bus);
-
-    N.kick=new T.MembraneSynth({volume:-5,pitchDecay:.045,octaves:5,envelope:{attack:.002,decay:.28,sustain:0,release:.08}}).connect(bus);
-    N.kick808=new T.MembraneSynth({volume:-4,pitchDecay:.06,octaves:6,envelope:{attack:.002,decay:.5,sustain:.04,release:.18}}).connect(bus);
-    N.snare=new T.NoiseSynth({volume:-11,noise:{type:'white'},envelope:{attack:.002,decay:.15,sustain:0,release:.05}}).connect(bus);
-    N.hat=new T.NoiseSynth({volume:-16,noise:{type:'white'},envelope:{attack:.001,decay:.045,sustain:0,release:.02}}).connect(bus);
-    N.clap=new T.NoiseSynth({volume:-12,noise:{type:'pink'},envelope:{attack:.004,decay:.13,sustain:0,release:.06}}).connect(bus);
-    N.perc=new T.MembraneSynth({volume:-9,pitchDecay:.02,octaves:2.2,envelope:{attack:.002,decay:.11,sustain:0,release:.04}}).connect(bus);
-    N.wood=new T.Synth({volume:-11,oscillator:{type:'sine'},envelope:{attack:.001,decay:.055,sustain:0,release:.03}}).connect(bus);
-    synthCache.tone=T;synthCache.bus=bus;synthCache.nodes=N;
-    return N;
-  }catch(e){return null}
-}
-
-// Web Audio fallback primitives (zero external audio files, works offline & ?notone=1)
-function waOsc(freq,dur,type,vol,when,slideTo){
-  const c=getCtx();if(!c)return;
-  try{
-    const t=Math.max(when||0,c.currentTime+.004);
-    const o=c.createOscillator(),g=c.createGain();
-    o.type=type||'sine';
-    o.frequency.setValueAtTime(freq,t);
-    if(slideTo)o.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo),t+Math.min(dur,.14));
-    g.gain.setValueAtTime(0.0001,t);
-    g.gain.linearRampToValueAtTime(vol||.22,t+.006);
-    g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(.04,dur));
-    o.connect(g);g.connect(c.destination);
-    o.start(t);o.stop(t+Math.max(.05,dur)+.02);
-  }catch(e){}
-}
-function waNoise(dur,vol,hpFreq,when){
-  const c=getCtx();if(!c)return;
-  try{
-    const t=Math.max(when||0,c.currentTime+.004);
-    const len=Math.max(256,Math.floor(c.sampleRate*dur));
-    const buf=c.createBuffer(1,len,c.sampleRate);
-    const d=buf.getChannelData(0);
-    for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(len*.35));
-    const src=c.createBufferSource();src.buffer=buf;
-    const f=c.createBiquadFilter();f.type=hpFreq>2500?'highpass':'bandpass';f.frequency.value=hpFreq||1800;
-    const g=c.createGain();g.gain.setValueAtTime(vol||.18,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    src.connect(f);f.connect(g);g.connect(c.destination);
-    src.start(t);
-  }catch(e){}
-}
-
-function playWoodblock(accent,when){
-  const N=ensureToneNodes();
-  const f=accent?1180:840;
-  if(N&&N.wood){
-    try{N.wood.triggerAttackRelease(f,'32n',when||undefined,accent?.65:.4);return}catch(e){}
-  }
-  waOsc(f,.06,'sine',accent?.22:.14,when);
-}
-
-function triggerDrum(kitId,padIdx,when,gainScale){
-  const N=ensureToneNodes();
-  const sc=gainScale!=null?gainScale:1;
-  const t=when||undefined;
-  if(N){
-    try{
-      if(kitId==='cozy_kit'){
-        if(padIdx===0){N.kick.triggerAttackRelease('C2','8n',t,.85*sc);return}
-        if(padIdx===1){N.snare.triggerAttackRelease('16n',t,.75*sc);N.perc.triggerAttackRelease('D3','32n',t,.35*sc);return}
-        if(padIdx===2){N.hat.triggerAttackRelease('32n',t,.6*sc);return}
-        if(padIdx===3){N.clap.triggerAttackRelease('16n',t,.8*sc);return}
-      }else if(kitId==='bouncy_beat'){
-        if(padIdx===0){N.kick.triggerAttackRelease('E2','8n',t,.85*sc);return}
-        if(padIdx===1){N.perc.triggerAttackRelease('G4','32n',t,.85*sc);return}
-        if(padIdx===2){N.hat.triggerAttackRelease('16n',t,.55*sc);return}
-        if(padIdx===3){N.wood.triggerAttackRelease(980,'32n',t,.8*sc);return}
-      }else if(kitId==='kit_808'){
-        if(padIdx===0){N.kick808.triggerAttackRelease('C1','4n',t,.92*sc);return}
-        if(padIdx===1){N.snare.triggerAttackRelease('16n',t,.85*sc);N.perc.triggerAttackRelease('F3','32n',t,.4*sc);return}
-        if(padIdx===2){N.hat.triggerAttackRelease('32n',t,.65*sc);return}
-        if(padIdx===3){N.wood.triggerAttackRelease(560,'16n',t,.85*sc);N.wood.triggerAttackRelease(845,'32n',t,.45*sc);return}
-      }
-    }catch(e){}
-  }
-  if(padIdx===0)waOsc(kitId==='kit_808'?110:150,kitId==='kit_808'?.38:.2,'sine',.32*sc,when,kitId==='kit_808'?38:48);
-  else if(padIdx===1){waNoise(.13,.2*sc,1800,when);waOsc(kitId==='bouncy_beat'?420:210,.08,'triangle',.16*sc,when)}
-  else if(padIdx===2)waNoise(.05,.14*sc,5200,when);
-  else if(kitId==='bouncy_beat'||kitId==='kit_808')waOsc(kitId==='kit_808'?560:920,.08,'square',.14*sc,when);
-  else waNoise(.11,.18*sc,1400,when);
-}
-
-function triggerMelody(instId,padIdx,fam,when,gainScale){
+function noteOpts(instId,padIdx,fam){
   const inst=instById(instId);
-  const step=NOTE_STEPS[Math.max(0,Math.min(NOTE_STEPS.length-1,padIdx|0))];
-  const midi=stepToMidi(fam||'twitchel',step,inst.octaveShift||0);
-  const sc=gainScale!=null?gainScale:1;
-
-  if(instId==='natural'){
-    if(W.EchoBack&&typeof W.EchoBack.playNote==='function'){
-      try{W.EchoBack.playNote(fam||'twitchel',step,{vol:.58*sc,when,voice:'natural'});return}catch(e){}
-    }
-    if(W.Music&&W.Music.synthNote){
-      try{W.Music.synthNote('marimba',midi,{vol:.45*sc,when,dur:.35});return}catch(e){}
-    }
-  }
-  if(instId==='musicbox'||instId==='marimba'||instId==='flute'){
-    if(W.ToneVoices&&W.ToneVoices.state==='ready'){
-      const h=W.ToneVoices.synthNote(instId,midi,{vol:.48*sc,when,dur:instId==='flute'?.42:.5});
-      if(h)return;
-    }
-    if(W.Music&&W.Music.synthNote){
-      const h=W.Music.synthNote(instId,midi,{vol:.45*sc,when,dur:.42});
-      if(h)return;
-    }
-  }
-
-  const N=ensureToneNodes();
-  const freq=midiToFreq(midi);
-  if(N&&N[instId]){
-    try{
-      const dur=instId==='space_pad'?.65:instId==='sub_bass'?.38:.3;
-      N[instId].triggerAttackRelease(freq,dur,when||undefined,Math.min(.9,.7*sc));
-      return;
-    }catch(e){}
-  }
-  const type=instId==='sub_bass'?'triangle':instId==='funky_clav'?'sawtooth':instId==='synth_lead'?'triangle':'sine';
-  waOsc(freq,instId==='space_pad'?.55:.28,type,.22*sc,when);
+  const step=NOTE_STEPS[clamp(padIdx|0,0,NOTE_STEPS.length-1)];
+  return {fam:fam||'twitchel',step,midi:stepToMidi(fam||'twitchel',step,inst.octaveShift||0)};
 }
-
 function triggerSound(instId,padIdx,fam,when,gainScale){
+  if(!W.JamAudio)return null;
   const inst=instById(instId);
-  if(inst.type==='drums')triggerDrum(inst.id,padIdx,when,gainScale);
-  else triggerMelody(inst.id,padIdx,fam,when,gainScale);
+  const o=inst.type==='drums'?{}:noteOpts(inst.id,padIdx,fam);
+  o.when=when;o.gain=gainScale!=null?gainScale:1;
+  return W.JamAudio.play(inst.id,padIdx,o);
+}
+// Jam Pad open: decode the 12 drum one-shots, preload Echo's notes, render the selected instrument now and the rest in the background
+function prepareAudio(fam,selected){
+  const A=W.JamAudio;if(!A||!getCtx())return;
+  A.loadDrums();
+  A.loadEcho(fam,NOTE_STEPS);
+  const mel=INSTRUMENTS.filter(x=>x.type==='melody'&&x.id!=='natural');
+  const now=[],later=[];
+  mel.forEach(inst=>NOTE_STEPS.forEach((_,i)=>{const m=noteOpts(inst.id,i,fam).midi;(inst.id===selected?now:later).push([inst.id,m])}));
+  now.forEach(([i,m])=>A.renderNote(i,m));
+  A.renderLater(later);
 }
 
 // ---- Active Session Controller
@@ -292,8 +157,10 @@ function stop(){
   if(s.schedTimer)clearInterval(s.schedTimer);
   if(s.clearAllTm)clearTimeout(s.clearAllTm);
   if(s.lpTm)clearTimeout(s.lpTm);
+  if(s.loopRaf)cancelAnimationFrame(s.loopRaf);
   s.uiTimers.forEach(t=>clearTimeout(t));
   s.uiTimers.length=0;
+  if(W.JamAudio)W.JamAudio.stopAll();
   ['jp-tempo','jp-play'].forEach(id=>{const el=document.getElementById(id);if(el)el.remove()});
   if(s.root&&s.root.parentNode)s.root.remove();
 }
@@ -314,42 +181,48 @@ function start(api){
   }
 
   const S={
-    alive:true,
-    gs,
-    fam,
-    lowfx,
-    data,
+    alive:true,gs,fam,lowfx,data,
     playing:false,
-    eraseMode:false,
-    clearAllArmed:false,
-    clearAllTm:null,
-    lpTm:null,
-    uiTimers:[],
-    schedTimer:null,
-    tick:0,
+    clockCtx:false,   // transport runs on the audio clock (true) or performance.now (audio not running yet)
+    abs:0,            // next absolute 1/16 tick to schedule (negative = count-in)
     nextTickTime:0,
-    loopStartTime:0,
-    countInSlot:-1,
-    countInLeft:0,
-    recSlot:-1,
-    recStartTick:0,
-    recTicksDone:0,
-    recEvents:[],
-    recInst:data.selectedInst,
+    t0:0,             // time of absolute tick 0
+    arm:null,         // {slot,len,inst,overdub,early:[]}: starts on the next bar line (or after the count-in)
+    rec:null,         // {slot,len,inst,overdub,startAbs,events,base,ending}
+    undo:[],
+    eraseMode:false,
+    clearAllArmed:false,clearAllTm:null,lpTm:null,
+    uiTimers:[],schedTimer:null,loopRaf:0,
     pendingToggle:new Set(),
+    prepared:false,
     root:null
   };
   cur=S;
+  ensureAudioReady();   // also decodes / renders every Jam Pad sound (once the audio context exists)
 
   const tickDur=()=>60/(S.data.bpm*BEAT_TICKS);
   const nowTime=()=>{
     const c=getCtx();
-    if(c&&c.state==='running')return c.currentTime;
+    if(S.clockCtx&&c)return c.currentTime;
     return performance.now()/1000;
   };
+  const rawAbs=()=>(nowTime()-S.t0)/tickDur();
+  function later(fn,ms){
+    const t=setTimeout(()=>{const i=S.uiTimers.indexOf(t);if(i>=0)S.uiTimers.splice(i,1);if(S.alive)fn()},Math.max(0,ms|0));
+    S.uiTimers.push(t);
+  }
+  const atTime=(t,fn)=>later(fn,(t-nowTime())*1000);
 
   function hasAnyTracks(){return S.data.tracks.some(Boolean)}
   function activeTrackCount(){return S.data.tracks.filter(t=>t&&!t.muted).length}
+  function loopTicks(){   // what the playhead strip shows: the chosen length or the longest loop
+    let L=S.data.bars*BAR_TICKS;
+    S.data.tracks.forEach(t=>{if(t&&t.len>L)L=t.len});
+    if(S.rec&&S.rec.len>L)L=S.rec.len;
+    if(S.arm&&S.arm.len>L)L=S.arm.len;
+    return L;
+  }
+  const deckInst=()=>S.rec?S.rec.inst:S.arm?S.arm.inst:S.data.selectedInst;
 
   // ---- Top bar controls (Tempo pill + Play/Pause button injected before #quit)
   const topBar=gs.parentNode&&gs.parentNode.querySelector('.top');
@@ -383,14 +256,20 @@ function start(api){
       '<div class="jp-bar">'+
         '<div class="jp-status-wrap">'+
           (api.echo?'<div class="jp-dancer" id="jp-dancer" aria-hidden="true">'+api.echo+'</div>':'')+
-          '<div class="jp-beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
-          '<span class="jp-status" id="jp-status">Tap a pad to record!</span>'+
+          '<span class="jp-status" id="jp-status">Tap a pad!</span>'+
         '</div>'+
         '<div class="jp-tools">'+
           '<button type="button" class="jp-tool" id="jp-erase" aria-pressed="false">🧹 Clear</button>'+
           '<button type="button" class="jp-tool jp-clearall" id="jp-clearall">Clear all</button>'+
         '</div>'+
-        '<div class="jp-loop" id="jp-loop" aria-hidden="true"><i class="jp-loop-fill"></i>'+[0,1,2,3,4,5,6,7].map(b=>'<i class="jp-loop-beat'+(b===4?' bar2':'')+(b===0?' down':'')+'"></i>').join('')+'<i class="jp-loop-head"></i></div>'+
+        '<div class="jp-loop" id="jp-loop" aria-hidden="true"><i class="jp-loop-fill"></i><span class="jp-loop-marks"></span><i class="jp-loop-head"></i></div>'+
+      '</div>'+
+      '<div class="jp-ctrls" role="group" aria-label="Loop controls">'+
+        '<button type="button" class="jp-ctl jp-bars" id="jp-bars"></button>'+
+        '<button type="button" class="jp-ctl" id="jp-metro" aria-label="Click: a soft tick while you record">🥢 Click</button>'+
+        '<button type="button" class="jp-ctl" id="jp-count" aria-label="Count-in: 3-2-1 before recording">3-2-1</button>'+
+        '<button type="button" class="jp-ctl" id="jp-overdub" aria-label="Overdub: tap a loop to add more to it">➕ Overdub</button>'+
+        '<button type="button" class="jp-ctl jp-undo" id="jp-undo" aria-label="Undo the last recording">↩️ Undo</button>'+
       '</div>'+
       '<div class="jp-grid" id="jp-grid" role="group" aria-label="12 loop track pads"></div>'+
     '</div>'+
@@ -405,114 +284,137 @@ function start(api){
   const stripEl=root.querySelector('#jp-inst-strip');
   const deckEl=root.querySelector('#jp-play-pads');
   const statusEl=root.querySelector('#jp-status');
-  const beatDots=[...root.querySelectorAll('.jp-beats i')];
   const loopEl=root.querySelector('#jp-loop');
-  const loopFill=loopEl&&loopEl.querySelector('.jp-loop-fill');
-  const loopHead=loopEl&&loopEl.querySelector('.jp-loop-head');
-  const loopBeats=loopEl?[...loopEl.querySelectorAll('.jp-loop-beat')]:[];
-  let loopRaf=0,loopBeat=-1;
-  // Soft glowing 2-bar playhead: follows the audio clock smoothly across beats 1..8 (8 steps per loop when lowfx / reduced motion)
-  function loopProgress(){
-    const len=tickDur()*LOOP_TICKS;
-    const e=nowTime()-S.loopStartTime;
-    return e<=0?0:((e%len)+len)%len/len;
-  }
-  function drawLoop(p){
-    if(!loopEl)return;
-    const pct=(p*100).toFixed(2)+'%';
-    loopFill.style.width=pct;loopHead.style.left=pct;
-    const b=Math.min(7,Math.floor(p*8));
-    if(b!==loopBeat){
-      loopBeat=b;loopBeats.forEach((d,i)=>d.classList.toggle('on',i===b));loopEl.dataset.beat=String(b+1);
-      if(window.PIXEL&&PIXEL.dance&&S.playing)PIXEL.dance('#jp-dancer .px-echo',b);   // Tier 2: the Echo dances to the beat while a loop plays
-      if(!S.lowfx)gridEl.querySelectorAll('.jp-pad.playing,.jp-pad.recording').forEach(p=>{
-        p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');
-      });
-    }
-  }
-  function loopFrame(){
-    loopRaf=0;
-    if(!S.alive||!S.playing||!loopEl)return;
-    let p=loopProgress();
-    if(S.lowfx)p=Math.floor(p*8)/8;
-    drawLoop(p);
-    loopRaf=requestAnimationFrame(loopFrame);
-  }
-  function startLoopUI(){
-    if(!loopEl)return;
-    loopEl.classList.add('on');
-    if(!loopRaf)loopRaf=requestAnimationFrame(loopFrame);
-  }
-  function stopLoopUI(){
-    if(loopRaf){cancelAnimationFrame(loopRaf);loopRaf=0}
-    if(!loopEl)return;
-    loopEl.classList.remove('on');loopBeat=-1;
-    loopFill.style.width='0%';loopHead.style.left='0%';
-    loopBeats.forEach(d=>d.classList.remove('on'));delete loopEl.dataset.beat;
-  }
+  const loopFill=loopEl.querySelector('.jp-loop-fill');
+  const loopHead=loopEl.querySelector('.jp-loop-head');
+  const loopMarks=loopEl.querySelector('.jp-loop-marks');
+  const barsBtn=root.querySelector('#jp-bars');
+  const metroBtn=root.querySelector('#jp-metro');
+  const countBtn=root.querySelector('#jp-count');
+  const overdubBtn=root.querySelector('#jp-overdub');
+  const undoBtn=root.querySelector('#jp-undo');
   const eraseBtn=root.querySelector('#jp-erase');
   const clearAllBtn=root.querySelector('#jp-clearall');
 
-  function setStatus(msg){if(statusEl)statusEl.textContent=msg}
+  // ---- Playhead strip: one mark per beat, a taller line on each bar
+  let marksFor=0,loopBeat=-1,beatMarks=[];
+  function renderMarks(){
+    const L=loopTicks();if(L===marksFor)return;marksFor=L;
+    const beats=L/BEAT_TICKS,html=[];
+    for(let b=0;b<beats;b++){
+      const bar=b%4===0&&b>0,left=((b+.5)/beats*100).toFixed(3);
+      html.push(bar?'<i class="jp-loop-bar" style="left:'+(b/beats*100).toFixed(3)+'%"></i>':'');
+      html.push('<i class="jp-loop-beat'+(b===0?' down':'')+'" style="left:'+left+'%"></i>');
+    }
+    loopMarks.innerHTML=html.join('');
+    beatMarks=[...loopMarks.querySelectorAll('.jp-loop-beat')];
+    loopBeat=-1;
+  }
+  function drawLoop(){
+    renderMarks();
+    const L=loopTicks(),a=rawAbs();
+    const p=a<0?0:((a%L)+L)%L/L;
+    const q=S.lowfx?Math.floor(p*L/BEAT_TICKS)/(L/BEAT_TICKS):p;
+    const pct=(q*100).toFixed(2)+'%';
+    loopFill.style.width=pct;loopHead.style.left=pct;
+    const b=a<0?-1:Math.min(beatMarks.length-1,Math.floor(p*beatMarks.length));
+    if(b!==loopBeat){
+      loopBeat=b;beatMarks.forEach((d,i)=>d.classList.toggle('on',i===b));
+      if(b>=0)loopEl.dataset.beat=String(b+1);else delete loopEl.dataset.beat;
+    }
+    if(S.rec){
+      const bar=gridEl.querySelector('.jp-pad[data-slot="'+S.rec.slot+'"] .jp-rec-bar');
+      if(bar)bar.style.width=clamp(Math.round((a-S.rec.startAbs)/S.rec.len*100),0,100)+'%';
+    }
+  }
+  function loopFrame(){
+    S.loopRaf=0;
+    if(!S.alive||!S.playing)return;
+    drawLoop();
+    S.loopRaf=requestAnimationFrame(loopFrame);
+  }
+  function startLoopUI(){
+    loopEl.classList.add('on');
+    if(!S.loopRaf)S.loopRaf=requestAnimationFrame(loopFrame);
+  }
+  function stopLoopUI(){
+    if(S.loopRaf){cancelAnimationFrame(S.loopRaf);S.loopRaf=0}
+    loopEl.classList.remove('on');loopBeat=-1;
+    loopFill.style.width='0%';loopHead.style.left='0%';
+    beatMarks.forEach(d=>d.classList.remove('on'));delete loopEl.dataset.beat;
+  }
 
+  function setStatus(msg){if(statusEl)statusEl.textContent=msg}
+  function countLeft(){return clamp(Math.ceil(-rawAbs()/BEAT_TICKS),1,4)}
   function defaultStatus(){
-    if(S.eraseMode)return 'Tap pad to clear';
-    if(S.countInSlot>=0)return 'Get ready… '+Math.max(1,5-S.countInLeft);
-    if(S.recSlot>=0)return 'Recording!';
+    if(S.eraseMode)return 'Tap to clear';
+    if(S.arm&&S.playing&&S.abs<=0)return 'Get ready… '+countLeft();
+    if(S.arm)return 'Get ready…';
+    if(S.rec)return S.rec.overdub?'Adding on!':'Recording!';
     if(S.playing&&activeTrackCount()>0)return ''; // Daniel: no "Jamming!" label; the dancing Echo + beat dots show playback
-    if(hasAnyTracks())return 'Tap ▶ to jam!';
+    if(hasAnyTracks())return S.data.overdub?'Pick a loop!':'Tap ▶ to jam!';
     return 'Tap a pad!';
+  }
+
+  // ---- Loop controls row
+  function syncCtrls(){
+    barsBtn.innerHTML='🔁 <b>'+S.data.bars+'</b> bars';
+    barsBtn.setAttribute('aria-label','Loop length: '+S.data.bars+' bars. Tap to change');
+    [[metroBtn,S.data.metronome],[countBtn,S.data.countIn],[overdubBtn,S.data.overdub]].forEach(([b,on])=>{
+      b.classList.toggle('on',!!on);b.setAttribute('aria-pressed',on?'true':'false');
+    });
+    const canUndo=!!(S.rec||S.arm||S.undo.length);
+    undoBtn.disabled=!canUndo;undoBtn.classList.toggle('off',!canUndo);
   }
 
   // ---- Render 12-pad loop grid
   function renderGrid(){
     const html=[];
+    const counting=S.arm&&S.playing&&S.abs<=0;
     for(let i=0;i<SLOTS;i++){
       const tr=S.data.tracks[i];
-      const isCount=S.countInSlot===i;
-      const isRec=S.recSlot===i;
+      const isArm=!!(S.arm&&S.arm.slot===i);
+      const isRec=!!(S.rec&&S.rec.slot===i);   // incl. the few ms between a take's last step and its commit
       const isPending=S.pendingToggle.has(i);
-      const inst=isRec||isCount?instById(S.recInst):(tr?instById(tr.inst):null);
+      const inst=isRec?instById(S.rec.inst):isArm?instById(S.arm.inst):(tr?instById(tr.inst):null);
       let cls='jp-pad';
       let state='empty';
-      if(isCount){cls+=' counting';state='counting'}
-      else if(isRec){cls+=' recording';state='recording'}
+      if(isArm&&counting){cls+=' counting armed';state='counting'}
+      else if(isArm){cls+=' armed';state='armed'}
+      else if(isRec){cls+=' recording'+(S.rec.overdub?' overdub':'');state=S.rec.overdub?'overdubbing':'recording'}
       else if(tr&&!tr.muted){cls+=' playing';state='playing'}
       else if(tr&&tr.muted){cls+=' muted';state='muted'}
       else{cls+=' empty';state='empty'}
       if(isPending)cls+=' pending';
       if(S.eraseMode&&tr)cls+=' erasable';
+      if(S.data.overdub&&tr&&!isRec&&!isArm&&!S.eraseMode)cls+=' layerable';
 
       const style=inst?'--pc:'+inst.color+';--pg:'+inst.glow:'';
       let center='';
-      if(isCount)center='<span class="jp-pad-big">'+Math.max(1,5-S.countInLeft)+'</span>';
-      else if(isRec)center='<span class="jp-pad-ico">'+inst.icon+'</span><span class="jp-pad-rec">● REC</span>';
+      if(isArm&&counting)center='<span class="jp-pad-big">'+countLeft()+'</span>';
+      else if(isArm)center='<span class="jp-pad-ico">'+inst.icon+'</span><span class="jp-pad-rec">Ready</span>';
+      else if(isRec)center='<span class="jp-pad-ico">'+inst.icon+'</span><span class="jp-pad-rec">'+(S.rec.overdub?'+ REC':'● REC')+'</span>';
       else if(tr)center='<span class="jp-pad-ico">'+inst.icon+'</span><span class="jp-pad-lbl">'+(tr.muted?'Muted':(inst.short||inst.name.split(' ')[0]))+'</span>';
       else center='<span class="jp-pad-plus">+</span>';
+      const lenTag=tr&&!isRec&&!isArm?'<span class="jp-pad-len">'+(tr.len/BAR_TICKS)+'</span>':'';
 
-      const prog=isRec?'<i class="jp-rec-bar" style="width:'+Math.min(100,Math.round((S.recTicksDone/LOOP_TICKS)*100))+'%"></i>':'';
-      const aria=tr?'Pad '+(i+1)+': '+inst.name+', '+(tr.muted?'muted':'playing'):'Pad '+(i+1)+': empty, tap to record';
-      html.push('<button type="button" class="'+cls+'" data-slot="'+i+'" data-state="'+state+'" style="'+style+'" aria-label="'+aria+'"><span class="jp-pad-num">'+(i+1)+'</span>'+center+prog+'</button>');
+      const prog=isRec?'<i class="jp-rec-bar" style="width:0%"></i>':'';
+      const aria=tr?'Pad '+(i+1)+': '+inst.name+', '+(tr.len/BAR_TICKS)+' bars, '+(tr.muted?'muted':'playing'):'Pad '+(i+1)+': empty, tap to record';
+      html.push('<button type="button" class="'+cls+'" data-slot="'+i+'" data-state="'+state+'" style="'+style+'" aria-label="'+aria+'"><span class="jp-pad-top"><span class="jp-pad-num">'+(i+1)+'</span>'+lenTag+'</span><span class="jp-pad-mid">'+center+'</span>'+prog+'</button>');
     }
     gridEl.innerHTML=html.join('');
     bindGridPads();
+    syncCtrls();
+    if(S.playing)drawLoop();
   }
+  function refresh(){renderGrid();setStatus(defaultStatus())}
 
-  function updateRecProgress(){
-    if(S.recSlot<0)return;
-    const bar=gridEl.querySelector('.jp-pad[data-slot="'+S.recSlot+'"] .jp-rec-bar');
-    if(bar)bar.style.width=Math.min(100,Math.round((S.recTicksDone/LOOP_TICKS)*100))+'%';
-  }
-
-  function pulseBeatUI(beatIdx){
-    beatDots.forEach((d,idx)=>d.classList.toggle('on',idx===beatIdx));
-    if(S.playing&&!S.lowfx){
-      gridEl.querySelectorAll('.jp-pad.playing').forEach(p=>{
-        p.classList.add('pulse');
-        const t=setTimeout(()=>p.classList.remove('pulse'),120);
-        S.uiTimers.push(t);
-      });
-    }
+  function onBeat(a){
+    if(a<0){refresh();return}   // count-in numbers 4-3-2-1
+    if(W.PIXEL&&PIXEL.dance&&S.playing)PIXEL.dance('#jp-dancer .px-echo',(a/BEAT_TICKS)%8);   // the Echo dances to the beat while a loop plays
+    if(!S.lowfx)gridEl.querySelectorAll('.jp-pad.playing,.jp-pad.recording').forEach(p=>{
+      p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');
+    });
   }
 
   // ---- Render Instrument Selector Strip (ONLY unlocked instruments)
@@ -550,9 +452,7 @@ function start(api){
     deckEl.querySelectorAll('button[data-note]').forEach(btn=>{
       btn.addEventListener('pointerdown',e=>{
         e.preventDefault();
-        ensureAudioReady();
-        const noteIdx=+btn.dataset.note;
-        playDeckPad(noteIdx,btn);
+        playDeckPad(+btn.dataset.note,btn);   // sound first, bookkeeping after
       });
     });
   }
@@ -560,193 +460,211 @@ function start(api){
   function flashDeckPad(btn){
     if(!btn)return;
     btn.classList.add('hit');
-    const t=setTimeout(()=>btn.classList.remove('hit'),150);
-    S.uiTimers.push(t);
+    later(()=>btn.classList.remove('hit'),150);
   }
 
   function playDeckPad(noteIdx,btn){
-    const instId=S.recSlot>=0?S.recInst:S.data.selectedInst;
-    triggerSound(instId,noteIdx,S.fam,undefined,1);
+    triggerSound(deckInst(),noteIdx,S.fam,undefined,1);
+    const c=getCtx();if(c&&c.state!=='running')ensureAudioReady();
     flashDeckPad(btn);
-    if(S.recSlot>=0){
-      // Invisible quantization to nearest 1/16th tick within the 2-bar loop
-      const td=tickDur();
-      const elapsed=Math.max(0,nowTime()-S.loopStartTime);
-      const rawTick=Math.round(elapsed/td);
-      const qTick=((rawTick%LOOP_TICKS)+LOOP_TICKS)%LOOP_TICKS;
-      if(!S.recEvents.some(ev=>ev.tick===qTick&&ev.note===noteIdx)){
-        S.recEvents.push({tick:qTick,note:noteIdx});
-      }
+    captureTap(noteIdx);
+  }
+
+  // Soft 1/16 quantization. Taps up to an 8th note before the start of a pass land on its first step (early count-in taps are kept).
+  function captureTap(noteIdx){
+    if(!S.playing)return;
+    const q=Math.round(rawAbs());
+    const add=(list,tick)=>{if(!list.some(ev=>ev.tick===tick&&ev.note===noteIdx))list.push({tick,note:noteIdx})};
+    const r=S.rec;
+    if(r){
+      const end=r.startAbs+r.len;
+      if(q<r.startAbs-2||q>end||(r.ending&&q>=end))return;
+      const qc=q<r.startAbs?r.startAbs:q>=end?r.startAbs:q;
+      add(r.events,((qc%r.len)+r.len)%r.len);
+      return;
+    }
+    if(S.arm){
+      const nb=S.abs<=0?0:Math.ceil(q/BAR_TICKS)*BAR_TICKS;
+      if(nb-q>=0&&nb-q<=2)add(S.arm.early,((nb%S.arm.len)+S.arm.len)%S.arm.len);
     }
   }
 
   function selectInstrument(id){
     const list=unlockedInstruments();
     if(!list.some(x=>x.id===id))return;
+    // a pass that already has notes (or an Overdub) keeps its instrument: one instrument per loop pad
+    if((S.rec&&(S.rec.overdub||S.rec.events.length))||(S.arm&&S.arm.overdub))return;
+    if(S.rec)S.rec.inst=id;
+    if(S.arm)S.arm.inst=id;
     S.data.selectedInst=id;
     save(S.data);
+    if(W.JamAudio){
+      const inst=instById(id);
+      if(inst.type==='melody'&&inst.id!=='natural')NOTE_STEPS.forEach((_,i)=>W.JamAudio.renderNote(inst.id,noteOpts(inst.id,i,S.fam).midi));
+    }
     renderStrip();
     renderDeck();
+    if(S.rec||S.arm)renderGrid();
   }
 
-  // ---- Transport & Lookahead Scheduler
-  function startTransport(){
+  // ---- Transport & look-ahead scheduler (audio-clock times; 25 ms timer, 100 ms horizon)
+  function startTransport(preTicks){
     if(S.playing)return;
     ensureAudioReady();
+    const c=getCtx();
+    S.clockCtx=!!(c&&c.state==='running');
     S.playing=true;
-    S.tick=0;
+    const pre=preTicks|0;
     const t0=nowTime()+.03;
+    S.abs=-pre;
     S.nextTickTime=t0;
-    S.loopStartTime=t0;
+    S.t0=t0+pre*tickDur();
     syncTopControls();
-    setStatus(defaultStatus());
-    if(!S.schedTimer){
-      S.schedTimer=setInterval(schedulerStep,25);
-    }
+    if(!S.schedTimer)S.schedTimer=setInterval(schedulerStep,25);
+    schedulerStep();
     startLoopUI();
+    refresh();
   }
 
   function stopTransport(){
     S.playing=false;
-    S.countInSlot=-1;
-    S.countInLeft=0;
-    if(S.recSlot>=0)finishRecording(true);
+    S.arm=null;
+    if(S.rec)commitRec(false);   // keep what was played (Undo takes it back)
     S.pendingToggle.clear();
     if(S.schedTimer){clearInterval(S.schedTimer);S.schedTimer=null}
-    beatDots.forEach(d=>d.classList.remove('on'));
     stopLoopUI();
     syncTopControls();
-    renderGrid();
-    setStatus(defaultStatus());
+    refresh();
   }
 
-  function finishRecording(cancelled){
-    const slot=S.recSlot;
-    if(slot<0)return;
-    S.recSlot=-1;
-    S.recTicksDone=0;
-    if(!cancelled&&S.recEvents.length>0){
-      const events=S.recEvents.slice().sort((a,b)=>a.tick-b.tick||a.note-b.note);
-      S.data.tracks[slot]={inst:S.recInst,muted:false,events};
+  function beginRec(a,t){
+    const A=S.arm;S.arm=null;
+    const tr=S.data.tracks[A.slot];
+    S.rec={slot:A.slot,len:A.len,inst:A.inst,overdub:A.overdub&&!!tr,startAbs:a,events:A.early.slice(),
+      base:A.overdub&&tr?JSON.parse(JSON.stringify(tr)):null,ending:false};
+    atTime(t,refresh);
+  }
+
+  function pushUndo(slot,prev){
+    S.undo.push({slot,prev:prev?JSON.parse(JSON.stringify(prev)):null});
+    if(S.undo.length>UNDO_MAX)S.undo.shift();
+  }
+
+  function commitRec(cancel){
+    const r=S.rec;if(!r)return;
+    S.rec=null;
+    if(!cancel&&r.events.length){
+      const tr=S.data.tracks[r.slot];
+      if(r.overdub){
+        if(tr&&tr.inst===r.inst){
+          pushUndo(r.slot,r.base);
+          const seen=new Set(tr.events.map(e=>e.tick+':'+e.note));
+          r.events.forEach(e=>{const k=e.tick+':'+e.note;if(!seen.has(k)){seen.add(k);tr.events.push({tick:e.tick,note:e.note})}});
+          tr.events.sort((a,b)=>a.tick-b.tick||a.note-b.note);
+        }
+      }else{
+        pushUndo(r.slot,tr);
+        S.data.tracks[r.slot]={inst:r.inst,muted:false,len:r.len,events:r.events.slice().sort((a,b)=>a.tick-b.tick||a.note-b.note)};
+      }
       save(S.data);
     }
-    S.recEvents=[];
-    renderGrid();
-    setStatus(defaultStatus());
+    refresh();
   }
 
   function schedulerStep(){
     if(!S.alive||!S.playing)return;
     const td=tickDur();
-    const horizon=nowTime()+.1;
-    const useAudioClock=!!(getCtx()&&getCtx().state==='running');
-
+    const now=nowTime();
+    const horizon=now+.1;
     while(S.nextTickTime<horizon){
       const t=S.nextTickTime;
-      const audioWhen=useAudioClock?t:undefined;
-      const curTick=S.tick;
+      const when=S.clockCtx?t:undefined;
+      const a=S.abs;
 
-      if(curTick===0)S.loopStartTime=t;
-
-      // Apply next-bar quantized mute/unmute toggles at bar boundaries (tick 0 or 16)
-      if(curTick%BAR_TICKS===0&&S.pendingToggle.size>0){
+      // next-bar quantized mute/unmute toggles
+      if(a>=0&&a%BAR_TICKS===0&&S.pendingToggle.size>0){
         let changed=false;
-        S.pendingToggle.forEach(slot=>{
-          const tr=S.data.tracks[slot];
-          if(tr){tr.muted=!tr.muted;changed=true}
-        });
+        S.pendingToggle.forEach(slot=>{const tr=S.data.tracks[slot];if(tr){tr.muted=!tr.muted;changed=true}});
         S.pendingToggle.clear();
-        if(changed){save(S.data);renderGrid()}
+        if(changed){save(S.data);atTime(t,refresh)}
       }
-
-      // Beat pulse & count-in
-      if(curTick%BEAT_TICKS===0){
-        const beatIdx=(curTick/BEAT_TICKS)%4;
-        pulseBeatUI(beatIdx);
-
-        if(S.countInSlot>=0){
-          playWoodblock(S.countInLeft===4,audioWhen);
-          S.countInLeft--;
-          if(S.countInLeft<=0){
-            const target=S.countInSlot;
-            S.countInSlot=-1;
-            S.recSlot=target;
-            S.recStartTick=curTick;
-            S.recTicksDone=0;
-            S.recEvents=[];
-            S.loopStartTime=t-(curTick*td);
-            renderGrid();
-            setStatus(defaultStatus());
-          }else{
-            renderGrid();
-            setStatus(defaultStatus());
+      // an armed pad starts recording on the next bar line (beat 1), or right after the count-in
+      if(S.arm&&!S.rec&&a>=0&&a%BAR_TICKS===0)beginRec(a,t);
+      // one pass done: the pad keeps looping; the take is committed just after its last step has sounded
+      if(S.rec&&!S.rec.ending&&a>=S.rec.startAbs+S.rec.len){
+        S.rec.ending=true;
+        const rr=S.rec;
+        atTime(t+.02,()=>{if(S.rec===rr)commitRec(false)});
+      }
+      // beats: count-in + metronome click, beat UI
+      if(a%BEAT_TICKS===0){
+        const counting=a<0;
+        const recOn=S.rec&&!S.rec.ending&&a>=S.rec.startAbs;
+        const accent=((a%BAR_TICKS)+BAR_TICKS)%BAR_TICKS===0;
+        if(W.JamAudio&&(counting||(S.data.metronome&&(recOn||S.arm))))W.JamAudio.metro(accent,when,counting?.42:.3);
+        atTime(t,()=>onBeat(a));
+      }
+      // loop playback
+      if(a>=0){
+        const activeCnt=activeTrackCount();
+        const gainScale=activeCnt>=6?.62:activeCnt>=3?.78:1;
+        for(let i=0;i<SLOTS;i++){
+          const tr=S.data.tracks[i];
+          if(tr&&!tr.muted){
+            const tk=a%tr.len;
+            for(const ev of tr.events)if(ev.tick===tk)triggerSound(tr.inst,ev.note,S.fam,when,gainScale);
+          }
+          const r=S.rec;
+          if(r&&r.slot===i&&a>=r.startAbs+r.len){   // a finished take plays on before its commit lands
+            const tk=a%r.len;
+            for(const ev of r.events)if(ev.tick===tk)triggerSound(r.inst,ev.note,S.fam,when,gainScale);
           }
         }
       }
-
-      // Play active loop tracks scheduled at curTick
-      const activeCnt=activeTrackCount();
-      const gainScale=activeCnt>=5?.62:activeCnt>=3?.78:1;
-      for(let i=0;i<SLOTS;i++){
-        const tr=S.data.tracks[i];
-        if(!tr||tr.muted||i===S.recSlot)continue;
-        for(const ev of tr.events){
-          if(ev.tick===curTick){
-            triggerSound(tr.inst,ev.note,S.fam,audioWhen,gainScale);
-          }
-        }
-      }
-
-      // Advance recording progress
-      if(S.recSlot>=0){
-        S.recTicksDone++;
-        updateRecProgress();
-        if(S.recTicksDone>=LOOP_TICKS){
-          finishRecording(false);
-        }
-      }
-
-      S.tick=(S.tick+1)%LOOP_TICKS;
+      S.abs++;
       S.nextTickTime+=td;
     }
+  }
+
+  // ---- Arming: an empty pad records a new loop; with Overdub on, a filled pad gets a layer
+  function armSlot(slot,overdub){
+    if(S.rec)commitRec(false);
+    const tr=S.data.tracks[slot];
+    if(overdub&&!tr)overdub=false;
+    if(overdub){
+      if(tr.muted){tr.muted=false;save(S.data)}
+      S.pendingToggle.delete(slot);
+      if(S.data.selectedInst!==tr.inst){S.data.selectedInst=tr.inst;save(S.data);renderStrip();renderDeck()}
+    }
+    S.arm={slot,len:overdub?tr.len:S.data.bars*BAR_TICKS,inst:overdub?tr.inst:S.data.selectedInst,overdub,early:[]};
+    if(!S.playing)startTransport(S.data.countIn?BAR_TICKS:0);   // stopped: record now (or after a 4-beat count-in)
+    refresh();
   }
 
   // ---- Pad tap & long-press handlers
   function onPadTap(slot){
     ensureAudioReady();
     if(S.eraseMode){
-      if(S.data.tracks[slot]){
-        clearSlot(slot);
-      }
+      if(S.data.tracks[slot]||(S.rec&&S.rec.slot===slot)||(S.arm&&S.arm.slot===slot))clearSlot(slot);
       S.eraseMode=false;
       eraseBtn.classList.remove('on');
       eraseBtn.setAttribute('aria-pressed','false');
-      renderGrid();
-      setStatus(defaultStatus());
+      refresh();
       return;
     }
-
-    if(S.recSlot===slot){
-      finishRecording(false);
+    if(S.rec&&S.rec.slot===slot){
+      if(!S.rec.ending)commitRec(false);   // finish this take early
       return;
     }
-    if(S.countInSlot===slot){
-      S.countInSlot=-1;S.countInLeft=0;
-      renderGrid();setStatus(defaultStatus());
+    if(S.arm&&S.arm.slot===slot){   // tap again: not now
+      S.arm=null;
+      if(S.playing&&S.abs<=0&&!hasAnyTracks())stopTransport();
+      refresh();
       return;
     }
-
     const tr=S.data.tracks[slot];
-    if(!tr){
-      if(S.recSlot>=0)finishRecording(false);
-      S.recInst=S.data.selectedInst;
-      S.countInSlot=slot;
-      S.countInLeft=4;
-      if(!S.playing)startTransport();
-      renderGrid();
-      setStatus(defaultStatus());
-      return;
-    }
+    if(!tr){armSlot(slot,false);return}
+    if(S.data.overdub){armSlot(slot,true);return}
 
     if(S.playing){
       if(S.pendingToggle.has(slot))S.pendingToggle.delete(slot);
@@ -755,29 +673,39 @@ function start(api){
     }else{
       tr.muted=!tr.muted;
       save(S.data);
-      renderGrid();
-      setStatus(defaultStatus());
+      refresh();
     }
   }
 
   function clearSlot(slot){
-    if(S.recSlot===slot)finishRecording(true);
-    if(S.countInSlot===slot){S.countInSlot=-1;S.countInLeft=0}
+    if(S.rec&&S.rec.slot===slot){S.rec=null}
+    if(S.arm&&S.arm.slot===slot)S.arm=null;
     S.pendingToggle.delete(slot);
+    S.undo=S.undo.filter(u=>u.slot!==slot);
     S.data.tracks[slot]=null;
     save(S.data);
-    renderGrid();
-    setStatus(defaultStatus());
+    refresh();
   }
 
   function clearAllTracks(){
-    S.countInSlot=-1;S.countInLeft=0;
-    if(S.recSlot>=0)finishRecording(true);
+    S.arm=null;S.rec=null;
     S.pendingToggle.clear();
-    S.data.tracks=Array.from({length:SLOTS},emptyTrack);
+    S.undo=[];
+    S.data.tracks=Array.from({length:SLOTS},()=>null);
     save(S.data);
-    renderGrid();
-    setStatus(defaultStatus());
+    refresh();
+  }
+
+  function undo(){
+    if(S.rec){commitRec(true);setStatus('Undone!');return true}
+    if(S.arm){S.arm=null;refresh();return true}
+    const u=S.undo.pop();if(!u)return false;
+    S.data.tracks[u.slot]=u.prev?JSON.parse(JSON.stringify(u.prev)):null;
+    S.pendingToggle.delete(u.slot);
+    save(S.data);
+    refresh();
+    setStatus('Undone!');
+    return true;
   }
 
   function bindGridPads(){
@@ -805,28 +733,41 @@ function start(api){
     });
   }
 
-  // ---- Wire top & tool buttons
+  // ---- Wire top, control & tool buttons
+  function setBpm(bpm){
+    if(![85,100,118].includes(bpm))return;
+    if(S.playing){const n=60/(bpm*BEAT_TICKS);S.t0=S.nextTickTime-S.abs*n}   // keep the playhead where it is
+    S.data.bpm=bpm;save(S.data);syncTopControls();
+  }
   tempoBtn.onclick=()=>{
     ensureAudioReady();
     const idx=TEMPOS.findIndex(x=>x.bpm===S.data.bpm);
-    const next=TEMPOS[(idx+1)%TEMPOS.length];
-    S.data.bpm=next.bpm;
-    save(S.data);
-    syncTopControls();
+    setBpm(TEMPOS[(idx+1)%TEMPOS.length].bpm);
   };
-
   playBtn.onclick=()=>{
     ensureAudioReady();
     if(S.playing)stopTransport();
-    else startTransport();
+    else startTransport(0);
   };
+  function setBars(b){
+    if(!BAR_OPTS.includes(b))return;
+    S.data.bars=b;save(S.data);
+    if(S.arm&&!S.arm.overdub)S.arm.len=b*BAR_TICKS;
+    syncCtrls();
+    if(S.playing)drawLoop();
+  }
+  barsBtn.onclick=()=>{ensureAudioReady();setBars(BAR_OPTS[(BAR_OPTS.indexOf(S.data.bars)+1)%BAR_OPTS.length])};
+  const toggle=k=>()=>{S.data[k]=!S.data[k];save(S.data);refresh()};
+  metroBtn.onclick=toggle('metronome');
+  countBtn.onclick=toggle('countIn');
+  overdubBtn.onclick=toggle('overdub');
+  undoBtn.onclick=()=>{ensureAudioReady();undo()};
 
   eraseBtn.onclick=()=>{
     S.eraseMode=!S.eraseMode;
     eraseBtn.classList.toggle('on',S.eraseMode);
     eraseBtn.setAttribute('aria-pressed',S.eraseMode?'true':'false');
-    renderGrid();
-    setStatus(defaultStatus());
+    refresh();
   };
 
   clearAllBtn.onclick=()=>{
@@ -853,33 +794,54 @@ function start(api){
   S.selectInstrument=selectInstrument;
   S.clearSlot=clearSlot;
   S.clearAllTracks=clearAllTracks;
-  S.togglePlay=()=>S.playing?stopTransport():startTransport();
-  S.setBpm=bpm=>{if([85,100,118].includes(bpm)){S.data.bpm=bpm;save(S.data);syncTopControls()}};
+  S.togglePlay=()=>S.playing?stopTransport():startTransport(0);
+  S.setBpm=setBpm;
+  S.setBars=setBars;
+  S.undoPass=undo;
+  S.set=(k,v)=>{if(['metronome','countIn','overdub'].includes(k)){S.data[k]=!!v;save(S.data);refresh()}};
+  S.rawAbs=rawAbs;
 
   syncTopControls();
-  renderGrid();
   renderStrip();
   renderDeck();
-  setStatus(defaultStatus());
+  refresh();
 }
 
 const JP={
-  KEY,SLOTS,TEMPOS,INSTRUMENTS,STARTER_IDS,NOTE_STEPS,
-  unlockedInstruments,load,save,clearStorage,start,stop,
+  KEY,SCHEMA,SLOTS,TEMPOS,INSTRUMENTS,STARTER_IDS,NOTE_STEPS,BAR_OPTS,
+  unlockedInstruments,load,save,clearStorage,repair,start,stop,
   state:()=>cur?{
     playing:cur.playing,
     bpm:cur.data.bpm,
+    bars:cur.data.bars,
+    metronome:cur.data.metronome,
+    countIn:cur.data.countIn,
+    overdub:cur.data.overdub,
     selectedInst:cur.data.selectedInst,
-    countInSlot:cur.countInSlot,
-    recSlot:cur.recSlot,
+    countInSlot:cur.arm&&cur.playing&&cur.abs<=0?cur.arm.slot:-1,
+    armSlot:cur.arm?cur.arm.slot:-1,
+    recSlot:cur.rec?cur.rec.slot:-1,
+    recOverdub:!!(cur.rec&&cur.rec.overdub),
+    recLen:cur.rec?cur.rec.len:0,
+    undoDepth:cur.undo.length,
     eraseMode:cur.eraseMode,
-    tracks:cur.data.tracks.map(t=>t?{inst:t.inst,muted:t.muted,count:t.events.length}:null)
+    tracks:cur.data.tracks.map(t=>t?{inst:t.inst,muted:t.muted,len:t.len,count:t.events.length}:null)
   }:null,
   selectInstrument:id=>cur&&cur.selectInstrument(id),
   clearSlot:i=>cur&&cur.clearSlot(i),
   clearAll:()=>cur&&cur.clearAllTracks(),
   togglePlay:()=>cur&&cur.togglePlay(),
-  setBpm:b=>cur&&cur.setBpm(b)
+  setBpm:b=>cur&&cur.setBpm(b),
+  setBars:b=>cur&&cur.setBars(b),
+  undo:()=>cur&&cur.undoPass(),
+  setOption:(k,v)=>cur&&cur.set(k,v),
+  position:()=>cur&&cur.playing?cur.rawAbs():null,
+  ready:id=>{   // every pad of an instrument has its buffer (drums decoded, Echo's notes preloaded, voices rendered)
+    if(!cur||!W.JamAudio)return false;
+    const inst=instById(id),n=inst.type==='drums'?4:8;
+    for(let i=0;i<n;i++){if(!W.JamAudio.hasBuffer(inst.id,i,inst.type==='drums'?{}:noteOpts(inst.id,i,cur.fam)))return false}
+    return true;
+  }
 };
 
 W.JamPad=JP;

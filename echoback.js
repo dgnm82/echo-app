@@ -542,6 +542,7 @@ EB.seedMl=(kid,band)=>{const b=Songbook.load();b.progress=b.progress||{};let p=b
   if(!p){p=b.progress[kid]={band,len:startLen(band||'7-8'),roundsDone:0,tempoStep:0,speedRounds:0,seed:0}}
   if(ML&&(!ML.valid(p.ml)||(p.ml.src==='prior'&&!p.ml.warm)))p.ml=ML.seed(p.len,band||p.band);Songbook.save(b);return p.ml};
 EB.playNote=(fam,s,o)=>play(fam,s,o);
+EB.sampleOf=(fam,s)=>sampleOf(fam,s,{});   // Dec 22 Jam Pad v2: the music/ sample name of an Echo note (preloaded as a buffer)
 // Ancient Echoes for game.js (Memory Book page): the heard tunes (order heard), the shipped tunes of a family, and the Echo version
 EB.ancientHeard=(kid,fam)=>{const b=Songbook.load(),p=(b.progress||{})[kid];return sbList(p&&p.ml,fam).map(e=>Object.assign(sbById(e.id),{heard:e}))};
 EB.ancientTunes=fam=>sbTunes(fam);

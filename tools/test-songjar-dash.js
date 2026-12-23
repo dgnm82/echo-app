@@ -245,6 +245,12 @@ SJ.clear();
   JP.save(st);
   const reloaded=JP.load();
   ok(reloaded.bpm===118&&reloaded.tracks[0]&&reloaded.tracks[0].events.length===2,'Jam Pad tracks & BPM persist in echo-jampad-v1');
+  // Dec 22 v2 schema: v1 saves (fixed 2-bar loops) migrate to 2-bar tracks; new loops keep their 2/4/8-bar length
+  const mig=JP.repair({v:1,bpm:100,selectedInst:'cozy_kit',tracks:[{inst:'cozy_kit',muted:false,events:[{tick:0,note:0},{tick:31,note:2},{tick:40,note:1}]}]});
+  ok(mig.v===2&&mig.bars===4&&mig.metronome===true&&mig.countIn===false&&mig.overdub===false&&mig.tracks[0].len===32&&mig.tracks[0].events.length===3&&mig.tracks[0].events.some(e=>e.tick===8),'v1 Jam Pad save migrates to schema v2 (2-bar track, 4-bar default, click on, count-in off)');
+  const v2=JP.repair({v:2,bpm:85,bars:8,tracks:[{inst:'kit_808',len:128,events:[{tick:100,note:3}]},{inst:'kit_808',len:48,events:[{tick:40,note:1}]}]});
+  ok(v2.bars===8&&v2.tracks[0].len===128&&v2.tracks[0].events[0].tick===100&&v2.tracks[1].len===32&&v2.tracks[1].events[0].tick===8,'v2 tracks keep 8-bar length; a bad length falls back to 2 bars');
+  ok(JP.load().v===2&&JP.load().tracks[0].len===32,'saved Jam Pad data is schema v2');
   // Copy hygiene in jampad.js
   const jsrc=fs.readFileSync(path.join(__dirname,'..','jampad.js'),'utf8');
   ok(!/\bbond\b/i.test(jsrc),'jampad.js has no "bond"');

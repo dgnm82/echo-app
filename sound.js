@@ -139,6 +139,7 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
       s.buffer=b;s.playbackRate.value=o.rate||1;g.gain.value=(o.vol==null?.5:o.vol)*vf();s.connect(g);g.connect(o.out||sfxOut());s.start(o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01);   // o.when: a time on the audio clock (Music.seq)
       
       if(o.duck&&!out){level(o.duck,.05);clearTimeout(duckT);duckT=setTimeout(()=>{if(!out)level(1,.25)},Math.min(1200,b.duration*1000/(o.rate||1)))}return s}).catch(()=>null)},
+    buffer(n){if(!ctx)return Promise.resolve(null);return get(n).then(b=>b||null,()=>null)},   // Dec 22 Jam Pad v2: a decoded sample (same cache + OGG->WAV fallback as oneShot), for preloading
     // Wave 2: clean Web Audio instrument timbres for Song Jar swappable voices (respects S.music + S.musicQuiet)
     synthNote(voiceId,midi,o){o=o||{};if(!unlocked||!ctx||!enabled())return null;
       const t0=o.when!=null?Math.max(o.when,ctx.currentTime):ctx.currentTime+.01;

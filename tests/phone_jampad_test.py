@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Playwright phone verification: 12-Pad Jam Pad + Free Starter Voices + Phase 1 Games-to-Music.
-Uses /usr/bin/google-chrome --headless=new on port 8835.
+Uses /usr/bin/google-chrome --headless=new on port 8836 (own server, shut down at the end).
+Dec 22 v2: instant taps (AudioBuffer start(0)), 2/4/8-bar looper (default 4), count-in, metronome, Overdub, Undo, hybrid drum pack,
+rendered melodic voices, schema v2 migration, and a 375x667 / 390x844 / 430x932 layout audit with screenshots in SHOT_DIR.
 """
 import asyncio, os, sys, threading, http.server, socketserver
 from playwright.async_api import async_playwright
@@ -9,8 +11,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from origin_pick import pick, nocam, through_invite
 
-PORT = 8835
-SHOT_DIR = "/workspace/echo/pm/jampad_shots"
+PORT = 8836
+SHOT_DIR = "/workspace/echo/pm/jampad_v2_shots"
 os.makedirs(SHOT_DIR, exist_ok=True)
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
@@ -94,8 +96,50 @@ async def layout_fit(pg):
             const r = p.getBoundingClientRect();
             if (r.bottom > vh + 2 || r.right > vw + 2 || r.height < 28 || r.width < 28) padClip = true;
         }
-        return { ok: noScroll && !headerClip && !titleClip && !padClip, noScroll, headerClip, titleClip, padClip, padCount: pads.length, vw, vh, rootH: Math.round(rootR.height) };
+        const ctls = [...document.querySelectorAll('.jp-ctl, .jp-tool')];
+        let ctlClip = false;
+        for (const c of ctls) {
+            const r = c.getBoundingClientRect();
+            if (r.right > vw + 1 || r.left < -1 || r.bottom > vh + 1 || c.scrollWidth > c.clientWidth + 1 || r.height < 24) ctlClip = true;
+        }
+        const tops = [...document.querySelectorAll('.jp-ctl')].map(c => c.getBoundingClientRect().top);
+        const ctlRows = tops.length && Math.max(...tops) - Math.min(...tops) < 6 ? 1 : 2;
+        const st = document.querySelector('.jp-status');
+        let statusClip = false;
+        if (st) {   // every status word must fit whole (a text range wider than the box means an ellipsis)
+            const keep = st.textContent;
+            for (const t of ['Tap a pad!', 'Tap \u25b6 to jam!', 'Pick a loop!', 'Recording!', 'Adding on!', 'Get ready\u2026 4', 'Tap to clear', 'Undone!', keep]) {
+                st.textContent = t; const rg = document.createRange(); rg.selectNodeContents(st);
+                if (rg.getBoundingClientRect().width > st.getBoundingClientRect().width + .5) statusClip = t;
+            }
+            st.textContent = keep;
+        }
+        let padTextClip = false;   // pad number / icon / label never overlap or spill out of a loop pad
+        const hit = (a, b) => a.left < b.right - .5 && a.right > b.left + .5 && a.top < b.bottom - .5 && a.bottom > b.top + .5;
+        for (const p of document.querySelectorAll('.jp-pad')) {
+            const pr = p.getBoundingClientRect();
+            const tags = [...p.querySelectorAll('.jp-pad-num,.jp-pad-len')].map(e => e.getBoundingClientRect());
+            for (const c of p.querySelectorAll('.jp-pad-num,.jp-pad-len,.jp-pad-ico,.jp-pad-lbl,.jp-pad-rec,.jp-pad-big,.jp-pad-plus')) {
+                const r = c.getBoundingClientRect();
+                if (r.top < pr.top - .5 || r.bottom > pr.bottom + .5 || r.left < pr.left - .5 || r.right > pr.right + .5) padTextClip = p.dataset.slot + ':' + c.className + ' outside pad ' + [r.left,r.top,r.right,r.bottom].map(Math.round) + ' in ' + [pr.left,pr.top,pr.right,pr.bottom].map(Math.round);
+                if (!c.matches('.jp-pad-num,.jp-pad-len') && tags.some(t => hit(r, t))) padTextClip = p.dataset.slot + ':' + c.className + ' over number';
+            }
+        }
+        const hOverflow = document.documentElement.scrollWidth > vw + 1 || root.scrollWidth > root.clientWidth + 1;
+        const ok = noScroll && !headerClip && !titleClip && !padClip && !ctlClip && ctlRows === 1 && !statusClip && !padTextClip && !hOverflow;
+        return { ok, noScroll, headerClip, titleClip, padClip, ctlClip, ctlRows, statusClip, padTextClip, hOverflow, padCount: pads.length, ctlCount: ctls.length, vw, vh, rootH: Math.round(rootR.height) };
     }""")
+
+# Every AudioBufferSourceNode start + every pointerdown, to measure tap -> sound start (handler delay + scheduled offset)
+TAP_HOOK = r'''
+window.__st=[];window.__tap=0;
+document.addEventListener('pointerdown',()=>{window.__tap=performance.now()},true);
+(()=>{const o=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(w){
+  window.__st.push({w:w==null?0:w,now:this.context.currentTime,wall:performance.now()});return o.apply(this,arguments)}})();
+'''
+TAP_DELAY = """(()=>{const t=window.__tap,s=window.__st.filter(x=>x.wall>=t);if(!s.length)return null;const f=s[0];
+  const sched=Math.max(0,(f.w>0?f.w-f.now:0))*1000;return {handler:+(f.wall-t).toFixed(2),sched:+sched.toFixed(2),total:+(f.wall-t+sched).toFixed(2)}})()"""
+ALL_INST = ['cozy_kit','sub_bass','natural','musicbox','marimba','flute','bouncy_beat','funky_clav','kalimba','steel_drum','space_pad','synth_lead','kit_808']
 
 async def main():
     httpd = start_server()
@@ -111,6 +155,7 @@ async def main():
             args=["--headless=new", "--no-sandbox", "--autoplay-policy=no-user-gesture-required"]
         )
         ctx = await br.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, has_touch=True, is_mobile=True)
+        await ctx.add_init_script(TAP_HOOK)
         pg = await ctx.new_page()
         await nocam(pg)
         pg.on("pageerror", lambda e: page_errors.append(str(e)))
@@ -169,9 +214,12 @@ async def main():
 
         # 3. Record Cozy Kit drum loop on Pad 1 (slot 0)
         await pg.evaluate("JamPad.setBpm(118)")
+        st0 = await pg.evaluate("JamPad.state()")
+        check(st0["bars"] == 4 and st0["metronome"] and not st0["countIn"] and not st0["overdub"],
+              f"v2 defaults: 4-bar loops, click on, count-in off, overdub off: {st0}")
         await pg.click('.jp-pad[data-slot="0"]')
-        check(await wait_js(pg, "JamPad.state().countInSlot === 0", 2000), "Tapping empty Pad 1 starts 4-beat count-in")
-        check(await wait_js(pg, "JamPad.state().recSlot === 0", 5000), "Count-in transitions Pad 1 into recording")
+        check(await wait_js(pg, "JamPad.state().recSlot === 0 && JamPad.state().recLen === 64", 400),
+              "Tapping empty Pad 1 records at once (no count-in by default), 4 bars = 64 steps")
 
         for note in [0, 2, 1, 2, 0, 3]:
             await pg.locator(f'.jp-dpad[data-note="{note}"]').dispatch_event("pointerdown")
@@ -191,7 +239,7 @@ async def main():
         check(await pg.evaluate("document.querySelectorAll('.jp-mpad').length === 8"), "Deep Sub Bass renders 8 scale-locked note pads")
 
         await pg.click('.jp-pad[data-slot="1"]')
-        check(await wait_js(pg, "JamPad.state().recSlot === 1", 5000), "Pad 2 enters recording for Deep Sub Bass")
+        check(await wait_js(pg, "JamPad.state().recSlot === 1", 3000), "Pad 2 (loops playing) arms and starts recording Deep Sub Bass on the next bar line")
         for note in [0, 3, 4, 0]:
             await pg.locator(f'.jp-mpad[data-note="{note}"]').dispatch_event("pointerdown")
             await pg.wait_for_timeout(180)
@@ -227,6 +275,177 @@ async def main():
         await pg.wait_for_timeout(100)
         check(await pg.evaluate("JamPad.state().tracks[1] === null && JamPad.state().tracks[0] !== null"),
               "Clear mode wipes Pad 2 while keeping Pad 1 intact")
+
+        # 6b. Dec 22 v2: instant taps, hybrid sounds, real looper (bars, click, count-in, overdub, undo)
+        await pg.evaluate("[...JamPad.INSTRUMENTS].filter(x=>!x.starter).forEach(x=>SongJar.unlockJam(x.id))")
+        await pg.evaluate("JamPad.selectInstrument('cozy_kit')")
+        if await pg.evaluate("JamPad.state().playing"):
+            await pg.click("#jp-play")
+        await wait_js(pg, "JamAudio.drumsReady()", 5000)
+        await pg.wait_for_timeout(600)   # background renders finish
+
+        # all 13 instruments have every pad ready as a decoded / rendered buffer
+        ready = await pg.evaluate("Object.fromEntries(JamPad.INSTRUMENTS.map(x=>[x.id, JamPad.ready(x.id)]))")
+        check(len(ready) == 13 and all(ready.values()), f"All 13 instruments have every pad ready as a decoded / rendered buffer (incl. Echo's preloaded notes): {ready}")
+        lat = {}
+        for inst in ALL_INST:
+            await pg.evaluate(f"JamPad.selectInstrument('{inst}')")
+            await pg.wait_for_timeout(120)
+            sel = ".jp-dpad" if inst in ("cozy_kit", "bouncy_beat", "kit_808") else ".jp-mpad"
+            vals = []
+            for note in ([0, 1, 2, 3] if sel == ".jp-dpad" else [0, 3, 5, 7]):
+                await pg.evaluate("window.__st=[]")
+                await pg.locator(f'{sel}[data-note="{note}"]').dispatch_event("pointerdown")
+                await pg.wait_for_timeout(110)
+                vals.append(await pg.evaluate(TAP_DELAY))
+            lat[inst] = vals
+        worst = {k: (max(v["total"] for v in vs) if all(vs) else None) for k, vs in lat.items()}
+        check(all(w is not None and w < 10 for w in worst.values()), f"Live taps on all 13 instruments start sound in < 10 ms (worst per instrument, ms): {worst}")
+        check(all(v["sched"] == 0 for vs in lat.values() for v in vs if v), "Live taps have 0 ms scheduling delay (AudioBufferSourceNode.start(0))")
+        live = await pg.evaluate("JamAudio.live.map(x=>x.delayMs)")
+        check(len(live) > 0 and max(live) < 1, f"JamAudio reports 0 ms start offset for live taps (max {max(live) if live else None} ms)")
+        drums = await pg.evaluate("""() => { const out = {}; for (const k of JamAudio.DRUM_KITS) for (let p = 0; p < 4; p++) {
+              const b = JamAudio.buffer(k, p); const d = b.getChannelData(0); let mx = 0; for (const v of d) mx = Math.max(mx, Math.abs(v));
+              let i = 0; while (i < d.length && Math.abs(d[i]) < mx * .01) i++;
+              out[k + '_' + p] = { leadMs: +(i / b.sampleRate * 1000).toFixed(2), ms: Math.round(b.duration * 1000) }; } return out; }""")
+        check(all(v["leadMs"] < 2 for v in drums.values()), f"Decoded drum one-shots start within 2 ms (no MP3 leading silence): {drums}")
+        notes_ok = await pg.evaluate("""() => { let n = 0, bad = []; for (const inst of JamPad.INSTRUMENTS) { if (inst.type !== 'melody' || inst.id === 'natural') continue;
+              for (const m of [40, 62, 77, 89]) { const b = JamAudio.renderNote(inst.id, m); const d = b && b.getChannelData(0); let pk = 0, nan = false;
+                if (d) for (const v of d) { if (!(v === v)) nan = true; pk = Math.max(pk, Math.abs(v)); }
+                if (!d || nan || pk > 1 || pk < .3) bad.push(inst.id + ':' + m); n++; } } return { n, bad }; }""")
+        check(not notes_ok["bad"], f"Rendered melodic voices are clean (no NaN, peak 0.3-1.0) across {notes_ok['n']} test notes: {notes_ok['bad']}")
+        await pg.evaluate("JamPad.selectInstrument('cozy_kit')")
+        await pg.wait_for_timeout(150)
+
+        # 2 / 4 / 8 bar selector
+        seen = []
+        for _ in range(3):
+            await pg.click("#jp-bars"); await pg.wait_for_timeout(80)
+            seen.append((await pg.evaluate("JamPad.state().bars"), await pg.evaluate("document.getElementById('jp-bars').textContent.trim()")))
+        check([s[0] for s in seen] == [8, 2, 4] and all(f"{b} bars" in t for b, t in seen), f"Loop length pill cycles 4 -> 8 -> 2 -> 4 bars: {seen}")
+        await pg.evaluate("JamPad.setBars(2)")
+
+        # record a 2-bar Cozy Kit loop on Pad 5 with the click on
+        m0 = await pg.evaluate("JamAudio.metroCount")
+        await pg.click('.jp-pad[data-slot="4"]')
+        check(await wait_js(pg, "JamPad.state().recSlot === 4 && JamPad.state().recLen === 32", 400), "With 2 bars chosen, Pad 5 records a 32-step loop at once")
+        for note in [0, 2, 1, 2]:
+            await pg.locator(f'.jp-dpad[data-note="{note}"]').dispatch_event("pointerdown")
+            await pg.wait_for_timeout(260)
+        await pg.screenshot(path=f"{SHOT_DIR}/recording_390.png")
+        check(await wait_js(pg, "JamPad.state().recSlot === -1 && JamPad.state().tracks[4]", 6000), "Pad 5 take ends by itself after one 2-bar pass and keeps looping")
+        st5 = await pg.evaluate("JamPad.state()")
+        m1 = await pg.evaluate("JamAudio.metroCount")
+        check(st5["tracks"][4]["len"] == 32 and st5["tracks"][4]["count"] >= 3 and st5["undoDepth"] >= 1 and m1 - m0 >= 6,
+              f"Pad 5 saved a 2-bar loop with the soft click ticking through the take: {st5['tracks'][4]}, clicks {m1 - m0}")
+
+        # armed state: loops playing -> an empty pad pulses until the next bar line
+        await pg.click('.jp-pad[data-slot="5"]')
+        armed = await pg.evaluate("(()=>{const s=JamPad.state();const p=document.querySelector('.jp-pad[data-slot=\"5\"]');return {arm:s.armSlot,rec:s.recSlot,cls:p.className}})()")
+        check(armed["arm"] == 5 or armed["rec"] == 5, f"While loops play, tapping an empty pad arms it for the next bar line: {armed}")
+        if armed["arm"] == 5:
+            check("armed" in armed["cls"], f"Armed pad shows the pulsing ring: {armed['cls']}")
+            await pg.screenshot(path=f"{SHOT_DIR}/armed_390.png")
+        check(await wait_js(pg, "JamPad.state().recSlot === 5", 2600), "Armed Pad 6 starts recording on the next bar line")
+        pos = await pg.evaluate("JamPad.position()")
+        await pg.click('.jp-pad[data-slot="5"]'); await pg.wait_for_timeout(120)
+        check(await pg.evaluate("JamPad.state().recSlot === -1 && JamPad.state().tracks[5] === null"), "Tapping a recording pad with no notes ends the take and leaves it empty")
+
+        # metronome off: no clicks while a pad records
+        await pg.click("#jp-metro"); await pg.wait_for_timeout(80)
+        check(await pg.evaluate("JamPad.state().metronome === false && document.getElementById('jp-metro').getAttribute('aria-pressed') === 'false'"), "Click toggle turns the metronome off")
+        await pg.click('.jp-pad[data-slot="6"]')
+        await wait_js(pg, "JamPad.state().recSlot === 6", 2600)
+        mc = await pg.evaluate("JamAudio.metroCount"); await pg.wait_for_timeout(1200)
+        check(await pg.evaluate("JamAudio.metroCount") == mc, "No metronome clicks while recording with the click off")
+        await pg.click('.jp-pad[data-slot="6"]'); await pg.wait_for_timeout(100)
+        await pg.click("#jp-metro"); await pg.wait_for_timeout(80)
+        check(await pg.evaluate("JamPad.state().metronome === true"), "Click toggle turns the metronome back on")
+
+        # Overdub: layer onto Pad 5 without clearing it, then Undo the layer, then Undo the original take
+        c5 = st5["tracks"][4]["count"]
+        await pg.click("#jp-overdub"); await pg.wait_for_timeout(80)
+        check(await pg.evaluate("JamPad.state().overdub === true && document.querySelector('.jp-pad[data-slot=\"4\"]').classList.contains('layerable')"), "Overdub toggle on; filled pads show they can take a layer")
+        await pg.click('.jp-pad[data-slot="4"]')
+        check(await wait_js(pg, "JamPad.state().recSlot === 4 && JamPad.state().recOverdub", 2600), "Overdub arms Pad 5 and records a layer pass on the next bar line")
+        for note in [3, 3, 1]:
+            await pg.locator(f'.jp-dpad[data-note="{note}"]').dispatch_event("pointerdown")
+            await pg.wait_for_timeout(380)
+        fit = await layout_fit(pg)
+        check(fit["ok"], f"Overdub state fits cleanly: {fit}")
+        await pg.screenshot(path=f"{SHOT_DIR}/overdub_390.png")
+        check(await wait_js(pg, "JamPad.state().recSlot === -1", 5000), "Overdub pass ends after one loop")
+        od = await pg.evaluate("JamPad.state()")
+        check(od["tracks"][4] and od["tracks"][4]["count"] > c5 and od["tracks"][4]["len"] == 32 and not od["tracks"][4]["muted"],
+              f"Overdub layered new hits onto Pad 5 (was {c5}): {od['tracks'][4]}")
+        await pg.click("#jp-undo"); await pg.wait_for_timeout(120)
+        check(await pg.evaluate(f"JamPad.state().tracks[4] && JamPad.state().tracks[4].count === {c5}"), "Undo removes only the last overdub pass")
+        await pg.click("#jp-undo"); await pg.wait_for_timeout(120)
+        check(await pg.evaluate("JamPad.state().tracks[4] === null && JamPad.state().tracks[0] !== null"), "Undo again takes back Pad 5's first take; Pad 1 is untouched")
+        await pg.click("#jp-overdub"); await pg.wait_for_timeout(80)
+
+        # Undo during a take cancels just that take
+        await pg.click('.jp-pad[data-slot="7"]')
+        await wait_js(pg, "JamPad.state().recSlot === 7", 2600)
+        await pg.locator('.jp-dpad[data-note="0"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(150)
+        await pg.click("#jp-undo"); await pg.wait_for_timeout(150)
+        check(await pg.evaluate("JamPad.state().recSlot === -1 && JamPad.state().tracks[7] === null && JamPad.state().tracks[0] !== null"), "Undo during a take cancels it cleanly")
+
+        # optional count-in: off by default; on -> 4 beats, an early tap just before beat 1 lands on step 1
+        await pg.click("#jp-play"); await pg.wait_for_timeout(100)
+        await pg.click("#jp-count"); await pg.wait_for_timeout(80)
+        check(await pg.evaluate("JamPad.state().countIn === true"), "Count-in toggle turns the 4-beat count-in on")
+        await pg.click('.jp-pad[data-slot="8"]')
+        check(await wait_js(pg, "JamPad.state().countInSlot === 8 && /Get ready/.test(document.getElementById('jp-status').textContent)", 500), "With count-in on, Pad 9 counts 4 beats first")
+        fit = await layout_fit(pg)
+        check(fit["ok"] and await pg.evaluate("/Get ready… [1-4]$/.test(document.getElementById('jp-status').textContent)"), f"Count-in state fits and counts 4-3-2-1: {fit}")
+        await pg.screenshot(path=f"{SHOT_DIR}/countin_390.png")
+        await wait_js(pg, "JamPad.position() !== null && JamPad.position() > -1.6", 3000)
+        await pg.locator('.jp-dpad[data-note="1"]').dispatch_event("pointerdown")
+        check(await wait_js(pg, "JamPad.state().recSlot === 8", 1500), "Recording starts right after the count-in")
+        await pg.wait_for_timeout(500)
+        await pg.locator('.jp-dpad[data-note="0"]').dispatch_event("pointerdown")
+        check(await wait_js(pg, "JamPad.state().recSlot === -1 && JamPad.state().tracks[8]", 5000), "Count-in take saves after one pass")
+        early = await pg.evaluate("JamPad.load().tracks[8]")
+        check(early and any(e["tick"] == 0 and e["note"] == 1 for e in early["events"]), f"A tap just before beat 1 is kept on step 1, not dropped: {early}")
+        await pg.click("#jp-count"); await pg.wait_for_timeout(80)
+        await pg.evaluate("JamPad.clearSlot(8); JamPad.setBars(4)")
+
+        # layout + screenshots on 3 phones: idle drums, recording, armed, melodic deck
+        for (w, h) in [(375, 667), (390, 844), (430, 932)]:
+            await pg.set_viewport_size({"width": w, "height": h}); await pg.wait_for_timeout(250)
+            if await pg.evaluate("JamPad.state().playing"):
+                await pg.click("#jp-play"); await pg.wait_for_timeout(100)
+            await pg.evaluate("JamPad.selectInstrument('kit_808')"); await pg.wait_for_timeout(120)
+            fit = await layout_fit(pg)
+            check(fit["ok"], f"{w}x{h}: Jam Pad + loop controls fit with 0 scroll / overflow / clipping: {fit}")
+            await pg.screenshot(path=f"{SHOT_DIR}/drums808_{w}.png")
+            await pg.click('.jp-pad[data-slot="9"]'); await pg.wait_for_timeout(200)
+            await pg.locator('.jp-dpad[data-note="3"]').dispatch_event("pointerdown"); await pg.wait_for_timeout(120)
+            fit = await layout_fit(pg)
+            check(fit["ok"] and await pg.evaluate("JamPad.state().recSlot === 9"), f"{w}x{h}: recording state fits: {fit}")
+            await pg.screenshot(path=f"{SHOT_DIR}/recording_{w}.png")
+            await pg.click("#jp-undo"); await pg.wait_for_timeout(120)
+            await pg.click('.jp-pad[data-slot="10"]'); await pg.wait_for_timeout(60)
+            st = await pg.evaluate("JamPad.state()")
+            if st["armSlot"] == 10:
+                fit = await layout_fit(pg)
+                check(fit["ok"], f"{w}x{h}: armed state fits: {fit}")
+                await pg.screenshot(path=f"{SHOT_DIR}/armed_{w}.png")
+            await pg.click("#jp-undo"); await pg.wait_for_timeout(60)
+            if await pg.evaluate("JamPad.state().recSlot === 10"):
+                await pg.click("#jp-undo")
+            await pg.evaluate("JamPad.selectInstrument('marimba')"); await pg.wait_for_timeout(120)
+            fit = await layout_fit(pg)
+            check(fit["ok"], f"{w}x{h}: melodic deck (8 note pads) fits: {fit}")
+            await pg.screenshot(path=f"{SHOT_DIR}/melodic_{w}.png")
+            txt = await pg.evaluate("document.querySelector('.jp-root').innerText + ' ' + document.querySelector('.top').innerText")
+            check(not any(b in txt.lower() for b in ["jamming", "bond", "secret song", "undefined"]), f"{w}x{h}: no Jamming!/bond/secret song/undefined on screen")
+            fonts = await pg.evaluate("[...document.querySelectorAll('.jp-root button, .jp-topbtn')].every(b=>/Fredoka/.test(getComputedStyle(b).fontFamily))")
+            check(fonts, f"{w}x{h}: every Jam Pad button uses Fredoka")
+        await pg.set_viewport_size({"width": 390, "height": 844}); await pg.wait_for_timeout(200)
+        await pg.evaluate("JamPad.selectInstrument('cozy_kit')")
+        check(await pg.evaluate("JamPad.state().tracks[0] && JamPad.state().tracks[0].inst === 'cozy_kit'"), "Pad 1's Cozy Kit loop is intact after all v2 checks")
 
         # Exit Jam Pad cleanly
         await pg.click("#quit")
@@ -417,6 +636,8 @@ async def main():
             await pg.locator('.sjwrap [data-sjbj]').first.click(); await pg.wait_for_timeout(1200)
         bg = await pg.evaluate(BG)
         check(bg["level"] <= 0.01, f"Theme stays silent during Song Jar Band Jam playback: {bg}")
+        if not await pg.evaluate("!!document.querySelector('.sjwrap')"):
+            print("  DEBUG Song Jar gone:", page_errors[-5:], console_errors[-5:], await pg.evaluate("[...document.querySelectorAll('.full,.screen.active,[id]')].slice(0,12).map(e=>e.className+'#'+e.id).join(' | ')"))
         await pg.evaluate("document.querySelector('.sjwrap').click()")
         await pg.wait_for_timeout(2000)
         bg = await pg.evaluate(BG)
