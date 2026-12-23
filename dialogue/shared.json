@@ -7,6 +7,30 @@
       {
         "text": "I'm full, but I've still got room for a game!",
         "expr": "happy"
+      },
+      {
+        "text": "My tummy is happy. Want to play a game instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "No snack right now, thank you. A game sounds fun!",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm all set for snacks. Shall we play Echo It Back?",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you, I'm happy with what I had. Let's play a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "Snack time can wait. Want to make music on the Jam Pad?",
+        "expr": "happy"
+      },
+      {
+        "text": "Snack time complete! A little game would be lovely.",
+        "expr": "love"
       }
     ],
     "bye_for_now": [
@@ -18,6 +42,30 @@
     "not_sleepy_play": [
       {
         "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "A nap can wait. Shall we play a game?",
+        "expr": "happy"
+      },
+      {
+        "text": "My eyes are bright. Want to sing or play?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm not sleepy right now. Let's play Echo It Back!",
+        "expr": "excited"
+      },
+      {
+        "text": "Rest can wait a bit. Want to play the Jam Pad?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm wide awake and cheerful. A game sounds nice.",
+        "expr": "happy"
+      },
+      {
+        "text": "No nap just yet. Shall we have a Duet?",
         "expr": "happy"
       }
     ],

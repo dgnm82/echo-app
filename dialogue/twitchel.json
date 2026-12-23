@@ -3858,13 +3858,65 @@
     ],
     "hug_full": [
       {
-        "text": "I'm all hugged out. My next plan is a bit of exploring.",
+        "text": "Snuggle received! My tail is curled up all cozy now.",
+        "expr": "love"
+      },
+      {
+        "text": "Purr-fect hug! Want to play a game together?",
+        "expr": "love"
+      },
+      {
+        "text": "Hug logged in my heart! Shall we make music on the Jam Pad?",
+        "expr": "love"
+      },
+      {
+        "text": "Best squeeze ever! Want to play Echo It Back?",
+        "expr": "love"
+      },
+      {
+        "text": "Cozy meter: all the way full! Let's have a Duet.",
+        "expr": "love"
+      },
+      {
+        "text": "Mrrp! Hug received and stored in my whiskers. Want to check the Song Jar?",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you for the hugs! My paws feel light and happy.",
+        "expr": "happy"
+      },
+      {
+        "text": "Warm hug delivered! Want to play Cozy Pairs?",
         "expr": "love"
       }
     ],
     "play_full": [
       {
         "text": "Phew. Even my zoomies need a nap.",
+        "expr": "happy"
+      },
+      {
+        "text": "That was lots of fun! Want to make some music on the Jam Pad?",
+        "expr": "happy"
+      },
+      {
+        "text": "Playtime complete! Shall we play Echo It Back?",
+        "expr": "happy"
+      },
+      {
+        "text": "Purr. My tail is tuckered out from all that playing. Want to check the Song Jar?",
+        "expr": "happy"
+      },
+      {
+        "text": "What a fun time! Shall we have a Duet?",
+        "expr": "happy"
+      },
+      {
+        "text": "My whiskers are happy. Want to play Cozy Pairs?",
+        "expr": "love"
+      },
+      {
+        "text": "Great playing! Let's make a little music together.",
         "expr": "happy"
       }
     ],
@@ -9281,6 +9333,66 @@
           "moment": "music_react_mission_back"
         },
         "music": "timbre"
+      }
+    ],
+    "feed_full_play": [
+      {
+        "text": "I'm full, but I've still got room for a game!",
+        "expr": "happy"
+      },
+      {
+        "text": "Snack time complete! Want to play a game instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "No more snacks for now, thank you. Shall we play Yarn Tumble?",
+        "expr": "happy"
+      },
+      {
+        "text": "Purr. I'm all set for snacks. A game sounds fun!",
+        "expr": "happy"
+      },
+      {
+        "text": "Thank you, but I'm happy with what I had. Let's play Echo It Back!",
+        "expr": "happy"
+      },
+      {
+        "text": "Snack time can wait. Want to sing a song together?",
+        "expr": "happy"
+      },
+      {
+        "text": "Tummy happy! Shall we make music on the Jam Pad?",
+        "expr": "love"
+      }
+    ],
+    "not_sleepy_play": [
+      {
+        "text": "I'm wide awake. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "My paws are ready for a game. Want to play instead?",
+        "expr": "happy"
+      },
+      {
+        "text": "No nap for me yet. Shall we play a game?",
+        "expr": "happy"
+      },
+      {
+        "text": "I'm not sleepy at all. Let's play Yarn Tumble!",
+        "expr": "excited"
+      },
+      {
+        "text": "Purr. My eyes are bright and ready for fun. Want to play the Jam Pad?",
+        "expr": "happy"
+      },
+      {
+        "text": "A nap can wait. Want to sing a song together?",
+        "expr": "happy"
+      },
+      {
+        "text": "Wide awake and wiggly! What shall we play?",
+        "expr": "giggling"
       }
     ]
   },
