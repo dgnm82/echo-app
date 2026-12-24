@@ -68,7 +68,7 @@ function load(n){if(buf[n]||loading[n]||!ac())return loading[n];
 function preload(kind){[...CORE,...SPECIES(kind)].forEach(load);setTimeout(()=>{LATER.forEach(load);const F=W.FAMILIES;if(F)F.order.forEach(f=>F[f].music&&load(F[f].music.bondup_sting))},1500)}
 function unlock(){if(unlocked)return;const c=ac();if(!c)return;unlocked=true;
   try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
-  if(c.state==='suspended')c.resume();const S=W.__echo&&W.__echo.state;preload(S&&S.kind)}
+  if(c.state!=='running'&&c.state!=='closed')c.resume();const S=W.__echo&&W.__echo.state;preload(S&&S.kind)}
 ['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,unlock,{capture:true,passive:true}));
 function play(n,o){o=o||{};try{const S=W.__echo&&W.__echo.state;const sv=S&&W.FAMILIES&&FAMILIES.of(S.kind).sound.sfxVariant;if(sv&&OWLVAR.has(n))n=n+'_'+sv}catch(e){}if(!on()||!unlocked||!ctx)return false;const now=performance.now();if(last[n]&&now-last[n]<(o.gap||60))return false;last[n]=now;
   const b=buf[n];if(!b){load(n);return false}

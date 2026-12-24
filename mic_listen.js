@@ -44,7 +44,17 @@ function tracker(o){o=o||{};const hold=o.hold||150,minClar=o.clarity||.8;let flo
       else if(++quiet>=2)cand=null;   // a dip splits "do do" into two notes
       return ev}}}
 // ---------------------------------------------------------------- live mic (thin DOM layer)
-let live=null;
+// Dec 24 (Daniel): turning the mic on in Echo It Back could leave audio output silent. On iOS, opening the mic moves the page's
+// audio session to play-and-record, and it can stay there after the mic stops (quieter output, sometimes the earpiece: WebKit
+// bugs 236219, 295889). So once no mic stream of ours is open, the session goes back to 'playback' (navigator.audioSession, Safari
+// 16.4+; guarded). Opening / closing the mic can also leave the shared playback context 'interrupted' or 'suspended': wake() resumes
+// it (never when Sound.hold keeps it suspended on purpose).
+let live=null,used=false;
+function session(t){try{const a=W.navigator&&navigator.audioSession;if(a&&a.type!==t)a.type=t}catch(e){}}
+function playbackBack(){if(!used||live&&live.stream)return;session('playback')}   // plain media playback again (full speaker level)
+function wake(){const c=W.Sound&&Sound.ctx;if(!c||W.Sound.held||c.state==='running'||c.state==='closed')return;
+  try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function released(){playbackBack();wake();setTimeout(()=>{playbackBack();wake()},350)}   // iOS finishes the route change a moment after the tracks stop
 ML.supported=()=>{try{return !!(W.navigator&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&(W.AudioContext||W.webkitAudioContext))}catch(e){return false}};
 // o: {band, gate()->bool (listen now?), onLevel(0..1), onPitch(midi|null), onNote(midi), onClap(), onStop(why)}
 // resolves {ok:true} or {ok:false, why:'denied'|'missing'|'error'}. Never throws.
@@ -53,12 +63,14 @@ ML.start=function(o){o=o||{};ML.stop();
   try{if(W.Sound&&Sound.unlock)Sound.unlock()}catch(e){}
   const c=W.Sound&&Sound.ctx;if(!c)return Promise.resolve({ok:false,why:'missing'});
   try{if(c.state!=='running'){const p=c.resume();if(p&&p.catch)p.catch(()=>{})}}catch(e){}
+  used=true;
   const me={o,stream:null,src:null,an:null,tm:0,tr:tracker({hold:HOLD[o.band]||150}),calib:[],frames:0,notes:0,claps:0};live=me;
   let req;try{req=navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){req=Promise.reject(e)}
   return Promise.resolve(req).then(stream=>{
-    if(live!==me){stream.getTracks().forEach(t=>t.stop());return {ok:false,why:'stopped'}}
+    if(live!==me){stream.getTracks().forEach(t=>t.stop());released();return {ok:false,why:'stopped'}}   // stopped while the permission prompt was up
     me.stream=stream;me.src=c.createMediaStreamSource(stream);me.an=c.createAnalyser();me.an.fftSize=2048;me.an.smoothingTimeConstant=0;
-    me.src.connect(me.an);   // analysis only: the analyser goes nowhere, so the child's voice is never played or kept
+    me.src.connect(me.an);   // analysis only: the child's voice is never played or kept
+    wake();
     const td=new Float32Array(me.an.fftSize),fq=new Float32Array(me.an.frequencyBinCount);let open=false;
     me.tm=setInterval(()=>{if(live!==me)return;me.an.getFloatTimeDomainData(td);const lv=rms(td),t=performance.now();me.frames++;
       const g=!!(o.gate&&o.gate());
@@ -69,9 +81,11 @@ ML.start=function(o){o=o||{};ML.stop();
       const voiced=lv>me.tr.floor*2&&p.clarity>=.8&&p.hz>0;o.onPitch&&o.onPitch(voiced?hzToMidi(p.hz):null);
       me.tr.push({t,rms:lv,hz:p.hz,clarity:p.clarity,hi}).forEach(e=>{if(e.type==='note'){me.notes++;o.onNote&&o.onNote(e.midi)}else{me.claps++;o.onClap&&o.onClap()}})},20);
     return {ok:true}
-  },err=>{if(live===me)live=null;const n=err&&err.name||'';return {ok:false,why:/NotAllowed|Security|Permission/i.test(n)?'denied':/NotFound|Overconstrained|NotReadable/i.test(n)?'missing':'error'}})};
+  },err=>{if(live===me)live=null;released();const n=err&&err.name||'';return {ok:false,why:/NotAllowed|Security|Permission/i.test(n)?'denied':/NotFound|Overconstrained|NotReadable/i.test(n)?'missing':'error'}})};
 ML.stop=function(why){const me=live;live=null;if(!me)return;clearInterval(me.tm);
-  try{if(me.src)me.src.disconnect()}catch(e){}if(me.stream)me.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  try{if(me.src)me.src.disconnect()}catch(e){}try{if(me.an)me.an.disconnect()}catch(e){}
+  const had=!!me.stream;if(me.stream)me.stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});
+  if(had)released();else setTimeout(()=>{if(!live)wake()},0);   // a pending request restores the session when it settles
   if(me.o.onStop)try{me.o.onStop(why||'stop')}catch(e){}};
 Object.defineProperty(ML,'live',{get:()=>!!(live&&live.stream)});
 ML.stats=()=>live?{frames:live.frames,notes:live.notes,claps:live.claps,floor:live.tr.floor}:null;
