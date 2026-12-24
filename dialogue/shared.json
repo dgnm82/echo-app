@@ -268,6 +268,10 @@
       {
         "text": "Walk to the clover meadow together",
         "expr": "happy"
+      },
+      {
+        "text": "Swim to the tide pool together",
+        "expr": "happy"
       }
     ],
     "ui_choice_ask": [
@@ -381,6 +385,10 @@
       },
       {
         "text": "Song clover from {name}",
+        "expr": "happy"
+      },
+      {
+        "text": "Song shell from {name}",
         "expr": "happy"
       }
     ],

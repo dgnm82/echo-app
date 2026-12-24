@@ -34,7 +34,8 @@ for f in sorted(os.listdir(os.path.join(R,'px/dens/layers'))):
   if not f.endswith('_L0_sky.png'):continue
   d=f[:-len('_L0_sky.png')]
   # Wave 2: the meadow dens (moss_hollow, sunbeam_attic) show Pixal's approved scenery; its sun sits at the same spot by day and night
-  src=os.path.join(R,'px/dens/scenery/branch_day_L0_sky.png') if d=='starlight_canopy' else os.path.join(R,'px/dens/scenery/day_L0_sky.png') if d in ('moss_hollow','sunbeam_attic','sunny_clover_barn') else os.path.join(R,'px/dens/layers',f)
+  # Wave 6B: the Tidelings cove scenery keeps the meadow sky (its own copy, cove_day_L0_sky), so its disc is the meadow's
+  src=os.path.join(R,'px/dens/scenery/cove_day_L0_sky.png') if d=='glowing_tidepool_cove' else os.path.join(R,'px/dens/scenery/branch_day_L0_sky.png') if d=='starlight_canopy' else os.path.join(R,'px/dens/scenery/day_L0_sky.png') if d in ('moss_hollow','sunbeam_attic','sunny_clover_barn') else os.path.join(R,'px/dens/layers',f)
   im=Image.open(src).convert('RGBA');W,H=im.size
   b=disc(im.load(),W,H)
   if len(b)<40:out[d]=None;continue

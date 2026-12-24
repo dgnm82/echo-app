@@ -484,7 +484,7 @@ function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];i
     if(box&&!lowFx())for(let i=0;i<24;i++){const n=document.createElement('i');n.className='orcamnote';n.textContent=i%2?'♫':'♪';n.style.left=(8+(i*37)%84)+'%';n.style.top=(10+(i*53)%80)+'%';n.style.animationDelay=Math.round(i*450/24)+'ms';box.appendChild(n)}
     if(window.MusicFX){try{MusicFX.homeSound(m.animal)}catch(e){}}
     setTimeout(()=>{orCamera.sess=null;orInvite()},lowFx()?300:900)},120)}
-function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin']).filter(k=>F[k]);let sel=null;
+function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin','tidelings']).filter(k=>F[k]);let sel=null;
   const icon=fid=>{const a=(F.animalOrder||[]).find(k=>F.animals[k].family===fid);return a?(F.animals[a].icon||a):fid};
   obScene('orseen orfamstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
    <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}"><i style="background-image:url(px/origin/${icon(fid)}.png)"></i><span>${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
@@ -732,7 +732,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop
   {try{document.documentElement.classList.toggle('echo-calm',!!(S&&S.calm))}catch(e){}const scEl=document.getElementById('sc');if(scEl){if(window.DEN){DEN.setPreset(tod());if(denOn()||(DEN.flatArt&&DEN.flatArt(FID(),curScene().id,tod())))DEN.mount(scEl,{fam:FID(),sceneId:curScene().id,tod:tod()});else DEN.syncDom(scEl)}if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.mount(scEl,curScene().id,FID());const so=solarNow();if(so)scEl.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.mount)WEATHER.mount(scEl,{fam:FID(),sceneId:curScene().id});todTick();wxReactSched()}}if(window.Alive)Alive.twinkle();
   if(greet)fwSession();   // a session-day counts even when the session opens onto a nap (the sleep branch below returns); fwSession() is once-per-day, so a repeat is harmless
   meterRefresh();   // the nap branch below returns early: refresh the dock here too, so it keeps its true need colours while the Echo naps
-  if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}if(homeKind()==='haynest')hayNestNap();talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
+  if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}if(OPEN_BED[homeKind()])hayNestNap();talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
   if(sess.woke){sess.woke=0;const px=$('#cr .px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);wakeUp(px)}}
   if(greet&&window.MusicFX)MusicFX.homeSound((S.origin&&S.origin.animal)||Object.keys(FAMILIES.animals).find(k=>FAMILIES.animals[k].look===S.g.look)||FAMD().look_base,{once:true});   // A5: the Echo's hello cue, once per session
   if(greet&&fwGreet()){}
@@ -807,9 +807,9 @@ const LV_IMPL={leaf_pounce:'leaf_pounce',leaf_toss:'leaf_pounce',sniff:'sniff',s
   head_tilt:'tilt',listen:'tilt',stargaze:'stargaze',stargaze_lie_back:'stargaze',moon_watch:'stargaze',lantern_share:'lantern',story_hum:'lullaby',lullaby_hum:'lullaby',sit_and_sway:'warm',cloud_shapes:'think',silent_flight_loop:'hop'};
 const LV_BAND={moon_yip:['night'],stargaze:['evening','night'],stargaze_lie_back:['evening','night'],moon_watch:['evening','night'],sunrise_greet:['morning'],good_morning_sun:['morning'],curl_nap:['evening'],midday_nap:['day'],nap_inside:['evening','night'],butterfly_chase:['morning','day'],sunbathe:['morning','day']};
 const LV_FOUND={leaf_pounce:'found_leaves',trinket:'found_trinket',moon_yip:'found_moon',sunrise:'found_sunrise',curl_nap:'found_curl',lullaby:'found_lullaby',stargaze:'found_stars',read:'found_book',nap:'found_nap',lantern:'found_lantern'};
-const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','hay_nest:sniff':'found_haynest','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
+const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','hay_nest:sniff':'found_haynest','clam_bed:sniff':'found_clambed','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
   branch:{hollow_sill:'found_branch_door',branch_tip:'found_branch_tip'},library:{reading_nook:'found_library_nook',window_sill:'found_library_sill'},hilltop:{tree_branch:'found_hilltop_branch',blanket:'found_hilltop_blanket'}};
-const SC_FOUND_FAM={cloverkin:{found_basket:'found_haynest'}};   // Wave 6: per-family found lines (the Cloverkin bed is a hay nest)
+const SC_FOUND_FAM={cloverkin:{found_basket:'found_haynest'},tidelings:{found_basket:'found_clambed'}};   // Wave 6/6B: per-family found lines (the Cloverkin bed is a hay nest, the Tidelings bed a clam)
 function lvDef(){const sc=curScene(),wp={};sc.wp.forEach(w=>{wp[w.id]=scWp(w.id)});return {wp,scene:sc}}
 // H10/H11: a prop waypoint (lantern / bell / chime, or a lantern_share act) is only picked when its hotspot exists in this scene
 const wpNeedsProp=w=>/lantern|bell|chime/.test(w.id)||(w.acts||[]).includes('lantern_share');
@@ -826,7 +826,7 @@ function lvPlace(x,y,face){const c=lvEl();if(!c)return;if(LIVE.st!=='napgo'&&!(S
   const sc=$('#sc');const H=sc?sc.clientHeight:263;
   c.style.setProperty('left',x+'px','important');c.style.setProperty('bottom',(H-y)+'px','important');c.style.zIndex=String(10+Math.round(y/10));thoughtSync();bubSync();
   const px=c.querySelector('.px-echo');if(px&&face!=null&&px.classList.contains('lvflip')!==(face<0)){px.classList.toggle('lvflip',face<0);PIXEL.blink(px)}   // blink on turn (B1)
-  if(px&&window.PIXEL&&S&&S.napUntil>now()&&homeKind()==='haynest'&&$('#home')){const b=napBed();if(b&&b[0]===x&&b[1]===y){PIXEL.walk(px,false);PIXEL.sleep(px,true);$('#home').classList.add('nestled')}}}   // Cloverkin: curled asleep the moment it reaches the hay nest
+  if(px&&window.PIXEL&&S&&S.napUntil>now()&&OPEN_BED[homeKind()]&&$('#home')){const b=napBed();if(b&&b[0]===x&&b[1]===y){PIXEL.walk(px,false);PIXEL.sleep(px,true);$('#home').classList.add('nestled')}}}   // Cloverkin: curled asleep the moment it reaches the hay nest
 function lvIdleDelay(){const fox=GROUND();return ((fox?8:10)+Math.random()*(fox?12:15))*1000*(C.livingSpeed||1)}
 function lvClear(){clearInterval(LIVE.timer);LIVE.timer=null;clearTimeout(LIVE.actT);clearTimeout(LIVE.noticeT);document.querySelectorAll('#sc .lvfx').forEach(e=>e.remove());const px=document.querySelector('#cr .px-echo');if(px)px.classList.remove('lvtilt');if(px&&window.PIXEL&&PIXEL.fly)PIXEL.fly(px,false);const c=lvEl();if(c)c.classList.remove('lvmoving')}
 function lvMove(to,done,fast){   // wander v1: Howlings walk (<40 px, 1 px/tick) / trot (2, 3 when called over) / pounce up; Wingsongs hop short moves, fly long ones
@@ -1581,14 +1581,15 @@ const HMASK={};function homeMask(url,pal,lv,cb){const A=PIXEL.AURA,key=url+'|'+p
 function homeGlow(on){const h=$('#home');if(!h)return;h.classList.toggle('glow',!!on);if(!on)return;const px=document.querySelector('#cr .px-echo'),pal=(px&&px.dataset.pal)||PIXEL.variant(S.g.seed,SPR(),S.g.pal).pal,lv=glowNow();
   h.querySelectorAll('canvas.hgl').forEach(cv=>homeMask(cv.dataset.m,pal,lv,m=>{cv.width=m.width;cv.height=m.height;cv.getContext('2d').drawImage(m,0,0)}))}
 // nap end beat: walk/fly to the mouth/sill, sink in behind the front layer, then tail on the lip + Zzz + glow (reduced motion: already inside)
-// Cloverkin: the hay nest is an open bed, so the sleeper stays visible, curled up asleep (closed eyes) between the nest's back and its front lip
+// Cloverkin / Tidelings: the hay nest and the clam bed are open beds, so the sleeper stays visible, curled up asleep (closed eyes) between the bed's back and its front lip
+const OPEN_BED={haynest:1,clambed:1};
 function hayNestNap(){const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return;LIVE.st='present';
   h.classList.add('nestled');cr.style.visibility='';cr.style.marginBottom='';cr.classList.add('asleep');
   const px=cr.querySelector('.px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);
     if(px._sleep){px._sleep.doze=null;const b=String(px._base||px.style.backgroundImage),u=b.replace(/_f(\d+)(?:_(?:light|walk|sleep))?(\.png)/,'_f$1_sleep$2');if(u!==b)px.style.backgroundImage=u}}   // curled closed-eye sleep sheet at once (no drowsy open-eye doze frame; walk(null) on arrival restores the awake base)
-  clearInterval(LIVE.zT);const P=HOMEPOS(),m=(HOMES_J&&HOMES_J.haynest&&HOMES_J.haynest.mouth)||[36,17];
+  clearInterval(LIVE.zT);const P=HOMEPOS(),m=(HOMES_J&&HOMES_J[homeKind()]&&HOMES_J[homeKind()].mouth)||[36,17];
   const z=()=>{if(!$('#home.nestled'))return clearInterval(LIVE.zT);lvFx('px/living/z.png',P.x+m[0],P.y-SC_OY+m[1]-12,lowFx()?'':'rise',1500)};z();LIVE.zT=setInterval(z,1600)}
-function homeIn(instant){if(homeKind()==='haynest'&&$('#home')&&$('#cr')&&S.napUntil>now())return hayNestNap();const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return lvDo(GROUND()?'curl_nap':'nap',0);LIVE.st='present';
+function homeIn(instant){if(OPEN_BED[homeKind()]&&$('#home')&&$('#cr')&&S.napUntil>now())return hayNestNap();const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return lvDo(GROUND()?'curl_nap':'nap',0);LIVE.st='present';
   const sc=FAMD().scene,J=HOMES_J,an=J&&J[homeKind()],P=HOMEPOS();h.classList.add('in');
   const done=()=>{cr.style.visibility='hidden';const t=h.querySelector('.htail'),v=PIXEL.variant(S.g.seed,SPR(),S.g.pal,S.g.fluff),lk=PIXEL.lookOf(SPR(),S.g,v.pal);
     if(h4Nap(h,t,an,v,lk)){}   // H4: basket sleeper / den tail-peek strips (fallback: the old tail below)
@@ -1932,7 +1933,7 @@ function runGame(){
   const t0=now(),best0=bestGet('run',level),firstEver=!rs.runs&&!best0;let cheered=false,ended=false,lastLine=-9,lastFlap=-9,treN=0,bumpN=0,lastTre=0,crumbs=[];
   gameShell(TITLE);const gs=$('#gs');gs.classList.add('rungame');
   const tre=fox?'trinket':'star';
-  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':g.clover?'tap = hop, tap again = double hop!':fox?'tap = jump':'hold = rise, let go = glide');
+  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':g.clover?'tap = hop, tap again = double hop!':g.tide?'hold = swim up, let go = drift down!':fox?'tap = jump':'hold = rise, let go = glide');
   gs.insertAdjacentHTML('beforeend',`<canvas id="rc" width="360" height="640" aria-label="${TITLE}"></canvas>
     <div class="runhint" id="rhint">${hintCopy}</div><div class="runcue" id="rcue" style="background-image:url(px/${fox?'i_stamp_paw':'i_star'}.png)"></div>`);
   const tb=$('.top b');
@@ -1942,7 +1943,7 @@ function runGame(){
   const cv=$('#rc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
   // Full-bleed stage for all 3 family Meadow Dash modes (Purrling, Wingsong Tiny Wings, Howling Dragon Hills)
   const PX={l:0,t:0};let pxOff=null;
-  if(g.musical){gs.classList.add('purrdash');const scr=document.getElementById('screen');pxOff=[scr.style.overflow,document.getElementById('app').style.overflow];scr.style.overflow='visible';document.getElementById('app').style.overflow='visible';
+  if(g.musical){gs.classList.add('purrdash');if(g.tide)gs.classList.add('tidedash');const scr=document.getElementById('screen');pxOff=[scr.style.overflow,document.getElementById('app').style.overflow];scr.style.overflow='visible';document.getElementById('app').style.overflow='visible';
     const fitPurr=()=>{const k=cv.width&&cv.getBoundingClientRect().width/(cv.width-PX.l-(PX.r||0))||1,hd=document.querySelector('#app>.top'),r=cv.getBoundingClientRect();
       const top=r.top+PX.t*k,left=r.left+PX.l*k,bot=r.bottom-(PX.b||0)*k,right=r.right-(PX.r||0)*k;
       let t=hd?Math.max(0,Math.ceil((top-hd.getBoundingClientRect().bottom)/k)):0,l=Math.max(0,Math.ceil(left/k)),rr=Math.max(0,Math.ceil((innerWidth-right)/k)),bb=Math.max(0,Math.ceil((innerHeight-bot)/k));
@@ -1954,7 +1955,7 @@ function runGame(){
   const IM={};const ld=(k,s)=>{const im=IM[k]=new Image();im.onerror=()=>{const q=s.split('/'),f='px/run/'+q.pop()+'.png',g2=q.length>2?'px/run/'+q[q.length-1]+'/'+s.split('/').pop()+'.png':f;if(!im.src.endsWith(g2))im.src=g2;else if(!im.src.endsWith(f))im.src=f};im.src='px/'+s+'.png'};
   const RF=PIXEL.runFrames(SP,S.g),pal=RF.pal,lk=RF.look,pd=RF.pd,GL=glowNow();
   window.__runHome=null;if(S.badges.includes('place')){IM.homeRest=new Image();IM.homeRest.src=`px/home/${homeKind()}_front.png`;window.__runHome=IM.homeRest.src}
-  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));if(g.clover)ld('haybale','run/haybale');
+  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));if(g.clover)ld('haybale','run/haybale');if(g.tide)['coral','kelp','clamvent'].forEach(k=>ld(k,'run/'+k));
     ['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'].concat(['best_flag0','best_flag1'].map(k=>(ld(k,'run/'+k),null))).filter(Boolean).forEach(k=>ld(k,pd+SPR()+'_'+k))}
   else{['hill_sky','hill_stars0','hill_stars1','hill_gnd','cloud','sign_twi','bench','moss','branch120','branch160','branch200','branch240','branch280','branch320','branch360','branch400','cloud_far',...[60,80,100,120,160,200,240,280,320,360].map(v=>'cloudbank'+v),...[120,160,200,240,280,320,360,400].map(v=>'tree'+v),...RUN_BUSH.map(v=>'bush'+v)].forEach(k=>ld(k,'run/'+k));['flap0','flap1','flap2','flap3','glide','tumble','glide_happy'].forEach(k=>ld(k,pd+SPR()+'_'+k))}
   if(fox){ld('tre','items/'+tre);ld('gold','run/'+tre+'_gold')}else{ld('tre','i_star');ld('gold','i_moon');['best_star0','best_star1'].forEach(k=>ld(k,'run/'+k))}
@@ -2022,7 +2023,17 @@ function runGame(){
     for(let x=XL;x<=XR;x+=6){const y=RunnerEngine.terrainY('howling',d+x)-3;if(x===XL)cx.moveTo(x,y);else cx.lineTo(x,y)}
     cx.stroke();
   }
+  // Tidelings Current Glide: the lagoon art (px/run/ocean_*) with slow light rays and rising bubbles instead of clouds
+  function drawTideBg(){const d=g.dist,t=g.t;
+    cx.drawImage(IM.meadow_sky,0,0);if(window.MusicFX&&MusicFX.drawSkyPulse)MusicFX.drawSkyPulse(cx,IM.meadow_sky);
+    if(!lowFx()){cx.save();cx.fillStyle='rgba(255,255,255,.07)';
+      for(let i=0;i<4;i++){const x0=((i*110+40-d*.04)%440+440)%440-40,w=26+(i%2)*14;cx.beginPath();cx.moveTo(x0,0);cx.lineTo(x0+w,0);cx.lineTo(x0+w-70,430);cx.lineTo(x0-90,430);cx.closePath();cx.fill()}
+      cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.2;
+      for(let i=0;i<10;i++){const sp=1+i%3,x=((i*47+20-d*.06*sp)%420+420)%420-30,y=440-((t*20*sp+i*61)%400),r=1.6+(i%3)*.9;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.stroke()}
+      cx.restore()}
+    cx.drawImage(IM.meadow_far,-Math.round(d*.3%960),416);cx.drawImage(IM.meadow_gnd,-Math.round(d%960),448)}
   function bg(){const d=g.dist;
+    if(g.tide)return drawTideBg();
     if(g.wings)return drawWingsBg();
     if(g.howl)return drawHowlBg();
     if(fox){cx.drawImage(IM.meadow_sky,0,0);if(window.MusicFX&&MusicFX.drawSkyPulse)MusicFX.drawSkyPulse(cx,IM.meadow_sky);const c=IM.cloud_day;[[30,150],[200,220],[300,120]].forEach(([x,y],i)=>cx.drawImage(c,Math.round(((x-d*.05*(i+1))%420+420)%420-40),y));
@@ -2036,6 +2047,18 @@ function runGame(){
         cx.fillStyle='#FFD27A';cx.beginPath();cx.moveTo(x+18+wob,o.y+16);cx.lineTo(x+14+wob,o.y+23);cx.lineTo(x+19+wob,o.y+22);cx.lineTo(x+16+wob,o.y+29);cx.lineTo(x+23+wob,o.y+20);cx.lineTo(x+18+wob,o.y+20);cx.closePath();cx.fill();cx.restore();
       }else if(o.type==='haybale'){const k=o.boingT!=null&&g.t-o.boingT<.3?Math.sin((g.t-o.boingT)/.3*Math.PI):0,q=Math.round(5*k);   // squashes when Echo boings off it
         if(IM.haybale&&IM.haybale.naturalWidth)cx.drawImage(IM.haybale,x,o.y+q,30,o.h-q);else{cx.fillStyle='#E7C65A';cx.fillRect(x,o.y+q,30,o.h-q)}
+      }else if(o.type==='clamvent'){const k=o.boingT!=null&&g.t-o.boingT<.4?1-(g.t-o.boingT)/.4:0;   // a giant clam breathing a bubble column
+        if(!lowFx()){cx.save();cx.strokeStyle='rgba(255,255,255,'+(.5+.4*k).toFixed(2)+')';cx.lineWidth=1.3;
+          for(let b=0;b<8;b++){const by=o.y-((g.t*(60+40*k)+b*12.5)%98),bx=x+15+Math.sin(g.t*4+b*1.7)*4;cx.beginPath();cx.arc(bx,by,1.5+(b%3),0,6.283);cx.stroke()}cx.restore()}
+        if(IM.clamvent&&IM.clamvent.naturalWidth)cx.drawImage(IM.clamvent,x,o.y);else{cx.fillStyle='#C9A2D8';cx.fillRect(x,o.y,30,o.h)}
+      }else if(o.type==='coral'){if(IM.coral&&IM.coral.naturalWidth)cx.drawImage(IM.coral,x+wob,o.y);else{cx.fillStyle='#FF8A80';cx.fillRect(x+wob,o.y,o.w,o.h)}
+      }else if(o.type==='kelp'){if(IM.kelp&&IM.kelp.naturalWidth)cx.drawImage(IM.kelp,x+wob,o.y);else{cx.fillStyle='#3FA66B';cx.fillRect(x+6+wob,o.y,6,o.h)}
+      }else if(o.type==='jelly'){const bob=Math.round(Math.sin(g.t*3+o.x*.01)*3),jx=x+11+wob,jy=o.y+9+bob;   // a sleepy drifting jellyfish
+        cx.save();cx.strokeStyle='rgba(214,150,230,.85)';cx.lineWidth=1.5;
+        for(let k=0;k<4;k++){cx.beginPath();cx.moveTo(jx-6+k*4,jy+2);for(let s2=1;s2<=4;s2++)cx.lineTo(jx-6+k*4+Math.sin(g.t*5+k+s2)*1.6,jy+2+s2*3.5);cx.stroke()}
+        cx.fillStyle='#F6B4E6';cx.strokeStyle='#8E4FA0';cx.lineWidth=1.5;cx.beginPath();cx.ellipse(jx,jy,11,9,0,Math.PI,0);cx.closePath();cx.fill();cx.stroke();
+        cx.fillStyle='rgba(255,255,255,.7)';cx.beginPath();cx.ellipse(jx-4,jy-4,3,2,-.4,0,6.283);cx.fill();
+        cx.fillStyle='#5B2E6E';cx.fillRect(jx-4,jy-3,2,2);cx.fillRect(jx+2,jy-3,2,2);cx.restore()
       }else if(o.type==='fence'){
         cx.save();cx.fillStyle='#C98A54';cx.strokeStyle='#5A3620';cx.lineWidth=1.5;
         cx.fillRect(x+3+wob,o.y+2,6,o.h-2);cx.strokeRect(x+3+wob,o.y+2,6,o.h-2);
@@ -2071,17 +2094,17 @@ function runGame(){
     }
     if(g.phase==='done'&&IM.homeRest&&IM.homeRest.complete&&IM.homeRest.naturalWidth)cx.drawImage(IM.homeRest,10,(fox?470:531)-48)}
   function echo(){let k;const F=Math.floor(g.t*12);
-    if(fox){k=g.tumble>0?'tumble':g.phase!=='run'&&g.mult<.05?'tumble':happy>0?'run_happy':(g.air||g.burrowed)?(g.vy<0?'jump':'fall'):'run'+(F%6)}
+    if(fox){k=g.tumble>0?'tumble':g.phase!=='run'&&g.mult<.05?'tumble':happy>0?'run_happy':g.tide&&g.air?(g.held?'run'+(F%6):'fall'):(g.air||g.burrowed)?(g.vy<0?'jump':'fall'):'run'+(F%6)}   // Tidelings: paddle while swimming up
     else{k=g.tumble>0?'tumble':happy>0||(g.phase!=='run'&&g.mult<.05)?'glide_happy':g.held?'flap'+(F%4):'glide'}
     if(fox&&g.disguised>0)k=g.disguised<.2?'reveal':'disguise'+(Math.floor(g.t*4)%2);
     const im=IM[k];if(!im)return;const x=fox?16:20,y=Math.round(g.y-48+(fox?0:6));
-    if(g.howl&&crumbs.length){cx.save();for(const cr of crumbs){cx.globalAlpha=Math.max(0,cr.t/.45);cx.fillStyle=cr.c;cx.beginPath();cx.arc(cr.x,cr.y,cr.r,0,6.283);cx.fill()}cx.restore()}
+    if((g.howl||g.tide)&&crumbs.length){cx.save();for(const cr of crumbs){cx.globalAlpha=Math.max(0,cr.t/.45);cx.fillStyle=cr.c;cx.beginPath();cx.arc(cr.x,cr.y,cr.r,0,6.283);cx.fill()}cx.restore()}
     if(g.tumble>0&&!lowFx()){const st=Math.floor((0.5-g.tumble)/0.125)%4;cx.save();cx.translate(x+24,y+24);cx.rotate(st*Math.PI/2);cx.drawImage(im,-24,-24);cx.restore()}
     else{
       const blink=g.grace>0&&(F%4<2);
       cx.save();
       if(blink)cx.globalAlpha=.35;
-      const tilt=(g.wings||g.howl)?Math.max(-.55,Math.min(.55,Math.atan2(g.vy,Math.max(80,g.speed))*.75)):0;
+      const tilt=(g.wings||g.howl)?Math.max(-.55,Math.min(.55,Math.atan2(g.vy,Math.max(80,g.speed))*.75)):g.tide&&g.air?Math.max(-.3,Math.min(.3,Math.atan2(g.vy,Math.max(80,g.speed))*.5)):0;
       if(tilt){cx.translate(x+24,y+24);cx.rotate(tilt);cx.translate(-(x+24),-(y+24))}
       const au=im.complete&&PIXEL.aura(im,0,0,GL,pal,{sw:im.naturalWidth,sh:im.naturalHeight,seed:S.g.seed});
       if(au){const P=Math.round(13*im.naturalHeight/48);cx.drawImage(au,x-P,y-P)}
@@ -2098,10 +2121,12 @@ function runGame(){
     while(acc>=1/60){RunnerEngine.step(g,1/60);acc-=1/60;if(happy>0)happy-=1/60;pops.forEach(p=>p.t-=1/60);pops=pops.filter(p=>p.t>0);
       if(g.howl){crumbs.forEach(c=>{c.x-=g.speed/60;c.y+=c.vy/60;c.t-=1/60});crumbs=crumbs.filter(c=>c.t>0);
         if(g.burrowed&&!lowFx()&&Math.random()<.55)crumbs.push({x:48,y:g.y-8+(Math.random()*14-7),vy:(Math.random()-.5)*40,r:2+Math.random()*2.5,t:.4,c:Math.random()<.3?'#FFD27A':'#D29A6C'})}
+      if(g.tide){crumbs.forEach(c=>{c.x-=g.speed/120;c.y+=c.vy/60;c.t-=1/60});crumbs=crumbs.filter(c=>c.t>0);
+        if(g.held&&g.air&&!lowFx()&&Math.random()<.3)crumbs.push({x:30+Math.random()*8,y:g.y-14+(Math.random()*8-4),vy:-30-Math.random()*30,r:1.4+Math.random()*1.8,t:.45,c:'rgba(240,252,255,.85)'})}
       handle()}
     if(g.musical){
       if(PX.fit)PX.fit();cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z));
-      if(g.purr||g.clover){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
+      if(g.purr||g.clover||g.tide){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=g.tide?[[0,186,244,250],[.21875,120,214,230],[.46875,71,180,212],[1,44,132,180]]:[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
         for(let y=0;y<cv.height;y++){const f=Math.max(0,Math.min(1,(cr.top+(y+.5)*k-br.top)/(br.height||1)));let i=1;while(i<3&&f>S0[i][0])i++;const a=S0[i-1],b=S0[i],u=(f-a[0])/(b[0]-a[0]);
           cx.fillStyle='rgb('+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+','+Math.round(a[3]+(b[3]-a[3])*u)+')';cx.fillRect(0,y,cv.width,1)}
         cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z))}
@@ -2140,9 +2165,10 @@ function runGame(){
         if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:'Meadow Dash'});
           if(d.phrase){if(d.isNew)runPhrase=d.phrase;btxt=d.isNew?`✨ Found tune: ${d.phrase.title}!`:`✨ 10-note burst: ${d.phrase.title}!`}}
         burstBannerTxt=btxt;burstBannerT=2.6;pops.push({s:'✨10!',x:62,y:g.y-64,t:1.3,c:'#7BE0A8'})}
-      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover?'oops!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
-      if(e.type==='boing'){SFX('run_hop_2',{vol:.45,gap:90});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:2,{vol:.6});happy=.3;
-        pops.push({s:e.combo>1?'boing ×'+e.combo+'!':'boing!',x:56,y:g.y-48,t:.8,c:e.combo>2?'#7BE0A8':'#FFF4C8'});if(e.combo===3)line('run_boing',1600)}
+      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover?'oops!':g.tide?'bloop!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
+      if(e.type==='stroke'){SFX('tidelings_stroke',{vol:.32,gap:160});if(e.step!=null&&window.EchoBack)EchoBack.playNote(FID(),e.step,{vol:.45})}
+      if(e.type==='boing'){SFX(g.tide?'tidelings_bubble':'run_hop_2',{vol:.45,gap:90});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:2,{vol:.6});happy=.3;
+        pops.push({s:g.tide?(e.combo>1?'whoosh ×'+e.combo+'!':'whoosh!'):e.combo>1?'boing ×'+e.combo+'!':'boing!',x:56,y:g.y-48,t:.8,c:e.combo>2?'#7BE0A8':'#FFF4C8'});if(e.combo===3)line('run_boing',1600)}
       if(e.type==='flap'&&g.t-lastFlap>=.25){lastFlap=g.t;SFX('run_flap_'+(1+Math.floor(Math.random()*3)),{vol:.5})}
       if(e.type==='treasure'||e.type==='gold'){treN++;happy=.3;pops.push({s:e.type==='gold'?'+3':'+1',x:60,y:g.y-50,t:1,c:'#FFD27A'});
         if(e.type==='gold'){SFX('run_gold',{vol:.8});setExpr('delighted');lastLine=-9;if(!line('run_glow',1800))line('run_gold',1800)}

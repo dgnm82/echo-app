@@ -1,0 +1,933 @@
+{
+ "id": "tidelings",
+ "label": "Tidelings",
+ "plural": "Tidelings",
+ "status": "shipping",
+ "default_name": "Pebble",
+ "look_base": "sea_otter",
+ "look_default": "sea_otter",
+ "sprite": "tidelings",
+ "dialogue": "tidelings",
+ "kind": "otter",
+ "animals": {
+  "sea_otter": {
+   "label": "Sea Otter",
+   "word": "sea otter",
+   "member": "sea_otter",
+   "default_name": "Pebble",
+   "look": "sea_otter"
+  },
+  "seal": {
+   "label": "Seal",
+   "word": "seal",
+   "member": "seal",
+   "default_name": "Bubbles",
+   "look": "seal"
+  },
+  "dolphin": {
+   "label": "Dolphin",
+   "word": "dolphin",
+   "member": "dolphin",
+   "default_name": "Splash",
+   "look": "dolphin"
+  },
+  "sea_turtle": {
+   "label": "Sea Turtle",
+   "word": "sea turtle",
+   "member": "sea_turtle",
+   "default_name": "Sage",
+   "look": "sea_turtle"
+  },
+  "penguin": {
+   "label": "Penguin",
+   "word": "penguin",
+   "member": "penguin",
+   "default_name": "Waddles",
+   "look": "penguin"
+  },
+  "octopus": {
+   "label": "Octopus",
+   "word": "octopus",
+   "member": "octopus",
+   "default_name": "Inky",
+   "look": "octopus"
+  },
+  "seahorse": {
+   "label": "Seahorse",
+   "word": "seahorse",
+   "member": "seahorse",
+   "default_name": "Twirl",
+   "look": "seahorse"
+  },
+  "hermit_crab": {
+   "label": "Hermit Crab",
+   "word": "hermit crab",
+   "member": "hermit_crab",
+   "default_name": "Tappy",
+   "look": "hermit_crab"
+  }
+ },
+ "animalOrder": [
+  "sea_otter",
+  "seal",
+  "dolphin",
+  "sea_turtle",
+  "penguin",
+  "octopus",
+  "seahorse",
+  "hermit_crab"
+ ],
+ "members": {
+  "generic": {
+   "preset": {}
+  },
+  "sea_otter": {
+   "preset": {}
+  },
+  "seal": {
+   "preset": {}
+  },
+  "dolphin": {
+   "preset": {}
+  },
+  "sea_turtle": {
+   "preset": {}
+  },
+  "penguin": {
+   "preset": {}
+  },
+  "octopus": {
+   "preset": {}
+  },
+  "seahorse": {
+   "preset": {}
+  },
+  "hermit_crab": {
+   "preset": {}
+  }
+ },
+ "colours": [
+  {
+   "word": "blue",
+   "label": "Shallow Sky",
+   "id": "shallow-sky",
+   "hex": "#8FC8F4",
+   "real": true,
+   "ramp": {
+    "fur": "#8FC8F4",
+    "fur2": "#6AAEE0",
+    "tailmid": "#BFEAF4",
+    "tip": "#F4FCFF",
+    "inner": "#4A78B8",
+    "gem": "#FFD86A",
+    "glow": "#8FE6F2",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#4A799C"
+   }
+  },
+  {
+   "word": "brown",
+   "label": "Driftwood",
+   "id": "driftwood",
+   "hex": "#A8744E",
+   "real": true,
+   "ramp": {
+    "fur": "#A8744E",
+    "fur2": "#86583E",
+    "tailmid": "#FFB4A0",
+    "tip": "#FFF6E8",
+    "inner": "#5A3C48",
+    "gem": "#7ACF9A",
+    "glow": "#F2C98A",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#5D3D2B"
+   }
+  },
+  {
+   "word": "silver",
+   "label": "Moon Pebble",
+   "id": "moon-pebble",
+   "hex": "#C8D2E8",
+   "real": true,
+   "ramp": {
+    "fur": "#C8D2E8",
+    "fur2": "#A8B4D0",
+    "tailmid": "#DDE4F4",
+    "tip": "#FFFFFF",
+    "inner": "#8A82A0",
+    "gem": "#9FF0D0",
+    "glow": "#C9D6F2",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#757D91"
+   }
+  },
+  {
+   "word": "green",
+   "label": "Kelp Garden",
+   "id": "kelp-garden",
+   "hex": "#7ACF9A",
+   "real": true,
+   "ramp": {
+    "fur": "#7ACF9A",
+    "fur2": "#4FAE7E",
+    "tailmid": "#D8F4B0",
+    "tip": "#F0FFF0",
+    "inner": "#A8D888",
+    "gem": "#FFB04A",
+    "glow": "#9BE3A6",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#377958"
+   }
+  },
+  {
+   "word": "navy",
+   "label": "Tuxedo Plum",
+   "id": "tuxedo-plum",
+   "hex": "#4A4A78",
+   "real": true,
+   "ramp": {
+    "fur": "#4A4A78",
+    "fur2": "#38385E",
+    "tailmid": "#FF8A4A",
+    "tip": "#FFFFFF",
+    "inner": "#FFB04A",
+    "gem": "#9FD8F0",
+    "glow": "#C9A8F0",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#272741"
+   }
+  },
+  {
+   "word": "purple",
+   "label": "Lavender Ink",
+   "id": "lavender-ink",
+   "hex": "#C8A0F4",
+   "real": true,
+   "ramp": {
+    "fur": "#C8A0F4",
+    "fur2": "#A47ED8",
+    "tailmid": "#E0C8FF",
+    "tip": "#FFF4FF",
+    "inner": "#7E5AB8",
+    "gem": "#FFD86A",
+    "glow": "#D9B8FF",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#725897"
+   }
+  },
+  {
+   "word": "coral",
+   "label": "Coral Crab",
+   "id": "coral-crab",
+   "hex": "#FFB59A",
+   "real": true,
+   "ramp": {
+    "fur": "#FFB59A",
+    "fur2": "#F28C70",
+    "tailmid": "#F28C70",
+    "tip": "#FFF6F0",
+    "inner": "#FF8FB8",
+    "gem": "#9FF0D0",
+    "glow": "#FFB0A0",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#A9624E"
+   }
+  },
+  {
+   "word": "peach",
+   "label": "Peach Shell",
+   "id": "peach-shell",
+   "hex": "#FFC8A8",
+   "real": true,
+   "ramp": {
+    "fur": "#FFC8A8",
+    "fur2": "#F2A07E",
+    "tailmid": "#B8E8F0",
+    "tip": "#FFF8F0",
+    "inner": "#F08C7A",
+    "gem": "#9FD8F0",
+    "glow": "#FFD0B0",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#A97058"
+   }
+  },
+  {
+   "word": "sea-green",
+   "label": "Sea Glass",
+   "id": "sea-glass",
+   "hex": "#A8E8DC",
+   "real": true,
+   "ramp": {
+    "fur": "#A8E8DC",
+    "fur2": "#7ACCBE",
+    "tailmid": "#D0F8EE",
+    "tip": "#F4FFFC",
+    "inner": "#4A9C94",
+    "gem": "#FF9FB4",
+    "glow": "#A8F0D8",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#558E85"
+   }
+  },
+  {
+   "word": "yellow",
+   "label": "Sunset Sand",
+   "id": "sunset-sand",
+   "hex": "#FFD89A",
+   "real": true,
+   "ramp": {
+    "fur": "#FFD89A",
+    "fur2": "#F2B870",
+    "tailmid": "#FFE8C0",
+    "tip": "#FFFBF0",
+    "inner": "#C8805A",
+    "gem": "#8FC8F4",
+    "glow": "#FFD27A",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#A9804E"
+   }
+  }
+ ],
+ "profile": {
+  "locomotion": "ground",
+  "home": "clambed",
+  "bed": "clam_bed",
+  "farewellRoute": "walk",
+  "foods": [
+   "kelp_noodles",
+   "bubble_berries",
+   "sea_grapes",
+   "sea_lettuce_wraps",
+   "plankton_sprinkles",
+   "seafoam_pudding",
+   "pearl_melon",
+   "coral_candy",
+   "moon_jelly_drops",
+   "seaweed_chips",
+   "watermelon",
+   "melon",
+   "cucumber",
+   "blueberries",
+   "spring_water",
+   "mango_slices",
+   "rice_ball",
+   "cucumber_rolls",
+   "peas",
+   "banana",
+   "fruit_salad",
+   "pancakes",
+   "rice_bowl",
+   "plum_slices",
+   "orange_segments",
+   "noodle_soup",
+   "granola_bar",
+   "lemon",
+   "hot_sauce",
+   "pickle",
+   "olives",
+   "brussels_sprouts"
+  ],
+  "place": "cozy pearl clam",
+  "talents": [
+   "Master of Disguise",
+   "Bubble Blower",
+   "Shell Finder",
+   "Tide Song"
+  ],
+  "quirks": [
+   "blows happy bubbles",
+   "collects shiny shells",
+   "naps in a pearl clam",
+   "hums along with the waves"
+  ],
+  "game": "Shell Shuffle",
+  "talentArt": [
+   "Master of Disguise"
+  ]
+ },
+ "names": [
+  "Pebble",
+  "Shelly",
+  "Marina",
+  "Coral",
+  "Bubbles",
+  "Splash",
+  "Pearl",
+  "Wavelet",
+  "Kelpie",
+  "Sandy",
+  "Misty",
+  "Ripple",
+  "Dewdrop",
+  "Finn",
+  "Nori",
+  "Seaglass",
+  "Sunny",
+  "Lagoon",
+  "Puddle",
+  "Tidbit"
+ ],
+ "sound": {
+  "register": "D major pentatonic",
+  "octave": 4,
+  "timbre": "steel pan with a soft marimba, bubble-pop chimes and a wave shaker (octopus and seahorse add a glass-harmonica sparkle, the hermit crab a woodblock shell-tap)",
+  "key_shift": 0,
+  "voice": "tidelings_<mood>_<1-3>",
+  "signature": {
+   "bubble": "sfx/tidelings_bubble",
+   "splash": "sfx/tidelings_splash",
+   "shelltap": "sfx/tidelings_shelltap"
+  },
+  "lookChirps": {
+   "sea_otter": {
+    "sample": "tidelings_splash",
+    "moods": [
+     "happy",
+     "silly"
+    ],
+    "chance": 0.25
+   },
+   "seal": {
+    "sample": "tidelings_splash",
+    "moods": [
+     "happy",
+     "excited"
+    ],
+    "chance": 0.25
+   },
+   "dolphin": {
+    "sample": "tidelings_splash",
+    "moods": [
+     "excited",
+     "silly"
+    ],
+    "chance": 0.25
+   },
+   "sea_turtle": {
+    "sample": "tidelings_bubble",
+    "moods": [
+     "happy",
+     "sleepy"
+    ],
+    "chance": 0.2
+   },
+   "penguin": {
+    "sample": "tidelings_bubble",
+    "moods": [
+     "happy",
+     "silly"
+    ],
+    "chance": 0.25
+   },
+   "octopus": {
+    "sample": "tidelings_bubble",
+    "moods": [
+     "shy",
+     "happy"
+    ],
+    "chance": 0.25
+   },
+   "seahorse": {
+    "sample": "tidelings_bubble",
+    "moods": [
+     "happy",
+     "curious"
+    ],
+    "chance": 0.25
+   },
+   "hermit_crab": {
+    "sample": "tidelings_shelltap",
+    "moods": [
+     "happy",
+     "excited"
+    ],
+    "chance": 0.3
+   }
+  }
+ },
+ "music": {
+  "home": "bg_tidelings_<band>_loop",
+  "arrival": "tidelings_arrival",
+  "release": "tidelings_release",
+  "pet_motif": "tidelings_pet_motif",
+  "bondup_sting": "bondup_sting_tidelings",
+  "goodbye": {
+   "sea_otter": "goodbye_sea_otter",
+   "seal": "goodbye_seal",
+   "dolphin": "goodbye_dolphin",
+   "sea_turtle": "goodbye_sea_turtle",
+   "penguin": "goodbye_penguin",
+   "octopus": "goodbye_octopus",
+   "seahorse": "goodbye_seahorse",
+   "hermit_crab": "goodbye_hermit_crab"
+  },
+  "games": {
+   "pairs": "shell_shuffle",
+   "dig": "reef_rows",
+   "catch": "bubble_catch",
+   "stack": "sponge_tower",
+   "run": "current_glide_tidelings"
+  }
+ },
+ "aura": {
+  "source": "px/aura.json roles[<ramp id>]",
+  "ramps": [
+   "shallow-sky",
+   "driftwood",
+   "moon-pebble",
+   "kelp-garden",
+   "tuxedo-plum",
+   "lavender-ink",
+   "coral-crab",
+   "peach-shell",
+   "sea-glass",
+   "sunset-sand"
+  ],
+  "new_roles": "px/aura.json (Wave 6B: the 10 Tidelings palettes)",
+  "notes": {
+   "sheet": "px/fx/notes_tidelings.png",
+   "tints": [
+    "#72F6E4",
+    "#8CC8FF",
+    "#FFD27A",
+    "#FFB8C8"
+   ],
+   "row0": [
+    "#72F6E4",
+    "#3FB8C8"
+   ]
+  }
+ },
+ "sprites": {
+  "home": "px/tidelings_<look>_<pal>_f<0-3>.png (34 cols after tools/bake_tier2.py)",
+  "light": "..._light.png",
+  "events": "..._ev.png",
+  "walk": "..._walk.png",
+  "sleep": "px/tidelings_<look>_<pal>_sleep.png",
+  "family_base": "px/tidelings_<pal>_f<0-3>*.png (= sea otter)",
+  "icons": "px/origin/<animal>.png",
+  "source": "families_4_5/generate_preview.py (approved v4 rig) via tools/make_tidelings_sprites.py"
+ },
+ "words": {
+  "body": [
+   "fin",
+   "fins",
+   "flipper",
+   "flippers",
+   "whisker",
+   "whiskers",
+   "fur",
+   "furry",
+   "tail",
+   "tails",
+   "tentacle",
+   "tentacles",
+   "claw",
+   "claws",
+   "fluke",
+   "flukes",
+   "beak",
+   "snout",
+   "arf",
+   "bloop"
+  ],
+  "home": [
+   "clam",
+   "clams"
+  ]
+ },
+ "scene": {
+  "homeProp": "clambed",
+  "idleSpots": [
+   "shell",
+   "rock"
+  ],
+  "home": {
+   "k": "clambed",
+   "x": 116,
+   "y": 218
+  },
+  "tail": false,
+  "napSink": [
+   5,
+   3
+  ],
+  "borrow": {
+   "from": "slyte",
+   "rename": {
+    "log_mouth": "clam_bed"
+   },
+   "wpXY": {
+    "clam_bed": [
+     142,
+     248
+    ]
+   },
+   "titles": {
+    "clearing": "The tidepool cove",
+    "grove": "The kelp reef",
+    "meadow": "The lighthouse pier"
+   },
+   "dropActs": [],
+   "art": "tidelings_",
+   "dropWps": [
+    "lantern"
+   ]
+  }
+ },
+ "games": {
+  "memoryDeck": [
+   "shell",
+   "starfish",
+   "pearl",
+   "seaglass",
+   "kelp",
+   "conch",
+   "bubble",
+   "sanddollar",
+   "seagrapes",
+   "pebble"
+  ],
+  "runnerKind": "jump",
+  "runnerMode": "tidelings",
+  "builder": "garden",
+  "builderGame": "Reef Rows",
+  "cards": "px/mem/tidelings_<item>{,_glow,_flip}.png",
+  "runner": "px/run/[<look>/]<pal>/tidelings_<k>.png",
+  "home": "px/home/clambed_*.png + homes.json clambed",
+  "pairNames": {
+   "shell": "shells",
+   "starfish": "sea stars",
+   "pearl": "pearls",
+   "seaglass": "sea glass",
+   "kelp": "kelp",
+   "conch": "conch shells",
+   "bubble": "bubbles",
+   "sanddollar": "sand dollars",
+   "seagrapes": "sea grapes",
+   "pebble": "pebbles",
+   "tidelings_token": "Tidelings"
+  },
+  "token": "tidelings_token",
+  "style": "ground",
+  "builderMode": "dig",
+  "titles": {
+   "pairs": "Shell Shuffle",
+   "dig": "Reef Rows",
+   "run": "Current Glide",
+   "catch": "Bubble Catch",
+   "stack": "Sponge Tower"
+  },
+  "icons": {
+   "pairs": "🐚",
+   "dig": "🪸",
+   "catch": "🫧",
+   "run": "🌊",
+   "stack": "🧽"
+  },
+  "units": {
+   "catch": "treats",
+   "stack": "sponges"
+  },
+  "catchBanner": "BUBBLE TIME!",
+  "stackItem": "sponge",
+  "digLabel": "Best reef",
+  "digWords": {
+   "board": "Reef",
+   "meter": "brighter",
+   "big": "Big reef!",
+   "done": "grown",
+   "memory": "We grew the reef, {n} rows"
+  },
+  "stackBase": "px/stack/raft_base.png",
+  "catchArt": {
+   "bg": "px/scenes/tidelings_grove_day.png",
+   "canopy": "px/catch/surface.png"
+  },
+  "runArt": "ocean",
+  "builderBg": [
+   [
+    "#9EE3E0",
+    "#A8E8E4"
+   ],
+   [
+    "#86D6D8",
+    "#90DCDC"
+   ],
+   [
+    "#72C8D0",
+    "#7CCED4"
+   ]
+  ],
+  "builderArt": "reef"
+ },
+ "icon_fallback": "sea_otter",
+ "creature": {
+  "title": "The Sunny Tidepool Swimmer",
+  "badge": "🐚",
+  "bg": "fox-bg",
+  "foods": [
+   "🍜 wiggly kelp noodles",
+   "🫧 fizzy bubble berries",
+   "🍇 sea-grape clusters"
+  ],
+  "neutral": [
+   "🍈 pearl-melon slice"
+  ],
+  "place": "cozy pearl clam",
+  "release": "the open sea",
+  "treasure": "shiny shell",
+  "token": "shell",
+  "pathIcon": "🐚",
+  "sign": "🐚 a little sea-glass mobile by the pearl clam",
+  "talents": [
+   "Master of Disguise",
+   "Bubble Blower",
+   "Shell Finder",
+   "Tide Song"
+  ],
+  "trust": "snuggles down into the pearl clam with a happy sigh",
+  "quirks": [
+   "blows happy bubbles",
+   "collects shiny shells",
+   "naps in a pearl clam",
+   "hums along with the waves"
+  ],
+  "game": "Shell Shuffle"
+ },
+ "coats": [
+  "#8FC8F4",
+  "#A8744E",
+  "#C8D2E8",
+  "#7ACF9A",
+  "#4A4A78"
+ ],
+ "ui": {
+  "homeTitle": "pearl clam",
+  "awayTreasure": "I found you a shiny shell in the tide pool",
+  "postcardScene": "cove",
+  "pathIndex": 4,
+  "conversations": {
+   "where_from": "tidelings_where_from_v2",
+   "almost_ready": "tidelings_almost_ready"
+  },
+  "keepsake": {
+   "type": "songshell",
+   "art": "px/fw/songshell.png",
+   "hint": "song shell",
+   "emoji": "🐚",
+   "index": 4
+  },
+  "tokenEmoji": "🐚",
+  "afterTitle": "The tidepool cove",
+  "moonCall": "La-la-splash!",
+  "homeLabel": "Our pearl clam",
+  "gift": {
+   "emoji": "🐚",
+   "name": "a shiny shell"
+  },
+  "echoOf": "I'm the Echo of a sea animal, small and splashy!"
+ },
+ "looks": [
+  "sea_otter",
+  "seal",
+  "dolphin",
+  "sea_turtle",
+  "penguin",
+  "octopus",
+  "seahorse",
+  "hermit_crab"
+ ],
+ "look": "sea animals (otter-like)",
+ "palettes": [
+  "shallow-sky",
+  "driftwood",
+  "moon-pebble",
+  "kelp-garden",
+  "tuxedo-plum",
+  "lavender-ink",
+  "coral-crab",
+  "peach-shell",
+  "sea-glass",
+  "sunset-sand"
+ ],
+ "foods": {
+  "tiers": {
+   "kelp_noodles": "favorite_pool",
+   "bubble_berries": "favorite_pool",
+   "sea_grapes": "favorite_pool",
+   "sea_lettuce_wraps": "love",
+   "plankton_sprinkles": "love",
+   "seafoam_pudding": "love",
+   "pearl_melon": "love",
+   "coral_candy": "love",
+   "moon_jelly_drops": "love",
+   "seaweed_chips": "love",
+   "watermelon": "love",
+   "melon": "love",
+   "cucumber": "like",
+   "blueberries": "like",
+   "spring_water": "like",
+   "mango_slices": "like",
+   "rice_ball": "like",
+   "cucumber_rolls": "like",
+   "peas": "like",
+   "banana": "like",
+   "fruit_salad": "like",
+   "pancakes": "like",
+   "rice_bowl": "okay",
+   "plum_slices": "okay",
+   "orange_segments": "okay",
+   "noodle_soup": "okay",
+   "granola_bar": "okay",
+   "lemon": "not_for_me",
+   "hot_sauce": "not_for_me",
+   "pickle": "not_for_me",
+   "olives": "not_for_me",
+   "brussels_sprouts": "not_for_me"
+  },
+  "new": [
+   {
+    "id": "kelp_noodles",
+    "name": "kelp noodles",
+    "emoji": "🍜",
+    "group": "kid",
+    "taste": "favorite_pool",
+    "eat_style": "slurp",
+    "delivery": "plate",
+    "icon": "i_kelp_noodles"
+   },
+   {
+    "id": "bubble_berries",
+    "name": "bubble berries",
+    "emoji": "🫧",
+    "group": "fruit",
+    "taste": "favorite_pool",
+    "eat_style": "nibble",
+    "delivery": "float",
+    "icon": "i_bubble_berries"
+   },
+   {
+    "id": "sea_grapes",
+    "name": "sea-grape clusters",
+    "emoji": "🍇",
+    "group": "fruit",
+    "taste": "favorite_pool",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_sea_grapes"
+   },
+   {
+    "id": "sea_lettuce_wraps",
+    "name": "sea-lettuce wraps",
+    "emoji": "🥬",
+    "group": "veg",
+    "taste": "love",
+    "eat_style": "crunch",
+    "delivery": "plate",
+    "icon": "i_sea_lettuce_wraps"
+   },
+   {
+    "id": "plankton_sprinkles",
+    "name": "plankton sprinkles",
+    "emoji": "✨",
+    "group": "kid",
+    "taste": "love",
+    "eat_style": "lick",
+    "delivery": "plate",
+    "icon": "i_plankton_sprinkles"
+   },
+   {
+    "id": "seafoam_pudding",
+    "name": "seafoam pudding",
+    "emoji": "🍮",
+    "group": "treat",
+    "taste": "love",
+    "eat_style": "lick",
+    "delivery": "plate",
+    "icon": "i_seafoam_pudding"
+   },
+   {
+    "id": "pearl_melon",
+    "name": "pearl-melon slices",
+    "emoji": "🍈",
+    "group": "fruit",
+    "taste": "love",
+    "eat_style": "slurp",
+    "delivery": "drop",
+    "icon": "i_pearl_melon"
+   },
+   {
+    "id": "coral_candy",
+    "name": "coral-candy rocks",
+    "emoji": "🍬",
+    "group": "treat",
+    "taste": "love",
+    "eat_style": "crunch",
+    "delivery": "float",
+    "icon": "i_coral_candy"
+   },
+   {
+    "id": "moon_jelly_drops",
+    "name": "moon-jelly drops",
+    "emoji": "🍡",
+    "group": "treat",
+    "taste": "love",
+    "eat_style": "nibble",
+    "delivery": "float",
+    "icon": "i_moon_jelly_drops"
+   },
+   {
+    "id": "seaweed_chips",
+    "name": "rainbow seaweed chips",
+    "emoji": "🌈",
+    "group": "kid",
+    "taste": "love",
+    "eat_style": "crunch",
+    "delivery": "plate",
+    "icon": "i_seaweed_chips"
+   },
+   {
+    "id": "mango_slices",
+    "name": "mango slices",
+    "emoji": "🥭",
+    "group": "fruit",
+    "taste": "like",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_mango"
+   },
+   {
+    "id": "plum_slices",
+    "name": "plum slices",
+    "emoji": "🟣",
+    "group": "fruit",
+    "taste": "okay",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_plum"
+   },
+   {
+    "id": "cucumber_rolls",
+    "name": "cucumber rice rolls",
+    "emoji": "🥒",
+    "group": "kid",
+    "taste": "like",
+    "eat_style": "nibble",
+    "delivery": "plate",
+    "icon": "i_cucumber_rolls"
+   }
+  ],
+  "_note": "Wave 6B Tidelings: fantasy sea foods (all plant-based; never fish or shellfish) plus a few kid foods borrowed by id."
+ }
+}

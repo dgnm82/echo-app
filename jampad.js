@@ -26,7 +26,7 @@ const TEMPOS=[
 const NOTE_STEPS=[0,1,2,4,5,7,8,9];
 const NOTE_LABELS=['Do','Re','Mi','Sol','La',"Do'","Re'","Mi'"];
 const NOTE_COLORS=['#FF7B89','#FF9E64','#FFD166','#6EE7B7','#5CC8FF','#8B9BFF','#C084FC','#F472B6'];
-const DO_MIDI={slyte:62,twitchel:65,whimber:70,cloverkin:67};
+const DO_MIDI={slyte:62,twitchel:65,whimber:70,cloverkin:67,tidelings:62};
 const SCALE=[0,2,4,5,7,9,11];
 
 const INSTRUMENTS=[
@@ -53,7 +53,7 @@ const INSTRUMENTS=[
 ];
 // Phase 2 song toy "Echo Harmony" (earned in 3 different games): the Echo hums a soft third above every melody note (a third below on
 // the top notes with no sample: same limits as the Echo It Back duet payoff). Off until the child switches it on; never shown before earned.
-const HARM_TOP={whimber:6,twitchel:9,cloverkin:9};
+const HARM_TOP={whimber:6,twitchel:9,cloverkin:9,tidelings:9};
 const harmStep=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
 const harmonyEarned=()=>!!(W.SongJar&&W.SongJar.jamUnlocks&&W.SongJar.jamUnlocks().includes('echo_harmony'));
 const INST_MAP=Object.fromEntries(INSTRUMENTS.map(x=>[x.id,x]));

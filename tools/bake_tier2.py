@@ -7,9 +7,14 @@ Home sheets px/<family>[_<look>]_<pal>_f<fl>.png (28 cols) get:
       Purrlings (twitchel) 28..31 biscuits: alternating kneading front paws + content closed eyes
       Wingsongs (whimber)  28..31 head tilt: lean right, lean further, lean left, lean further
       Howlings  (slyte)    28..31 tail chase: tail swings out/low, head turns toward it (twice)
+      Cloverkin (Wave 6)   28..31 ear-wiggle hop: ear flick, ear flick, a little happy hop, happy landing
+      Tidelings (Wave 6B)  28..31 bubble-bob: blows a bubble, bobs as it rises, fin wiggles while more bubbles float up
       all families         32..33 dance: paws/wings raised + happy eyes, then a swaying happy bounce
+                           (Cloverkin / Tidelings: a happy bounce-sway that never leaves the 48x48 cell)
 Stage-1 light sheets (_light.png, 6 cols) get the richer eyes only.
-Run from a clean checkout of the pre-Tier-2 sheets (idempotent: already-baked sheets are skipped).
+Cloverkin / Tidelings eyes are small dots with one shine pixel: they get a warm lower glint + a soft second sparkle.
+Idempotent: a home sheet that already has 34 cols is skipped, and its _light sheet is enriched only in the same run as its
+home sheet (so re-running never double-brightens eyes).
 """
 import glob, os, sys
 from PIL import Image
@@ -157,6 +162,73 @@ def sway(f,dx):
       if p[3]>0 and 0<=x+dx<48: g.putpixel((x+dx,y),p)
   return g
 
+# ---- Wave 6 / 6B families: Cloverkin + Tidelings
+NEW_FAMS=('cloverkin','tidelings')
+SHINE=((255,255,255),(255,246,240))
+def small_eyes(f):
+  res=[]
+  for c in comps(f,lambda p:p[3]>0 and lum(p)<260):
+    xs=[p[0] for p in c];ys=[p[1] for p in c]
+    x0,y0,x1,y1=min(xs),min(ys),max(xs),max(ys)
+    if not(1<=x1-x0+1<=5 and 2<=y1-y0+1<=6) or y0<4 or y1>40: continue
+    near=[(x,y) for x in range(x0-1,x1+2) for y in range(y0-1,y1+2) if 0<=x<48 and 0<=y<48 and f.getpixel((x,y))[3]>0 and f.getpixel((x,y))[:3] in SHINE]
+    if near: res.append((c,near))
+  return res
+def enrich_small(f):
+  f=f.copy();n=0
+  for c,near in small_eyes(f):
+    ymax=max(p[1] for p in c)
+    for p in c:
+      if p[1]==ymax: f.putpixel(p,mix(f.getpixel(p),(255,214,150),0.42));n+=1
+    lo=[p for p in c if p[1]==ymax-1]
+    if lo and len(c)>=4:
+      q=max(lo,key=lambda p:p[0]); f.putpixel(q,mix(f.getpixel(q),(150,200,255),0.30))
+  return f,n
+def enrich_new(f):
+  g=enrich(f)
+  if g.tobytes()!=f.tobytes(): return g
+  return enrich_small(f)[0]
+def shift(f,dy,dx=0):
+  g=Image.new('RGBA',(48,48),T); g.paste(f,(dx,dy)); return g
+def top_margin(fr):
+  return min(c.getbbox()[1] for c in fr if c.getbbox())
+BUB_O=(110,196,228,255);BUB_W=(255,255,255,255);BUB_I=(196,240,255,255)
+def free(f,x,y,w,h):
+  for yy in range(y-1,y+h+1):
+    for xx in range(x-1,x+w+1):
+      if not(0<=xx<48 and 0<=yy<48) or f.getpixel((xx,yy))[3]>0: return False
+  return True
+def bubble(f,x,y,big):
+  if big:
+    for (dx,dy) in ((1,0),(2,0),(0,1),(3,1),(0,2),(3,2),(1,3),(2,3)): f.putpixel((x+dx,y+dy),BUB_O)
+    f.putpixel((x+1,y+1),BUB_W)
+  else:
+    f.putpixel((x,y),BUB_O);f.putpixel((x+1,y),BUB_I);f.putpixel((x,y+1),BUB_I);f.putpixel((x+1,y+1),BUB_O)
+def bubbles(f,rise):
+  """blow bubbles into the empty water above / beside the head; rise = how far they have floated (0..3)"""
+  g=f.copy();placed=0
+  for (tx,ty,big) in ((40,14,True),(36,6,False),(43,4,False)):
+    ty=ty-rise*3;best=None
+    for y in range(1,44):
+      for x in range(1,44):
+        w=4 if big else 2
+        if free(g,x,y,w,w):
+          d=abs(x-tx)+abs(y-ty)*1.2
+          if best is None or d<best[0]: best=(d,x,y)
+    if best and best[0]<20: bubble(g,best[1],best[2],big);placed+=1
+    if rise==0: break
+  return g
+def new_quirk(fam,fr,happy,f0):
+  m=top_margin(fr)
+  if fam=='cloverkin':
+    h=min(2,m)
+    return [fr[7],shift(fr[8],-min(1,m)),shift(happy,-h),happy]
+  b=min(1,m)
+  return [bubbles(f0,0),bubbles(shift(f0,-b),1),bubbles(fr[9],2),bubbles(shift(fr[10],-b),3)]
+def new_dance(fr,happy):
+  m=top_margin(fr)
+  return [shift(sway(happy,-1),-min(2,m)),sway(happy,1)]
+
 def frames(im):
   return [im.crop((c*48,0,c*48+48,48)) for c in range(im.width//48)]
 
@@ -164,6 +236,12 @@ def bake_home(path):
   im=Image.open(path).convert('RGBA')
   if im.width!=28*48: return False
   fam=os.path.basename(path).split('_')[0]
+  if fam in NEW_FAMS:
+    fr=[enrich_new(f) for f in frames(im)]
+    cols=fr+new_quirk(fam,fr,fr[11],fr[0])+new_dance(fr,fr[11])
+    out=Image.new('RGBA',(len(cols)*48,48),T)
+    for i,c in enumerate(cols): out.paste(c,(i*48,0))
+    out.save(path,optimize=True); return True
   fr=[enrich(f) for f in frames(im)]
   f0=fr[0]; happy=fr[11]
   if fam=='twitchel': q=[biscuits(f0,happy,p) for p in range(4)]
@@ -178,14 +256,15 @@ def bake_home(path):
 
 def bake_light(path):
   im=Image.open(path).convert('RGBA')
+  fam=os.path.basename(path).split('_')[0]
   fr=frames(im); out=Image.new('RGBA',im.size,T)
-  for i,c in enumerate(fr): out.paste(enrich(c),(i*48,0))
+  for i,c in enumerate(fr): out.paste(enrich_new(c) if fam in NEW_FAMS else enrich(c),(i*48,0))
   out.save(path,optimize=True); return True
 
 if __name__=='__main__':
   n=l=0
   for p in sorted(glob.glob(os.path.join(PX,'*_f[0-3].png'))):
-    if os.path.basename(p).split('_')[0] in ('slyte','twitchel','whimber'): n+=bake_home(p)
-  for p in sorted(glob.glob(os.path.join(PX,'*_f[0-3]_light.png'))):
-    if os.path.basename(p).split('_')[0] in ('slyte','twitchel','whimber'): l+=bake_light(p)
+    if os.path.basename(p).split('_')[0] in ('slyte','twitchel','whimber')+NEW_FAMS and bake_home(p):
+      n+=1; lp=p[:-4]+'_light.png'
+      if os.path.exists(lp): l+=bake_light(lp)
   print('baked home sheets',n,'light sheets',l)

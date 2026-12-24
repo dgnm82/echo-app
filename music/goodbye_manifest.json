@@ -888,6 +888,78 @@
    "key": "G major",
    "bpm": 92,
    "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "sea_otter",
+   "file": "goodbye_sea_otter",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "seal",
+   "file": "goodbye_seal",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "dolphin",
+   "file": "goodbye_dolphin",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "sea_turtle",
+   "file": "goodbye_sea_turtle",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "penguin",
+   "file": "goodbye_penguin",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "octopus",
+   "file": "goodbye_octopus",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "seahorse",
+   "file": "goodbye_seahorse",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "hermit_crab",
+   "file": "goodbye_hermit_crab",
+   "family": "Tidelings",
+   "palette": "tidelings",
+   "key": "D major",
+   "bpm": 88,
+   "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
   }
  ]
 }

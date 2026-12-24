@@ -33,7 +33,7 @@ function matchTune(asked,answered){const A=norm(asked),B=norm(answered);
   if(B.length===A.length){let d=0;for(let i=0;i<A.length;i++)if(A[i]!==B[i])d++;if(d===1||(A.length>1&&contour(A)===contour(B)))return 'close'}   // one note off / right shape
   if(B.length===A.length+1)for(let i=0;i<B.length;i++)if(eq(A,B.slice(0,i).concat(B.slice(i+1))))return 'close';   // one extra or repeated note
   return 'new'}
-const doMidi=fam=>((DATA&&DATA.do_midi)||{slyte:62,whimber:70,twitchel:65,cloverkin:67})[fam];
+const doMidi=fam=>((DATA&&DATA.do_midi)||{slyte:62,whimber:70,twitchel:65,cloverkin:67,tidelings:62})[fam];
 function midiOf(fam,s){const [d,o]=fromStep(s);return doMidi(fam)+MAJ[d-1]+12*o}
 const midiOfNote=(fam,x)=>doMidi(fam)+MAJ[x[0]-1]+12*(x[1]||0)+(x[3]||0);   // a Song v2 note [degree, octave, ticks, acc]
 const fileOfMidi=(fam,m)=>spell(fam,m).replace('#','s');
@@ -115,7 +115,7 @@ function simulateRounds(o){const out=[];let last=o.lastSeq||null,seed=o.seed0||0
 // Only prov_status "ok" tunes ever play (build_songbook.py holds back edition_check; test-songbook.js fails if one ships).
 let SB=null;
 function sbTunes(fam,sb){const B=sb||SB;const L=(B&&Array.isArray(B[fam]))?B[fam]:[];return L.filter(t=>t&&t.id&&t.prov_status==='ok'&&Song.valid(t.echo)&&Array.isArray(t.child)&&t.child.length&&t.child.every(Song.valid))}
-const sbById=(id,sb)=>{const B=sb||SB;if(!B)return null;for(const f of ['slyte','whimber','twitchel','cloverkin'])for(const t of sbTunes(f,B))if(t.id===id)return Object.assign({fam:f},t);return null};
+const sbById=(id,sb)=>{const B=sb||SB;if(!B)return null;for(const f of ['slyte','whimber','twitchel','cloverkin','tidelings'])for(const t of sbTunes(f,B))if(t.id===id)return Object.assign({fam:f},t);return null};
 // the child's part, cut to the length they're on: the first `len` notes of the allowed phrases joined (ML: songbook.phrases, max_distinct).
 // <= 8 notes: one tune; longer: phrase by phrase at the child phrase boundaries. null = not for this child yet.
 function sbChild(t,len,lv,lim){lim=lim||{max_distinct:4,phrases:1};if(!t||(t.min_ml||1)>lv)return null;const P=t.child.slice(0,Math.max(1,lim.phrases|0));
@@ -229,7 +229,7 @@ function ancStage(fam,echoNotes,playPads){const seen=new Map();
 // the groove: one soft beat per quarter note at bpm (half-time above 132 so fast Ancient Echoes stay gentle); beat 1 of each bar is the
 // bass note (do, an octave down), the others a lighter tick. Pure: [{t (s), bass}]
 function groovePlan(bpm,beats){const b=bpm>132?bpm/2:bpm,q=60/b,out=[];for(let i=0;i<beats;i++)out.push({t:i*q,bass:i%4===0});return out}
-const HARM_TOP={whimber:6,twitchel:9,cloverkin:9};   // highest step whose third above (step+2) has a sample in music/notes (slyte: all)
+const HARM_TOP={whimber:6,twitchel:9,cloverkin:9,tidelings:9};   // highest step whose third above (step+2) has a sample in music/notes (slyte: all)
 const sbTune=(t,c)=>({id:'anc:'+t.id,n:c.n,phrases:c.phrases,labels:c.labels,bpm:sbBpm(t),ancient:t});   // the round's Ancient Echo tune (pure: tools/test-songbook.js)
 // ---------------------------------------------------------------- PadInput (lock 3): several fingers, one live pad per pointer
 function PadInput(root,opt){const live=new Map(),doc=root.ownerDocument||document;

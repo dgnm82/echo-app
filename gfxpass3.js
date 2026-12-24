@@ -24,7 +24,24 @@ function isNight(s){if(nightOv!=null)return nightOv;const w=wrapOf(s);return !!(
 function isDusk(s){const w=wrapOf(s);return !!(w&&w.dataset.tod==='cozy_dusk'&&w.dataset.scenery!=='night')}
 
 const COUNT={spring:9,summer:8,autumn:8,winter:12};
+// Wave 6B: the Tidelings cove (den data-set 'cove') adds its own sea life on top of the season: lagoon bubbles rising to the
+// surface, sun glints shimmering on the water and, at night, teal bioluminescent motes breathing in the lagoon (#sc px y 170..240)
+const LAG_TOP=170,LAG_BOT=240;let sea=[],seaOn=false;
+function seedSea(night){sea=[];if(!seaOn)return;const low=lowFx();
+  for(let i=0;i<(low?2:6);i++)sea.push({k:'b',x:6+Math.random()*168,y:LAG_TOP+Math.random()*(LAG_BOT-LAG_TOP),vy:-(5+Math.random()*5),ph:Math.random()*6.28,r:i%3?1:2});
+  for(let i=0;i<(low?3:10);i++)sea.push({k:'g',x:4+Math.random()*170,y:LAG_TOP+3+Math.random()*(LAG_BOT-LAG_TOP-8),ph:Math.random()*6.28,w:2+(i%2)});
+  if(night)for(let i=0;i<(low?3:9);i++)sea.push({k:'n',x:6+Math.random()*168,y:LAG_TOP+6+Math.random()*(LAG_BOT-LAG_TOP-10),vx:(Math.random()-.5)*3,ph:Math.random()*6.28})}
+function drawSea(dt,night){const low=lowFx();
+  for(const p of sea){if(!low){p.ph+=dt*(p.k==='g'?2.4:1.6);if(p.k==='b'){p.y+=p.vy*dt;p.x+=Math.sin(p.ph)*2*dt;if(p.y<LAG_TOP){p.y=LAG_BOT;p.x=6+Math.random()*168}}
+      if(p.k==='n'){p.x+=p.vx*dt;if(p.x<4||p.x>176)p.vx=-p.vx}}
+    const x=Math.round(p.x),y=Math.round(p.y);
+    if(p.k==='b'){cx.globalAlpha=night?.55:.8;cx.fillStyle=night?'#BFF6FF':'#FFFFFF';   // bubble ring
+      if(p.r>1){cx.fillRect(x,y-1,2,1);cx.fillRect(x,y+2,2,1);cx.fillRect(x-1,y,1,2);cx.fillRect(x+2,y,1,2);cx.fillRect(x,y,1,1)}else{cx.fillRect(x,y,2,2);cx.globalAlpha*=.6;cx.fillStyle='#7FD8F0';cx.fillRect(x+1,y+1,1,1)}}
+    else if(p.k==='g'){const a=Math.max(0,Math.sin(p.ph));if(a<.15)continue;cx.globalAlpha=(night?.35:.85)*a;cx.fillStyle=night?'#CFE6FF':'#FFFFFF';cx.fillRect(x,y,p.w,1)}   // water shimmer glint
+    else{const a=.45+.55*(.5+.5*Math.sin(p.ph));cx.globalAlpha=a*.5;cx.fillStyle='#3FF2D8';cx.fillRect(x-1,y-1,4,4);cx.globalAlpha=a;cx.fillStyle='#C8FFF6';cx.fillRect(x,y,2,2)}}   // bioluminescence
+  cx.globalAlpha=1}
 function seedParts(se,night){
+  seedSea(night);
   parts=[];const low=lowFx();let n=COUNT[se]||0;
   if(se==='summer'&&night)n=0;            // summer motes are sunlit: daytime only
   if(low)n=Math.min(n,3);
@@ -55,6 +72,7 @@ function drawParts(dt,se,night){
       cx.fillStyle=p.c;if(p.i%3===0){cx.fillRect(x,y-1,1,3);cx.fillRect(x-1,y,3,1)}else cx.fillRect(x,y,2,2)}
   }
   cx.globalAlpha=1;
+  if(sea.length)drawSea(dt,night);
 }
 
 // fireflies: positions in #sc px, on the grass beside the Echo.
@@ -65,7 +83,7 @@ const FLY_BANDS=[[2,64-FLY_SIZE],[116,178-FLY_SIZE]];   // [lo, hi] for the left
 function mountFlies(on){
   if(!on){if(flyWrap){flyWrap.remove();flyWrap=null}flies=[];return}
   if(flyWrap&&flyWrap.parentNode===sc)return;
-  flyWrap=D.createElement('div');flyWrap.className='g3flies';flyWrap.setAttribute('aria-hidden','false');
+  flyWrap=D.createElement('div');flyWrap.className='g3flies'+(seaOn?' sea':'');flyWrap.setAttribute('aria-hidden','false');
   flies=[];
   for(let i=0;i<FLY_N;i++){
     const b=D.createElement('button');b.type='button';b.className='g3fly';b.tabIndex=-1;b.setAttribute('aria-label','Firefly '+(i+1));
@@ -85,10 +103,10 @@ function stepFlies(dt){if(lowFx())return;for(const f of flies){f.ph+=dt*1.6;f.ph
   if(f.y<FLY_TOP){f.y=FLY_TOP;f.vy=Math.abs(f.vy)}if(f.y>FLY_BOT){f.y=FLY_BOT;f.vy=-Math.abs(f.vy)}
   placeFly(f)}}
 
-function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':k==='lamb'||k==='cloverkin'?'cloverkin':'slyte'}catch(e){return 'slyte'}}
+function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':k==='lamb'||k==='cloverkin'?'cloverkin':k==='otter'||k==='tidelings'?'tidelings':'slyte'}catch(e){return 'slyte'}}
 function chime(k){
   try{const M=W.Music;if(!M||!M.oneShot)return false;const f=fam(),H=W.ENV_HOTSPOTS;
-    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5'],cloverkin:['d5','e5','g5']}[f];
+    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5'],cloverkin:['d5','e5','g5'],tidelings:['d5','e5','f#5']}[f];
     const nm=names[k%names.length];
     let sp=H&&H.closestSample?H.closestSample(f,nm):{sample:'notes/'+f+'_'+nm.replace('#','s'),rate:1};
     return !!M.oneShot(sp.sample,{vol:.3,rate:sp.rate||1})}catch(e){return false}   // oneShot returns null while music is muted
@@ -126,7 +144,7 @@ function sync(){
   const w=wrapOf(s),night=isNight(s),se=season(),key=[se,night?'n':'d',lowFx()?'l':'a',w.dataset.set||'',w.className].join('|');
   if(s!==sc||key!==mode){
     if(s!==sc){unmount();sc=s}
-    mode=key;ensureCanvas();seedParts(se,night&&!isDusk(s));
+    mode=key;seaOn=w.dataset.set==='cove';ensureCanvas();seedParts(se,night&&!isDusk(s));
     cv.dataset.season=se;cv.dataset.night=night?'1':'0';
     mountFlies(night&&!w.classList.contains('room-wrap'));
     drawParts(0,se,night);
@@ -170,7 +188,7 @@ W.GFX3={SEASONS,seasonOfMonth,season,lowFx,trail,pulse,
   setSeason(s){seasonOv=SEASONS.includes(s)?s:null;mode='';sync();return season()},
   setNight(v){nightOv=v==null?null:!!v;mode='';sync();return nightOv},
   refresh(){mode='';sync()},
-  state(){return {season:season(),mounted:!!(cv&&cv.isConnected),particles:parts.length,night:!!(cv&&cv.dataset.night==='1'),
+  state(){return {season:season(),mounted:!!(cv&&cv.isConnected),particles:parts.length,sea:sea.length,night:!!(cv&&cv.dataset.night==='1'),
     fireflies:flies.filter(f=>f.el.isConnected).map(f=>({x:Math.round(f.x+11),y:Math.round(f.y+11)})),flyTaps,lastFly,trailCount,lastTrail,lowFx:lowFx()}},
   tapFirefly(i){const f=flies[i||0];if(!f)return null;tapFly(f);return lastFly}};
 })(typeof window!=='undefined'?window:globalThis);

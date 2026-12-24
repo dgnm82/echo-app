@@ -347,6 +347,8 @@ canvas.aura{position:absolute;left:-13px;top:-13px;width:74px;height:65px;pointe
 .home-log{width:84px;height:46px}.home-log>i,.home-log>canvas{width:84px;height:46px}.home-hollow{width:64px;height:112px}.home-hollow>i,.home-hollow>canvas{width:64px;height:112px}
 .home-haynest{width:45px;height:25px}.home-haynest.nestled .hf,.home-haynest.nestled .hgo{z-index:3}#sc .home-haynest.nestled~#cr{z-index:2!important} .home-haynest>i,.home-haynest>canvas{width:45px;height:25px}
 .scene>.home-haynest.nestled{z-index:auto}   /* .scene>:not(.bg) gives #home z 1, which trapped the front lip under the sleeper (#cr z 2): let back (z 1) < sleeper < front lip (z 3) */
+.home-clambed{width:52px;height:32px}.home-clambed.nestled .hf,.home-clambed.nestled .hgo{z-index:3}#sc .home-clambed.nestled~#cr{z-index:2!important} .home-clambed>i,.home-clambed>canvas{width:52px;height:32px}
+.scene>.home-clambed.nestled{z-index:auto}   /* Tidelings clam bed: same open-bed layering as the hay nest (back z 1 < sleeper z 2 < front lip z 3) */
 .home-basket{width:72px;height:40px}.home-basket>i,.home-basket>canvas{width:72px;height:40px}   /* Purrlings: homes.json basket size */
 .home-basket_room{width:56px;height:30px}.home-basket_room>i,.home-basket_room>canvas{width:56px;height:30px}.home-den,.home-den_wild{width:70px;height:46px}.home-den>i,.home-den>canvas,.home-den_wild>i,.home-den_wild>canvas{width:70px;height:46px}   /* H4: homes.json sizes (Pixal homes_batchH) */
 .home .hb,.home .hgi{z-index:1}.home .hf,.home .hgo{z-index:1}.home.in .hf,.home.in .hgo,.home .htail{z-index:3}#sc .home.in~#cr,#sc #cr{z-index:2}
@@ -439,9 +441,9 @@ canvas.den-motes{position:absolute;left:-8px;top:-8px;width:196px;height:336px;z
 /* Batch H (PM, Oct 25): family-first picker. Pixal's ios_design docs give no layout for this step, so it is tightened into a
    centred 3-row stack: each family card is a wide row (icon + full name), so "Howlings / Wingsongs / Purrlings" never clip
    (they needed 58-66 art px in a 52 px column) and the cards sit in the starfield instead of leaving it empty. */
-.orgrid.orfamgrid{grid-template-columns:1fr;gap:8px;width:128px;margin:14px auto 0}
-.orcard.orfamcard{width:100%;height:46px;flex-direction:row;justify-content:flex-start;gap:8px;padding:0 8px}
-.orcard.orfamcard i{flex:0 0 36px;width:36px;height:36px}
+.orgrid.orfamgrid{grid-template-columns:1fr;gap:5px;width:128px;margin:10px auto 0}   /* Wave 6B: 5 family cards fit above Next at 375x667 */
+.orcard.orfamcard{width:100%;height:40px;flex-direction:row;justify-content:flex-start;gap:8px;padding:0 8px}
+.orcard.orfamcard i{flex:0 0 32px;width:32px;height:32px}
 .orcard.orfamcard span{font-size:10px;letter-spacing:0;white-space:nowrap;min-height:0;line-height:10px;max-width:none;overflow:visible}
 .ttl.biome .ttecho{display:none}   /* PM (Oct 25): the diorama cast (on Pixal anchors) replaces the floating legacy title Echoes */
 .scene.ttl .ttsprites{position:absolute!important;left:0!important;top:0!important;width:180px!important;height:320px!important;margin:0!important;transform:none!important}   /* PM (Oct 25): a generic .scene.ob div rule made this container relative at the centre (+90,+6 art px), so the title cast drew off its anchors */
@@ -524,6 +526,8 @@ html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.lowfx .den-moon-
 @media (prefers-reduced-motion:reduce){.den-flies,.den-moon-glow,.den-night-star::before,.env-star-glow,.env-star-core,.env-star-spark,#sc .creature#cr .px-echo{animation:none!important}}
 /* Purrling Meadow Dash: the speech bubble sits clearly below the burst dots + momentum bar (which end ~6px into #gs) */
 .rungame.purrdash .bubble{top:22px!important}
+.rungame.purrdash.tidedash .bubble{top:auto!important;bottom:16px!important}   /* Wave 6B Current Glide: Echo swims through the upper water, so its words sit on the seabed sand below the play area */
+.rungame.purrdash.tidedash .bubble::after{bottom:auto;top:-2px;transform:scaleY(-1)}   /* ...with the tail pointing up at the water */
 /* Wave 3: the house cat's layered room scenery (same geometry as .den-wrap; its own class so indoor checks still see no outdoor den) */
 .room-wrap{position:absolute;left:0;top:-57px;width:180px;height:320px;overflow:hidden;pointer-events:none;z-index:0;isolation:isolate}
 

@@ -6,7 +6,8 @@
   "slyte": 62,
   "whimber": 70,
   "twitchel": 65,
-  "cloverkin": 67
+  "cloverkin": 67,
+  "tidelings": 62
  },
  "motifs": {
   "copy": {
@@ -70,6 +71,18 @@
       0,
       12
      ]
+    ],
+    "tidelings": [
+     [
+      5,
+      0,
+      12
+     ],
+     [
+      3,
+      0,
+      12
+     ]
     ]
    },
    "samples": {
@@ -88,6 +101,10 @@
     "cloverkin": [
      "cloverkin_d5",
      "cloverkin_b4"
+    ],
+    "tidelings": [
+     "tidelings_a4",
+     "tidelings_gb4"
     ]
    }
   },
@@ -316,6 +333,58 @@
       0,
       12
      ]
+    ],
+    "tidelings": [
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ]
     ]
    },
    "samples": {
@@ -366,6 +435,18 @@
      "cloverkin_g4",
      "cloverkin_g4",
      "cloverkin_g4"
+    ],
+    "tidelings": [
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4",
+     "tidelings_d4"
     ]
    }
   },
@@ -511,6 +592,38 @@
        "cloverkin_b5"
       ]
      }
+    ],
+    "tidelings": [
+     {
+      "low": [
+       1,
+       1
+      ],
+      "high": [
+       5,
+       1
+      ],
+      "interval": "perfect 5th (do-sol)",
+      "samples": [
+       "tidelings_d5",
+       "tidelings_a5"
+      ]
+     },
+     {
+      "low": [
+       1,
+       1
+      ],
+      "high": [
+       3,
+       1
+      ],
+      "interval": "major 3rd (do-mi)",
+      "samples": [
+       "tidelings_d5",
+       "tidelings_gb5"
+      ]
+     }
     ]
    }
   },
@@ -611,6 +724,28 @@
       1,
       12
      ]
+    ],
+    "tidelings": [
+     [
+      1,
+      1,
+      12
+     ],
+     [
+      1,
+      1,
+      6
+     ],
+     [
+      1,
+      1,
+      6
+     ],
+     [
+      1,
+      1,
+      12
+     ]
     ]
    },
    "samples": {
@@ -637,6 +772,12 @@
      "cloverkin_g5",
      "cloverkin_g5",
      "cloverkin_g5"
+    ],
+    "tidelings": [
+     "tidelings_d5",
+     "tidelings_d5",
+     "tidelings_d5",
+     "tidelings_d5"
     ]
    }
   },
@@ -711,6 +852,23 @@
       1,
       12
      ]
+    ],
+    "tidelings": [
+     [
+      3,
+      0,
+      3
+     ],
+     [
+      5,
+      0,
+      3
+     ],
+     [
+      1,
+      1,
+      12
+     ]
     ]
    },
    "samples": {
@@ -733,6 +891,11 @@
      "cloverkin_b4",
      "cloverkin_d5",
      "cloverkin_g5"
+    ],
+    "tidelings": [
+     "tidelings_gb4",
+     "tidelings_a4",
+     "tidelings_d5"
     ]
    }
   }

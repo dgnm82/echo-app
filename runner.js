@@ -5,6 +5,8 @@
 //   'howling'  (slyte):    Dragon Hills rolling earth — hold to burrow underground, release to burst upward into the sky
 //   'cloverkin' (cloverkin): Farm Meadow Dash — tap = hop, tap again in the air = clover double-hop; hay bales are springy
 //                           (land on or run into one = a free 'boing' that refreshes the double-hop and builds a combo); fences and puddles are the bumps
+//   'tidelings' (tidelings): Current Glide — hold = swim up, let go = drift down to the seabed; a clam vent's bubble column is a free
+//                           'whoosh' up (a boing); coral and kelp on the seabed and drifting jellyfish in open water are the bumps
 // All 3 family modes have real run endings (5 hits for ageBand '5-6', 3 hits for '7-8'/'9-10'), brief invulnerability,
 // musical note arcs, 10-note burst, and Song Jar tune discovery. World px: 360x640, 1 m = 16 px.
 (function(W){
@@ -36,7 +38,7 @@ function two(L,m,a,b,c){const vAt=L.dKid+100*(L.vMax-L.vKid)/L.creep;if(m<=L.dKi
 const G={W:360,FEET:470,EX:40,TOP:42,HILL:528,OWL:40,CORE:[26,22]};
 function rng(s){let a=s>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>17;a^=a<<5;a>>>=0;return a/4294967296}}
 // Family runner mode dispatch: Purrling (twitchel), Wingsong (whimber = Tiny Wings), Howling (slyte = Dragon Hills)
-const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling',cloverkin:'cloverkin'};
+const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling',cloverkin:'cloverkin',tidelings:'tidelings'};
 function modeFor(o){if(!o)return 'classic';if(o.mode)return o.mode;if(o.purr)return 'purrling';if(o.family&&FAMILY_MODES[o.family])return FAMILY_MODES[o.family];return 'classic'}
 // Rolling terrain height & slope for Wingsong (Tiny Wings) and Howling (Dragon Hills)
 function terrainY(modeOrG,wx){
@@ -57,10 +59,11 @@ function maxHitsFor(o){if(o&&o.maxHits!=null)return Math.max(1,o.maxHits|0);retu
 // Music School step 1: o.L = blended params (Difficulty.blend(RunnerEngine.table(kind), dial)); without it, lvFor(kind, level) as before
 function table(kind,o){const t={};for(const lv of ['easy','standard','bigkid'])t[lv]=lvFor(kind,lv,o);return t}
 function create(o){o=o||{};const kind=o.kind||'jump',level=o.level||'standard',L=o.L||lvFor(kind,level,o),P=((o&&o.T)||TUN).PICKUPS;
-  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',clover=mode==='cloverkin',musical=purr||wings||howl||clover;
+  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',clover=mode==='cloverkin',tide=mode==='tidelings',musical=purr||wings||howl||clover||tide;
   const maxHits=musical?maxHitsFor(o):1;
   const startY=wings?terrainY('wingsong',G.EX+12)-4:howl?terrainY('howling',G.EX+12):kind==='jump'?G.FEET:280;
-  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,clover,combo:0,boings:0,musical,ageBand:o.ageBand||'7-8',
+  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,clover,tide,combo:0,apexT:-9,
+    swim:tide?{up:L.launch*.78,sink:L.launch*.5,thrust:L.grav*1.4,drift:L.grav*.42}:null,boings:0,musical,ageBand:o.ageBand||'7-8',
     maxHits,hitsLeft:maxHits,L,r:rng(o.seed||1),talents:o.talents||[],evening:!!o.evening,t:0,dist:0,base:L.v0,mult:1,speed:L.v0,
     momentum:0,burstCount:0,bursts:0,notesCollected:0,phraseIdx:0,lastPhrase:null,apexSent:false,
     y:startY,vy:0,air:false,airT:0,burrowed:false,burrowDepth:0,onHill:wings||howl,lastGround:0,buffer:-9,hops:0,held:false,heldT:0,
@@ -71,7 +74,8 @@ const has=(g,t)=>g.talents.includes(t);
 function core(g){const [w,h]=G.CORE,[sx,sy]=g.L.hitE,cx=G.EX+12;
   if(g.wings||g.howl)return {x:cx-w*sx/2,y:g.y-h*sy-4,w:w*sx,h:h*sy};
   const bot=g.kind==='jump'?g.y-3:g.y-10;return {x:cx-w*sx/2,y:bot-h*sy,w:w*sx,h:h*sy}}
-function obox(g,o){const k=g.L.hitO,sx=o.x-g.dist;if(o.type==='puddle')return {x:sx+o.w*.25,y:o.y+o.h-3,w:o.w*.5,h:3};
+function obox(g,o){const k=g.L.hitO,sx=o.x-g.dist;if(o.type==='clamvent')return {x:sx+5,y:o.y-96,w:o.w-10,h:o.h+96};   // the vent's bubble column (reaches up into open water)
+  if(o.type==='puddle')return {x:sx+o.w*.25,y:o.y+o.h-3,w:o.w*.5,h:3};
   if(o.type==='stormcloud'||o.type==='fence'||o.type==='boulder'){return {x:sx+o.w*.18,y:o.y+o.h*.18,w:o.w*.64,h:o.h*.64}}
   const top=o.type==='branch'||o.top;return {x:sx+o.w*(1-k)/2,y:o.y+(top?0:o.h*(1-k)/3),w:o.w*k,h:top?o.h-o.h*(1-k)/3:o.h*(1-(1-k)/3)}}
 const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
@@ -97,6 +101,11 @@ function spawnObs(g,at){const r=g.r,L=g.L;
     }
     return;
   }
+  if(g.tide){const pick=r(),m=g.dist/16;let o;
+    if(pick<.34)o={type:'clamvent',w:30,h:14,spring:1};else if(pick<.62||m<40)o={type:'coral',w:24,h:20};else if(pick<.82)o={type:'kelp',w:18,h:36};else o={type:'jelly',w:22,h:22,float:1};
+    o.x=at;o.y=o.float?G.FEET-110-Math.round(r()*80):G.FEET-o.h;g.obs.push(o);
+    if(o.spring&&m>=60&&r()<.35)g.obs.push({type:'kelp',w:18,h:36,x:at+86,y:G.FEET-36});   // a vent-then-kelp pair: whoosh over the kelp
+    return}
   if(g.clover){const pick=r(),m=g.dist/16;let o;
     if(pick<.46)o={type:'haybale',w:30,h:22,spring:1};else if(pick<.76||m<40)o={type:'fence',w:22,h:22};else o={type:'puddle',w:26,h:6};
     o.x=at;o.y=G.FEET-o.h;g.obs.push(o);
@@ -129,6 +138,9 @@ function spawnPhraseTrail(g,at){
     }else if(g.howl){
       const hy=terrainY('howling',nx);
       ny=under?Math.round(hy+28+s*8):Math.max(110,Math.round(hy-48-s*17));
+    }else if(g.tide){
+      const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a gentle wave of notes in open water
+      ny=Math.round(G.FEET-40-s*15-arc*28);
     }else if(g.clover){
       const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a little rainbow of notes
       ny=Math.round(G.FEET-26-s*11-arc*22);
@@ -160,6 +172,7 @@ function beatLock(g,o){const B=beatCfg(g),b=g.beat;if(!B||!b||!(b.spb>0))return 
   const cand=[Math.round(k),Math.round(k)+(k-Math.round(k)>0?1:-1)].map(n=>(n*b.spb-(b.off||0)-ta)*v).filter(dx=>(dx<0?-dx<=max:dx<=Math.max(max,B.maxForwardPx||0))&&(!prev||o.x+dx-prev.x>=floor-1e-6));
   if(!cand.length)return 0;const dx=cand[0];o.x+=dx;o.beat=1;return dx}
 function press(g){g.held=true;g.heldT=0;if(g.phase!=='run'||g.tumble>0)return;
+  if(g.tide){if(g.pending){g.pending.o.passed=1;g.pending=null}g.ev.push({type:'stroke',step:pitchForY(g.y-30)});return}   // Current Glide: each press is a swim stroke
   if(g.wings||g.howl){if(g.pending){g.pending.o.passed=1;g.pending=null}return}
   if(g.kind==='glide'){if(g.pending){g.pending.o.passed=1;g.pending=null}return}
   const canCoyote=!g.air||(g.t-g.lastGround)<=g.L.coyote;
@@ -193,7 +206,7 @@ function bump(g,o){
     g.hitsLeft=Math.max(0,g.hitsLeft-1);
     if(g.hitsLeft>0){
       g.tumble=.35;g.grace=1.4;g.momentum=Math.max(0,g.momentum-.25);
-      if(g.wings||g.howl)g.vy=-90;
+      if(g.wings||g.howl||g.tide)g.vy=-90;
       g.ev.push({type:'hit',obs:o.type,hitsLeft:g.hitsLeft,maxHits:g.maxHits,momentum:g.momentum});
       return;
     }
@@ -215,7 +228,7 @@ function step(g,dt){g.t+=dt;const L=g.L;
     if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.045);
     g.mult=1+.35*g.momentum;
     g.speed=Math.min(L.vMax*1.22,g.base*g.mult*(g.tumble>0?.78:1));
-  }else if(g.clover){
+  }else if(g.clover||g.tide){
     if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.03);
     g.mult=1+.38*g.momentum;
     g.speed=Math.min(L.vMax*1.24,g.base*g.mult*(g.tumble>0?.78:1));
@@ -321,6 +334,15 @@ function step(g,dt){g.t+=dt;const L=g.L;
         }
       }
     }
+  }else if(g.tide){if(g.held)g.heldT+=dt;
+    // Current Glide: hold = swim up (thrust to a top swim speed), let go = drift down gently to the seabed; a whoosh (boing) eases off
+    const S=g.swim,prevVy=g.vy;
+    if(g.held&&g.tumble<=0)g.vy=g.vy<-S.up?g.vy+S.drift*dt:Math.max(-S.up,g.vy-S.thrust*dt);else g.vy=Math.min(S.sink,g.vy+S.drift*dt);
+    g.y+=g.vy*dt;
+    if(g.y<G.TOP+70){g.y=G.TOP+70;if(g.vy<0)g.vy=0}
+    if(g.air&&prevVy<0&&g.vy>=0&&g.t-g.apexT>.35){g.apexT=g.t;g.ev.push({type:'apex',step:pitchForY(g.y),y:g.y})}
+    if(g.y>=G.FEET){g.y=G.FEET;if(g.vy>0)g.vy=0;if(g.air){g.air=false;g.combo=0;g.ev.push({type:'land',step:0})}g.lastGround=g.t}
+    else{if(!g.air){g.air=true;g.airT=0}g.airT+=dt}
   }else if(g.kind==='jump'){if(g.held)g.heldT+=dt;
     if(g.air){
       const prevVy=g.vy;
@@ -349,10 +371,10 @@ function step(g,dt){g.t+=dt;const L=g.L;
   // collisions
   const c=core(g);
   if(g.pending){g.pending.t-=dt;if(g.pending.t<=0){const o=g.pending.o;g.pending=null;bump(g,o);return g}}
-  if(g.clover)for(const o of g.obs){if(!o.spring||o.boinged)continue;if(hit(c,obox(g,o))){boing(g,o);break}}
+  if(g.clover||g.tide)for(const o of g.obs){if(!o.spring||o.boinged)continue;if(hit(c,obox(g,o))){boing(g,o);break}}
   if(!g.pending&&!(g.grace>0))for(const o of g.obs){if(o.pushed||o.passed||o.spring)continue;if(hit(c,obox(g,o))){
       if(has(g,'Master of Disguise')&&g.dist/16-g.disguiseAt>=g.DM){g.disguiseAt=g.dist/16;o.passed=1;g.disguised=.8;g.ev.push({type:'disguise'});break}
-      if(g.wings||g.howl){bump(g,o);return g}
+      if(g.wings||g.howl||g.tide){bump(g,o);return g}
       g.pending={o,t:L.coyote};break}}
   if(g.disguised>0)g.disguised-=dt;
   const mag=L.magnet+(g.musical?14:0);for(const t of g.tre){const sx=t.x-g.dist;const tb={x:sx-8-mag/2,y:t.y-8-mag/2,w:16+mag,h:16+mag};if(hit(c,tb)){t.got=1;

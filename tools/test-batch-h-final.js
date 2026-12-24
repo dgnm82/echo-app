@@ -135,9 +135,8 @@ ok(/const go=\(\)=>\{if\(\(sess\.wxReact\|\|0\)>=WX_REACT_MAX\|\|!window\.WEATHE
   for(const [sid,fam] of [['clearing','slyte'],['branch','whimber'],['wild_clearing','twitchel']]){const e=mk();try{DEN.mount(e,{fam,sceneId:sid})}catch(x){}ok(e.html.some(h=>/den-wrap/.test(h)),`H6: den parallax still mounts outdoors (${sid}, ${fam})`)}}
 // ---------------- PM (Oct 25): the tappable sun / moon and its flare sit on the disc PAINTED in the mounted den's L0 sky art
 {const H=W.ENV_HOTSPOTS,B=H.DEN_SKY_BODY,art=JSON.parse(require('child_process').execFileSync('python3',[path.join(R,'tools/den_sky_bodies.py')]).toString());
-  const TIDE=/tidepool_cove|kelp_reef|lighthouse_pier/;   // Tidelings are data-only: no runtime table names their scenes
-  ok(!Object.keys(B).some(k=>TIDE.test(k)),'sky body table has no Tidelings entries');
-  for(const [den,a] of Object.entries(art)){if(TIDE.test(den))continue;const b=B[den];ok(a&&b,`sky body: ${den} has a painted disc and a hotspot`);if(!a||!b)continue;
+  ok(B.glowing_tidepool_cove&&!Object.keys(B).some(k=>/^(?:tidepool_cove|kelp_reef|lighthouse_pier)$/.test(k)),'sky body table: the Tidelings cove home has its disc (no ocean walk-scene entries)');   // Wave 6B
+  for(const [den,a] of Object.entries(art)){const b=B[den];ok(a&&b,`sky body: ${den} has a painted disc and a hotspot`);if(!a||!b)continue;
     const P=new Set(a.px.map(q=>q+''));ok(a.center_painted&&P.has([b.x,b.y]+''),`sky body: ${den} hotspot centre (${b.x},${b.y}) is a painted disc pixel`);
     let hit=0;for(const q of a.px)if(Math.hypot(q[0]-b.x,q[1]-b.y)<=b.r)hit++;ok(hit/a.px.length>=0.6,`sky body: ${den} hotspot circle covers the painted disc (${hit}/${a.px.length})`);
     ok(Math.abs(a.sc.x-b.x)<=1&&Math.abs(a.sc.y-b.y)<=1,`sky body: ${den} table matches the art (${a.sc.x},${a.sc.y})`)}

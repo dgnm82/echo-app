@@ -11,7 +11,8 @@ const FR={
   slyte:['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'],
   whimber:['flap0','flap1','flap2','flap3','glide','tumble','glide_happy'],
   twitchel:['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'],
-  cloverkin:['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal']   // Wave 6 Farm (same frame set as the Purrlings)
+  cloverkin:['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'],   // Wave 6 Farm (same frame set as the Purrlings)
+  tidelings:['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal']   // Wave 6B Ocean (same frame set; run = paddling up, fall = drifting down)
 };
 
 const seen={slyte:new Set(),whimber:new Set(),twitchel:new Set()};
