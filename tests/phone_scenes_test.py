@@ -44,7 +44,7 @@ async def main():
       n=await pg.locator('.places .place').count();assert n==3,n
       await pg.locator('.places .place').first.click();await pg.wait_for_timeout(1200);assert await pg.evaluate("__echo.scene.cur")==home
       # a nap always goes home
-      await pg.evaluate("__echo.state.scene='%s'"%s3);await pg.evaluate(CLEAN);await pg.click('#rest');await pg.wait_for_timeout(400)
+      await pg.evaluate("__echo.state.scene='%s'"%s3);await pg.evaluate(CLEAN);await pg.click('#rest');await pg.wait_for_timeout(400);await pg.click('#restnap');await pg.wait_for_timeout(400)   # Wave 4.1: Rest menu -> Take a nap
       assert await pg.evaluate("__echo.state.scene")==home
       # every scene, day + twilight
       for s in (home,s2,s3):

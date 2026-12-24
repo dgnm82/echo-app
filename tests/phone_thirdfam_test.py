@@ -4,7 +4,7 @@
 import asyncio,sys,os,json,subprocess,tempfile,shutil
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick,nocam,to_family, through_invite, to_ask
-from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
+from play_menu import play_pick,play_labels,pairs_board  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/thirdfam';os.makedirs(OUT,exist_ok=True)
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');tmp=tempfile.mkdtemp();fd=os.path.join(tmp,'families');shutil.copytree(os.path.join(R,'families'),fd)
 m=json.load(open(os.path.join(fd,'whimber.json')))
@@ -59,7 +59,7 @@ async def main():
     await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;document.getElementById('overlay').innerHTML=''")
     await pg.wait_for_timeout(3000);await pg.evaluate("document.getElementById('overlay').innerHTML=''");await pg.click('#play');await pg.wait_for_timeout(400)
     labels=await play_labels(pg);check(any('Moonlight Pairs' in l for l in labels),'Play list from the manifest titles: %s'%labels)
-    await play_pick(pg,'Moonlight Pairs');await pg.wait_for_timeout(800)
+    await play_pick(pg,'Moonlight Pairs');await pg.wait_for_timeout(800);await pairs_board(pg)
     items=await pg.evaluate("window.__mem?[...new Set(__mem.cards.map(c=>c.item))]:null");check(items and set(items)<=set(m['games']['memoryDeck']),'Pairs deck from the manifest: %s'%items)
     await pg.screenshot(path=f'{OUT}/pairs.png')
     check(not errs,'no page errors: %s'%errs[:3]);check(not b404,'no 404s: %s'%b404[:5])

@@ -38,7 +38,7 @@ async def main():
         away=await pg.evaluate("SCENES[__echo.state.kind==='fox'?'slyte':'whimber'].map(s=>s.id).find(id=>id!=='%s')"%home)
         await pg.evaluate("CONFIG.livingSpeed=99;Alive.cueMax=0;const s=__echo.state;s.bond=300;s.badges.push('place');s.lowfx=%s;s.napUntil=0;s.scene='%s';s.needs.rest=20;__echo.home();"%('true' if low else 'false',away)+CL)
         await pg.wait_for_timeout(700);await pg.evaluate(CL)
-        await pg.click('#rest');name=f'{sp}-nap'+('-reduced-motion' if low else '')
+        await pg.click('#rest');await pg.click('#restnap');name=f'{sp}-nap'+('-reduced-motion' if low else '')
         await frames(pg,name,32,40)
         # Batch H: the walk now lands up to ~1 s after the 32-frame strip on a busier home scene; wait (<= 5 s) for the bed instead of a frame count
         wpb=await pg.evaluate("(()=>{const w=SCENES['%s'].find(s=>s.id==='%s').wp.find(x=>x.id==='%s');return [w.xy[0],Math.max(52,w.xy[1]-57)]})()"%(sp,home,BED[kind]))
@@ -59,7 +59,7 @@ async def main():
       await pg.evaluate("__echo.lvPlace(%d,%d)"%(hi[1],hi[2]));await pg.wait_for_timeout(700);await pg.evaluate(CL)
       await pg.evaluate("window.__tr=[];const iv=setInterval(()=>{const c=document.querySelector('#cr .px-echo');if(c){const q=c.getBoundingClientRect();__tr.push([q.left,q.top])}},15);setTimeout(()=>clearInterval(iv),4500)")
       s0=await pg.evaluate("(()=>{const q=document.querySelector('#cr .px-echo').getBoundingClientRect();return [q.left,q.top]})()")
-      await pg.click('#rest');await pg.wait_for_timeout(4700);tr=await pg.evaluate("__tr")
+      await pg.click('#rest');await pg.click('#restnap');await pg.wait_for_timeout(4700);tr=await pg.evaluate("__tr")
       st=max(max(abs(a[0]-b2[0]),abs(a[1]-b2[1])) for a,b2 in zip(tr,tr[1:]))
       assert abs(tr[0][0]-s0[0])<3 and abs(tr[0][1]-s0[1])<3 and st<=14,(kind,'nap flight snap',s0,tr[:3],st)
       print(kind,'nap from',hi[0],'no snap (max step %.1f px)'%st)

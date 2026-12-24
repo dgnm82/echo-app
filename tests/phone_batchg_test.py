@@ -76,6 +76,7 @@ async def main():
         await pg.screenshot(path=f'{OUT}/{fam}-g1-beads.png')
         check(await wait("document.querySelector('.eibpads').classList.contains('duet')",6000),tag+' duet: pads + Echo lit')
         check(await wait(BUB+".includes('Five! We sang five!')",15000) and (await pg.evaluate(BUB)).startswith(pfx),tag+' "Five! We sang five!" with '+pfx+': '+await pg.evaluate(BUB))
+        if await wait("!!document.getElementById('eibdone')",10000):await T('#eibdone',600)   # Wave 5.1A: the round end offers Band Jam + Done; Done goes Home
         check(await wait("!document.getElementById('eib')",15000),tag+' then Home')
         st=await pg.evaluate("[__echo.state.stickers,Object.keys(__echo.state.eibSongs||{})]");check('First Echo Tune' in st[0] and 'First Echo Tune' in st[1],tag+' Kai 1: 9-10 first round -> the 4-note sticker '+str(st))
         pr=await pg.evaluate(PR);check(pr['len']==8 and pr['roundsDone']==1,tag+' perfect round: 6 -> 8 '+str(pr))

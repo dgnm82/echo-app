@@ -819,7 +819,8 @@ const LIVE={st:'present',pos:null,act:null,timer:null,lastTouch:0,nextIdle:0,ban
 function lvEl(){return document.getElementById('cr')}
 // The Echo is centred on x: 24 px of sprite + 13 px of aura each side, +3 px parallax drift and breathing room -> keep x within 40..140 of the 180 px screen (except the nap-travel walk-off)
 const LV_EDGE=40;
-function lvPlace(x,y,face){const c=lvEl();if(!c)return;if(LIVE.st!=='napgo')x=Math.max(LV_EDGE,Math.min(180-LV_EDGE,x));LIVE.pos=[x,y];   // nap travel walks off through an exit on purpose
+function lvPlace(x,y,face){const c=lvEl();if(!c)return;if(LIVE.st!=='napgo'&&!(S&&S.napUntil>now()))x=Math.max(LV_EDGE,Math.min(180-LV_EDGE,x));   // asleep: the bed spot (Whimber hollow_sill x=148) is authored, not a wander
+  LIVE.pos=[x,y];   // nap travel walks off through an exit on purpose
   c.style.transition='none';   // nap/wake fix: no .creature 0.6 s slide (it read as a snap + fly, and the thought bubble read the mid-slide spot)
   const sc=$('#sc');const H=sc?sc.clientHeight:263;
   c.style.setProperty('left',x+'px','important');c.style.setProperty('bottom',(H-y)+'px','important');c.style.zIndex=String(10+Math.round(y/10));thoughtSync();bubSync();
@@ -1692,7 +1693,7 @@ function catchGame(){
         {if((e.streak||g.streak)<=1)runNotes=[];runNotes.push(ct&&ct.step!=null?ct.step:noteStep);if(runNotes.length>bestNotes.length)bestNotes=runNotes.slice()}   // Phase 2: the longest streak's notes, for the end card
         if(ct&&ct.done&&window.DialogueEngine)DialogueEngine.noteEvent(S,'catch_hook',now());
         if(e.gold){SFX('run_gold',{vol:ct?.45:.75});if(window.EchoBack){EchoBack.playNote(FID(),Math.min(6,noteStep+2),{vol:.65});setTimeout(()=>EchoBack.playNote(FID(),Math.min(6,noteStep+4),{vol:.55}),90)}line('catch_gold')}
-        else{if(!ct&&window.EchoBack)EchoBack.playNote(FID(),noteStep,{vol:.62});else if(!ct)SFX(g.n%5===0?'run_treasure_5':'run_treasure_1',{vol:.6});if(g.streak%5===0&&window.EchoBack)setTimeout(()=>EchoBack.playNote(FID(),Math.min(6,noteStep+2),{vol:.48}),70);if(!(ct&&ct.done&&ct.songs%2===1&&line('catch_song')))say('*')}}
+        else{if(!ct&&window.EchoBack)EchoBack.playNote(FID(),noteStep,{vol:.62});else if(!ct)SFX(g.n%5===0?'run_treasure_5':'run_treasure_1',{vol:.6});if(g.streak>0&&g.streak%5===0&&window.EchoBack)setTimeout(()=>EchoBack.playNote(FID(),Math.min(6,noteStep+2),{vol:.48}),70);if(!(ct&&ct.done&&ct.songs%2===1&&line('catch_song')))say('*')}}
       if(e.type==='streak'){SFXm('run_treasure_5',{vol:.7});if(window.EchoBack){[0,2,4,6].forEach((st,k)=>setTimeout(()=>EchoBack.playNote(FID(),st,{vol:.55}),k*70))}line('catch_streak')}
       if(e.type==='land')SFX('run_tumble_boop',{vol:.5,gap:200});
       if(e.type==='end')finish()}
@@ -2093,7 +2094,7 @@ function runGame(){
           cx.fillStyle='rgb('+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+','+Math.round(a[3]+(b[3]-a[3])*u)+')';cx.fillRect(0,y,cv.width,1)}
         cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z))}
       bg();drawObs();
-      if(g.purr&&window.MusicFX)MusicFX.drawRunPulse(cx,84,474);
+      if(g.musical&&window.MusicFX)MusicFX.drawRunPulse(cx,84,474);
       if(g.momentum>.2&&!lowFx()){cx.save();cx.strokeStyle=`rgba(255,244,196,${(.18+.35*g.momentum).toFixed(2)})`;cx.lineWidth=2;
         for(let i=0;i<3;i++){const sx=10+((g.t*120+i*14)%18),sy=Math.round(g.y-36+i*11);cx.beginPath();cx.moveTo(sx-12,sy);cx.lineTo(sx,sy);cx.stroke()}cx.restore()}
       echo();cx.setTransform(1,0,0,1,PX.l,PX.t);

@@ -6,6 +6,12 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick i
 from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batche';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
+import json
+def pool(k):   # Dec 22: feed_full_play / not_sleepy_play are family-voiced pools of 7 (were 1 shared line each)
+  R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','dialogue');out=set()
+  for f in ('twitchel','shared'):
+    for l in json.load(open(os.path.join(R,f+'.json')))['barks'].get(k,[]):out.add(l['text'] if isinstance(l,dict) else l)
+  return out
 def check(c,m):
   global ok
   if c:ok+=1
@@ -62,10 +68,10 @@ async def main():
       check(len(L)==3 and not any('undefined' in l for l in L),'E6 comfort menu '+str(L))
     await pg.screenshot(path=f'{OUT}/e6-comfort.png');await pg.evaluate(CLEAN)
     # E7: feed full / not sleepy explain themselves; games always open, the 3rd is just for fun (no bond)
-    await pg.evaluate("__echo.state.needs.food=100");await T('#feed',400);check(await pg.evaluate("document.getElementById('b').textContent")=="I'm full, but I've still got room for a game!",'E7 full line')
-    await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.state.needs.rest=40");await T('#rest',600);await pg.wait_for_timeout(1500)
-    await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.home()");await pg.wait_for_timeout(1200);await pg.evaluate(CLEAN);await T('#rest',400)
-    check(await pg.evaluate("document.getElementById('b').textContent")=="I'm wide awake. Want to play instead?",'E7 not-sleepy line')
+    await pg.evaluate("__echo.state.needs.food=100");await T('#feed',400);check(await pg.evaluate("document.getElementById('b').textContent") in pool('feed_full_play'),'E7 full line')
+    await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.state.needs.rest=40");await T('#rest',600);await T('#restnap',600);await pg.wait_for_timeout(1500)
+    await pg.evaluate(CLEAN+";__echo.state.napUntil=0;__echo.home()");await pg.wait_for_timeout(1200);await pg.evaluate(CLEAN);await T('#rest',400);await T('#restnap',400)
+    check(await pg.evaluate("document.getElementById('b').textContent") in pool('not_sleepy_play'),'E7 not-sleepy line')
     for i in range(4):
       await pg.evaluate(CLEAN+";__echo.state.napUntil=0;Object.assign(__echo.state.needs,{food:70,rest:90,play:30});__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
       await T('#play',500);L=await play_labels(pg);check(any('Cozy Pairs' in l for l in L),f'E7 game {i+1} picker opens')

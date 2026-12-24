@@ -44,7 +44,12 @@ def save_png(durl,path):
 async def run_part(b,animal,label,has_body):
   ctx,pg,errs=await setup(b,animal)
   await pg.evaluate("(()=>{const s=RunnerEngine.step;RunnerEngine.step=function(g,dt){window.__rg=g;return s(g,dt)}})()")
-  await pg.evaluate(HOOK);await pg.evaluate("__echo.runGame()")
+  await pg.evaluate(HOOK)
+  # Wave 4: Howling Dragon Hills never calls drawSkyPulse; log one row per animation frame from the run canvas so the no-pulse checks still see every frame
+  await pg.evaluate("""(()=>{const f=()=>{const cv=document.getElementById('rc');if(cv&&window.__rg&&(window.__rg.howl||window.__rg.wings)){const c=Music.clock();__sl.push({pn:performance.now(),loop:c&&c.name,t:c&&c.t,at:null,env:null,scale:null,glow:null,kind:null,beat:null});
+    const b=MusicFX.beat(),ms=b?b.phase*b.spb*1000:-1;if(window.__grab&&b){if(!__shot.on&&ms>=0&&ms<12)__shot.on={png:cv.toDataURL(),ms,beat:b.beat};if(!__shot.off&&ms>b.spb*750&&ms<b.spb*750+20)__shot.off={png:cv.toDataURL(),ms,beat:b.beat}}}
+    requestAnimationFrame(f)};requestAnimationFrame(f)})()""")
+  await pg.evaluate("__echo.runGame()")
   want='meadow_dash' if label=='meadow_dash' else 'moonlight_glide'
   ok=await wait(pg,f"Music.clock()&&/{want}/.test(Music.clock().name)&&MusicFX.beat()",8000)
   check(ok,f'{label}: the run loop plays and the beat clock reads it ({await pg.evaluate("Music.clock()&&Music.clock().name")})')
@@ -104,7 +109,7 @@ async def run_part(b,animal,label,has_body):
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--autoplay-policy=no-user-gesture-required'])
-    await run_part(b,'dog','meadow_dash',True)
+    await run_part(b,'dog','meadow_dash',False)   # Wave 4: Slyte's run is Howling Dragon Hills, a drawn sky with no sun, so nothing pulses (as Moonlight Glide)
     await run_part(b,'owl','moonlight_glide',False)
     await b.close()
   print(f'sky pulse phone test: {len(fails)} failed (log + frames in {OUT})');sys.exit(1 if fails else 0)

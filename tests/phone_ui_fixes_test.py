@@ -33,7 +33,7 @@ async def main():
         assert await pg.evaluate("Alive.log.length")==n0,(btn,'outside tap was also a scene tap')
         assert await pg.evaluate("document.getElementById('b').style.display")=='none',(btn,'no tap reaction line')
       # a tap ON the list still works (does not dismiss)
-      await pg.click('#play');await pg.wait_for_timeout(300);await pg.locator('#overlay .choices button').first.click();await pg.wait_for_timeout(200);assert await pg.locator('#overlay .choices').count()==0,'tap inside chooses'
+      await pg.click('#play');await pg.wait_for_timeout(300);await pg.locator('#overlay .choices button',has_text='Games').first.click();await pg.wait_for_timeout(300);assert await pg.locator('#overlay .choices').count()==1,'tap inside Games opens the games list (does not dismiss)';await pg.locator('#overlay .choices button').first.click();await pg.wait_for_timeout(300);assert await pg.locator('#overlay .choices').count()==0 and await pg.locator('#gs').count()==1,'tap inside chooses'   # Wave 4.1: Play menu is Games / Music; the first button opens the list, a game in it starts
       # one-tap starts the game on that first pick; leave it so the puddle talk can show choices (runConv will not paint talk choices over #gs)
       if await pg.locator('#gs,#quit').count():
         await pg.evaluate("document.querySelectorAll('#gs,.full').forEach(e=>e.remove());document.getElementById('overlay').innerHTML='';__echo.home()")

@@ -40,8 +40,9 @@ function setup(c){const T=W.Tone;if(!T||!T.PolySynth)throw new Error('Tone missi
       return new T.PolySynth(T.Synth,{maxPolyphony:8,volume:-12,oscillator:{type:'triangle'},
         envelope:{attack:.05,decay:.16,sustain:.62,release:.26}}).connect(v)})()};
   TV.T=T;TV.input=input;TV.nodes={lim,tone,dry,wet,verb}}
-function start(){const T=TV.T;if(!T)return;try{const p=T.start();if(p&&p.catch)p.catch(()=>{})}catch(e){}
-  const c=ctx();if(c&&c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
+function start(){const T=TV.T;if(!T||(W.Sound&&Sound.held))return;   // Sound.hold(true): the app holds the context suspended on purpose, so a tap must not resume it (Tone.start() resumes the shared context)
+  try{const p=T.start();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+  const c=ctx();if(c&&c.state!=='running'&&!(W.Sound&&Sound.held)){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}}
 function gesture(){if(!wanted())return;if(TV.state==='idle'||(TV.state==='failed'&&!retried&&!TV.T&&ctx())){if(TV.state==='failed')retried=true;load()}
   if(TV.state==='ready')start()}
 if(typeof W.addEventListener==='function')['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,gesture,{capture:true,passive:true}));

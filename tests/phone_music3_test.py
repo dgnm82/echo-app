@@ -77,10 +77,11 @@ async def main():
     await pg.evaluate("__echo.runGame()")
     # g.beat is refreshed every frame from the playing loop, so read it once it was taken from the meadow-dash clock (the first frames
     # after runGame can still carry the home loop's grid while the music crossfades: a read on the same tick as the clock check raced)
-    ok=await wait(pg,"window.__rg&&__rg.beat&&Music.clock()&&/meadow_dash/.test(Music.clock().name)&&__rg.beat.bpm===MusicFX.tempo()[Music.clock().name].bpm",6000);bt=await pg.evaluate("window.__rg&&__rg.beat")
-    check(ok and abs(bt['spb']-60/126)<1e-6,f'Run: the beat grid comes from game_meadow_dash_loop ({bt})')
+    # Wave 4: Slyte's run is Howling Dragon Hills; beat-lock is off for howl/wings (runner.js: kind==='jump'&&!howl&&!wings), so g.beat stays unset
+    ok=await wait(pg,"window.__rg&&Music.clock()&&/meadow_dash/.test(Music.clock().name)",6000);bt=await pg.evaluate("window.__rg&&[__rg.howl,__rg.beat||null]")
+    check(ok and bt[0] and bt[1] is None,f'Run: the meadow-dash loop plays; Howling Dragon Hills keeps beat-lock off ({bt})')
     await wait(pg,"__rg.obs.some(o=>o.beat&&o.x-__rg.dist<300)&&MusicFX.beat().phase<.12",5000);await pg.screenshot(path=f'{SHOT}/run_beat_mark.png')
-    nb=await pg.evaluate("[__rg.obs.filter(o=>o.beat).length,__rg.obs.length]");check(nb[0]>=1,f'Run: obstacles were moved onto the beat ({nb[0]}/{nb[1]})')
+    nb=await pg.evaluate("[__rg.obs.filter(o=>o.beat).length,__rg.obs.length]");check(nb[0]==0,f'Run: Howling obstacles are not beat-locked (Wave 4) ({nb[0]}/{nb[1]})')
     pm=await pg.evaluate("__pm.slice(-1)[0]");check(pm==[84,474],f'Run: the beat-mark hook is called at (84,474) ({pm}; drawing off since Nov 3, LIST #9)')
     await pg.evaluate("document.querySelectorAll('#gs,.full').forEach(e=>e.remove());__echo.home()");await pg.wait_for_timeout(600)
     # 5) Dig: a floor plays the opening of a family tune

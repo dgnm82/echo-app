@@ -3,7 +3,7 @@
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
-from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
+from play_menu import play_pick,play_labels,pairs_board  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/whtest';os.makedirs(OUT,exist_ok=True)
 async def main():
   async with async_playwright() as p:
@@ -43,7 +43,7 @@ async def main():
     assert any('Moonlight Pairs' in l for l in labels) and any('Nest Weave' in l for l in labels) and not any('Night Sky' in l for l in labels)
     await pg.evaluate("document.getElementById('overlay').innerHTML=''")
     # Moonlight Pairs (first game ever: easy 12, Whimber deck + back)
-    await pg.evaluate("document.getElementById('overlay').innerHTML=''");await pg.click('#play');await play_pick(pg,'Moonlight Pairs');await pg.wait_for_timeout(500)
+    await pg.evaluate("document.getElementById('overlay').innerHTML=''");await pg.click('#play');await play_pick(pg,'Moonlight Pairs');await pg.wait_for_timeout(500);await pairs_board(pg)
     g=await pg.evaluate("({n:__mem.cards.length,items:[...new Set(__mem.cards.map(c=>c.item))]})");print('pairs',g)
     assert g['n']==12 and 'star' in g['items'] and 'moon' in g['items']
     assert 'whimber_back' in await pg.evaluate("document.querySelector('.mcardbtn').style.backgroundImage")

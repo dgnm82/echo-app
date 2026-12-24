@@ -49,3 +49,7 @@ async def play_pick(pg,label,ms=350):
     if await _in_game(pg) or 'Song Jar' in label:return
     if await _menu_open(pg):return
   raise AssertionError(f'{label!r}: could not start it from the Play menu: {await _labs(pg)}')
+async def pairs_board(pg,mode="small",ms=600):
+  """Wave 4.1: picking Pairs opens the Small / Big / Listen! pre-game picker; start the chosen board (Small = 6 pairs, the old first-game board; Listen! = the sound-only round)."""
+  small=pg.locator('.mempickbtn[data-mode="%s"]'%mode)
+  if await small.count():await small.first.click();await pg.wait_for_timeout(ms)

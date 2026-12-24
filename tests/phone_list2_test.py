@@ -4,7 +4,7 @@
 import asyncio,sys,os
 from playwright.async_api import async_playwright
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));from origin_pick import pick as orpick,nocam, through_invite
-from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
+from play_menu import play_pick,play_labels,pairs_board  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/list2';os.makedirs(OUT,exist_ok=True)
 CLEAN="document.querySelectorAll('.full,.book,.panel').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''"
 DEVICE=dict(viewport={'width':240,'height':320},device_scale_factor=1,has_touch=True,is_mobile=True)
@@ -65,7 +65,7 @@ async def main():
         check(len(tops)==2 and sum(1 for r in ask if abs(r[3]-tops[0])<=6)==half,tag+f' EIB {ln}: the tune is two even rows {tops} {ask}')
         check(len(rows(ans))==2,tag+f' EIB {ln}: the answer is two rows too {rows(ans)}')
         check(all(r[0]>=0 and r[2]<=180 and r[1]>=0 for r in ask+ans),tag+f' EIB {ln}: every note inside the 180 px screen')
-        check(max(r[3] for r in ask+ans)<=echo[1]+4,tag+f' EIB {ln}: notes stay above the Echo ({max(r[3] for r in ask+ans)} vs {echo[1]})')
+        check(min(r[1] for r in ask+ans)>=echo[3]-4,tag+f' EIB {ln}: notes start below the Echo, clear of it (Wave 4.1 revamp: the Echo sits above the note rows; {min(r[1] for r in ask+ans)} vs {echo[3]})')
         await pg.screenshot(path=f'{OUT}/item3_eib_{ln}notes_{name}.png')
         await pg.evaluate("EchoBack.stop()")
       # 4 notes stay on one row (pure rule)
@@ -95,26 +95,24 @@ async def main():
       lab=await pg.evaluate("document.getElementById('bond').getAttribute('aria-label')");check(lab.startswith('Song '),tag+' badge label '+lab)
       await home()
       if name=='phone':
-        # ---- #5 Pairs by sound: alike faces (stage 3) and sound-only cards (stage 4); a pair shows its picture
+        # ---- #5 Pairs by sound: the Listen! round (Wave 4 replaced the old alike / sound-only stages); an open card is the note card, a pair shows its picture
         await pg.evaluate("window.__os=[];const _o=Music.oneShot;Music.oneShot=(n,o)=>{__os.push(n);return _o(n,o)};0")
-        for st,face in ((3,'alike'),(4,'none')):
-          await pg.evaluate(f"Object.assign(__echo.state.pairs=__echo.state.pairs||{{games:3,slow:0,boards:3}},{{games:3,stage:{st},good:0,bad:0,clean:0}})");await home()
+        for st,face in (('listen','listen'),):
+          await pg.evaluate(f"Object.assign(__echo.state.pairs=__echo.state.pairs||{{games:3,slow:0,boards:3}},{{games:3,stage:'{st}',good:0,bad:0,clean:0}})");await home()
           for _ in range(8):
             await pg.evaluate(CLEAN);await T('#play',500)
             if any('Pairs' in l for l in await play_labels(pg)):break
             print(tag,'picker',await pg.evaluate("[...document.querySelectorAll('.choices button')].map(b=>b.textContent).join('|')"));await home()
-          await play_pick(pg,'Pairs');await wait("!!window.__mem&&!!document.getElementById('mg')",5000)
-          check(await pg.evaluate("__mem.stage")==st and await pg.evaluate("document.getElementById('gs').classList.contains('mem-'+__mem.morph.face)"),tag+f' pairs stage {st} board')
+          await play_pick(pg,'Pairs');await pairs_board(pg,'listen');await wait("!!window.__mem&&!!document.getElementById('mg')",5000)
+          check(await pg.evaluate("__mem.mode")==st and await pg.evaluate("document.getElementById('gs').classList.contains('mem-'+__mem.morph.face)"),tag+f' pairs stage {st} board')
           await pg.evaluate("__os.length=0");i0=0;j=await pg.evaluate("(()=>{const c=__mem.cards;return c.findIndex((x,k)=>k>0&&x.item!==c[0].item)})()")
           await pg.evaluate("__memTap(0)");await pg.wait_for_timeout(450)
-          f=await pg.evaluate("(()=>{const b=document.querySelectorAll('.mcardbtn')[0],v=b.querySelector('.mveil');return {bg:b.style.backgroundImage,veil:v?getComputedStyle(v).opacity:null,hear:b.classList.contains('hear'),label:b.getAttribute('aria-label')}})()")
-          if face=='alike':check(f['veil']=='1' and f['label']=='Sound card',tag+f' alike: open card is the note card {f}')
-          else:check('back' in f['bg'] and f['hear'] and f['label']=='Sound card',tag+f' sound only: card stays face down and rings {f}')
-          n1=await pg.evaluate("__os.filter(n=>n.startsWith('notes/')).length");check(n1==(2 if face=='alike' else 1),tag+f' the card sings its own sound ({n1} notes)')
-          if face=='alike':await pg.screenshot(path=f'{OUT}/item5_pairs_alike_{name}.png')
+          f=await pg.evaluate("(()=>{const b=document.querySelectorAll('.mcardbtn')[0];return {bg:b.style.backgroundImage,note:!!b.querySelector('.mnote'),listen:b.classList.contains('listen-face'),label:b.getAttribute('aria-label')}})()")
+          check(f['note'] and f['listen'] and 'png' not in f['bg'] and f['label']=='Musical note card',tag+f' Listen!: open card is the note card, no picture peeking {f}')
+          n1=await pg.evaluate("__os.filter(n=>n.startsWith('notes/')).length");check(n1>=1,tag+f' the card sings its own sound ({n1} notes)')
+          await pg.screenshot(path=f'{OUT}/item5_pairs_listen_{name}.png')
           pj=await pg.evaluate("MemoryEngine.partner(__mem,0)");await pg.evaluate(f"__memTap({pj})");await pg.wait_for_timeout(500)
           g=await pg.evaluate(f"document.querySelectorAll('.mcardbtn')[{pj}].style.backgroundImage");check('_glow' in g,tag+f' a pair shows its glowing picture ({g})')
-          if face=='none':await pg.screenshot(path=f'{OUT}/item5_pairs_soundonly_{name}.png')
           await pg.evaluate("document.getElementById('quit').click()");await pg.wait_for_timeout(600)
       await ctx.close()
     print('ERRORS',errs);check(not errs,'no page errors / 404s '+str(errs[:3]))

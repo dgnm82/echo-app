@@ -4,7 +4,7 @@
 import asyncio,sys,os,re
 from playwright.async_api import async_playwright
 import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
-from play_menu import play_pick,play_labels  # Wave 3 Play menu: Music / Games / Song Jar
+from play_menu import play_pick,play_labels,pairs_board  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batchd';os.makedirs(OUT,exist_ok=True)
 ok=0;bad=[]
 def check(c,msg):
@@ -72,7 +72,7 @@ async def home(b,p,kind,errs):
     await pg.evaluate("document.getElementById('overlay').innerHTML='';document.querySelectorAll('.full').forEach(f=>f.remove())")
   G=lambda rx:next((n for n in names if re.search(rx,n)),None);print(kind,'games',names)
   pw=G('Pairs')
-  await open_game(pw,'#mg, .memgame, .mcard');await pg.evaluate("__os.length=0;__sp.length=0")
+  await open_game(pw,'#mg, .memgame, .mcard');await pairs_board(pg);await pg.evaluate("__os.length=0;__sp.length=0")
   i,j=await pg.evaluate("(()=>{const c=__mem.cards;return [0,MemoryEngine.partner(__mem,0)]})()")
   await pg.evaluate(f"__memTap({i})");await pg.wait_for_timeout(200);await pg.evaluate(f"__memTap({j})");await pg.wait_for_timeout(500)
   os_=await pg.evaluate("__os");sp=await pg.evaluate("__sp")
