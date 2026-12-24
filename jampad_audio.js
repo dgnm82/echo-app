@@ -7,7 +7,7 @@
 // Master bus: 15 kHz low-pass (air for hats, cowbell, chimes) -> gentle warmth -> compressor, plus a soft reverb send.
 (function(W){
 const DRUM_KITS=['cozy_kit','bouncy_beat','kit_808'];
-const GAIN={cozy_kit:.9,bouncy_beat:.9,kit_808:.92,natural:.7,sub_bass:.8,musicbox:.5,marimba:.62,flute:.5,funky_clav:.46,kalimba:.58,steel_drum:.52,space_pad:.36,synth_lead:.38};
+const GAIN={cozy_kit:.9,bouncy_beat:.9,kit_808:.92,natural:.7,sub_bass:.8,musicbox:.5,marimba:.62,flute:.5,funky_clav:.46,kalimba:.58,steel_drum:.52,space_pad:.36,synth_lead:.38,glockenspiel:.4};
 const MAX_VOICES=40;
 let ctx=null,bus=null,click=null;
 const drums={},drumLoad={};          // 'kit_pad' -> AudioBuffer / Promise
@@ -40,7 +40,7 @@ function ensureBus(){
     const out=c.createGain();out.gain.value=.95;
     const send=c.createGain();send.gain.value=.14;
     let verb=null;try{verb=c.createConvolver();verb.buffer=irBuffer(c)}catch(e){verb=null}
-    input.connect(air);air.connect(warm);warm.connect(comp);comp.connect(out);out.connect(c.destination);
+    input.connect(air);air.connect(warm);warm.connect(comp);comp.connect(out);out.connect((W.Sound&&W.Sound.outPost)||c.destination);   // Wave 5.2: into the shared phone-speaker finish (EQ + soft clip, no second compressor)
     if(verb){input.connect(send);send.connect(verb);verb.connect(comp)}
     bus={input,air,warm,comp,out,send,verb};
   }catch(e){bus=null;errors++}
@@ -133,6 +133,9 @@ const VOICE={
     const o=filt(raw,'lp',2200,.7,sr,t=>1700+1100*Math.exp(-t/.25));
     for(let i=0;i<n;i++){const t=i/sr;o[i]*=(t<1.05?.78+.22*Math.exp(-t/.2):(.78)*Math.exp(-(t-1.05)/.2))}
     envApply(o,sr,.022,.1);return o},
+  glockenspiel(f,sr){const n=Math.floor(sr*1.4),o=new Float32Array(n);   // Wave 5.2 (Stack bonus): bright steel bars, 1 : 2.76 : 5.40 : 8.93
+    partials(o,f,sr,[[1,1,.9],[2.76,.42,.22],[5.4,.2,.08],[8.93,.08,.03]]);
+    noiseBurst(o,sr,41,'bp',5200,1.6,.22,.0012,.015);envApply(o,sr,.0006,.16);return o},   // light mallet tick
   synth_lead(f,sr){const n=Math.floor(sr*.62),raw=new Float32Array(n);
     saw(raw,f*cents(-6),sr,.55,.3);saw(raw,f*cents(6),sr,.55,.7);
     for(let i=0;i<n;i++)raw[i]+=.3*Math.sin(2*Math.PI*f*.5*i/sr);

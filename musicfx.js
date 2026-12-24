@@ -84,11 +84,11 @@ let CT=catchState(),CS=null;   // CS: {order, k, tune, n, hum} when the family h
 MFX.catchStart=f=>{CT=catchState();CS=null;const L=f?sbOrder(f):[];if(L.length){const t=L[0];CS={f,order:L,k:0,tune:t,c:cutAtPhrase(t),hum:0};CS.n=CS.c.n.filter(x=>x[0])}return CS&&CS.tune.id};
 MFX.catchHit=function(f){
   if(CS&&CS.f===f&&CS.n.length){if(performance.now()<CS.hum)return null;   // the Echo is humming the hook: the catch keeps today's sound
-    const r=catchStep(CT,CS.n.length),x=CS.n[r.i],E=EBW();if(E)E.playNote(f,0,{midi:E.midiOfNote(f,x),vol:.65});r.tune=CS.tune.id;
+    const r=catchStep(CT,CS.n.length),x=CS.n[r.i],E=EBW();if(E)E.playNote(f,0,{midi:E.midiOfNote(f,x),vol:.65});r.tune=CS.tune.id;r.step=(x[0]-1)+7*(x[1]||0);
     if(r.done){const t=CS.tune,c=CS.c;setTimeout(()=>{const ms=E&&E.playEcho?E.playEcho(t.id,c.n):0;CS.hum=performance.now()+ms},380);CS.hum=performance.now()+400;r.hum=true;r.cut=c.ticks;   // a whole hook caught: the Echo hums that same cut, then the next tune
       CS.k=(CS.k+1)%CS.order.length;CS.tune=CS.order[CS.k];CS.c=cutAtPhrase(CS.tune);CS.n=CS.c.n.filter(x=>x[0]);CT=Object.assign(catchState(),{songs:r.songs})}
     return r}
-  const F=fam(f);if(!F)return null;const c=F.catch,r=catchStep(CT,c.notes.length);note(f,c.notes[r.i],{vol:.5});return r};   // {i,done,songs}
+  const F=fam(f);if(!F)return null;const c=F.catch,r=catchStep(CT,c.notes.length);note(f,c.notes[r.i],{vol:.5});r.step=MFX.stepOf(f,c.notes[r.i]);return r};   // {i,done,songs}
 MFX.catchTune=()=>CS&&{id:CS.tune.id,i:CT.i,len:CS.n.length,humming:performance.now()<CS.hum};
 let LD={i:0};MFX.digStart=()=>{LD={i:0}};
 MFX.digClear=function(f,rows){const F=fam(f);if(!F)return null;const L=F.dig_ladder,r=ladderStep(LD,L.length,rows||1);
@@ -97,6 +97,12 @@ let DF=0;MFX.digFloor=function(f,delay){const L=sbOrder(f);if(!L.length)return n
   return {id:t.id,ms:playSeq(f,n,t.echo.bpm,{delay:delay||0,vol:.7})}};
 // Stack (step 3): each layer = the next note up the family ladder; a trimmed layer slides one ladder step down; the end card plays the tower back
 const SV=[];function capNote(f,n,o){const p=note(f,n,o);if(p&&p.then)p.then(src=>{if(!src)return;SV.push(src);while(SV.length>3){const v=SV.shift();try{v.stop()}catch(e){}}});return p}   // <= 3 voices
+// Wave 5.2 (end-card replays + Save tune): a note name ('f#4', 'bb4') or a midi number -> the family's diatonic step (do 0, do' 7)
+const PCN={c:0,d:2,e:4,f:5,g:7,a:9,b:11};
+function nameMidi(n){const m=/^([a-g])(#|b)?(-?\d)$/.exec(String(n).toLowerCase());return m?(+m[3]+1)*12+PCN[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0):null}
+MFX.stepOf=function(f,n){const E=W.EchoBack,midi=typeof n==='number'?n:nameMidi(n);if(midi==null||!E||!E.midiOf)return null;let best=null,bd=1e9;for(let s=-3;s<=10;s++){const d=Math.abs(E.midiOf(f,s)-midi);if(d<bd){bd=d;best=s}}return best};
+// the first n ladder notes as steps (Stack layers / Dig rows climb this ladder)
+MFX.ladderSteps=function(f,n){const F=fam(f),L=F&&F.dig_ladder;if(!L||!(n>0))return [];const out=[];for(let k=0;k<n;k++){const s=MFX.stepOf(f,L[k%L.length]);if(s!=null)out.push(s)}return out};
 MFX.stackLadder=f=>{const F=fam(f);return F&&F.dig_ladder||null};
 MFX.stackNote=function(f,k){const L=MFX.stackLadder(f);if(!L)return null;const r=stackStep(k,L.length),n=L[r.i];capNote(f,n,{vol:.45});return {i:r.i,note:n,col:noteCol(n),top:r.top}};
 MFX.stackSlide=function(f,k){const L=MFX.stackLadder(f);if(!L)return null;const r=stackStep(k,L.length),lo=L[Math.max(0,r.i-1)];if(r.i===0)return null;aseq([{t:.09,fn:w=>capNote(f,lo,{vol:.3,when:w})}]);return {note:lo}};   // real notes only: the step below, softly

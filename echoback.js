@@ -292,6 +292,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
       <div class="eibsavewrap" id="eibsavewrap" hidden><button type="button" class="eibsave" id="eibsave">✨ Save tune</button></div>
       <div class="eibband" id="eibband" hidden role="group" aria-label="Play with a band"></div>
     </div>
+    <div class="eibmicbar" id="eibmicbar" hidden></div>
     <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>
     <div class="eibtiles" hidden></div><i class="eibflo" hidden aria-hidden="true"></i>`;
   api.gs.appendChild(root);if(RM)api.gs.classList.add('eibrm');
@@ -389,7 +390,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     const e=echoEl();if(e)e.classList.add('eibsing');let t=350;const my=++singing;
     const ev=[];notes.forEach((x,i)=>{const s=step(x),d=Math.max(V.tempo.min_note_ms,x[2]*k);ev.push({t:t/1000,fn:w=>{const p=play(fam,s,{vol:o.soft?.8:1,when:w});acue(w,()=>{if(my!==singing)return;if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');light(s,Math.min(420,d*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit')});return p}});t+=d});aseq(ev,()=>my===singing&&tok===TOK);
     later(t+250,()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}done&&done()})}
-  function yourTurn(){grooveResume();phase='child';answer=[];ans.innerHTML='';ans.classList.remove('many');layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');if(ph<=0)say('eib_your_turn',1500);
+  function yourTurn(){grooveResume();if(micOn){groovePause();micFrom=Date.now()+350}phase='child';answer=[];ans.innerHTML='';ans.classList.remove('many');layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');if(ph<=0)say('eib_your_turn',1500);
     clearTimeout(waitT);waitT=later(DATA.timing.answer_wait_ms,idle)}
   function idle(){if(phase!=='child'||answer.length)return;idles++;
     if(idles===1){say('eib_again',2000);later(1300,()=>sing(curNotes,tune.bpm,yourTurn,{slow:true,soft:true}))}
@@ -519,13 +520,44 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     aseq(ev,()=>my===singing&&tok===TOK);
     later(Math.max(tt+300,2000),()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}
       root.classList.remove('duet');padBox.classList.remove('duet');done&&done()})}
-  const input=PadInput(padBox,{down(s){play(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);   // pass 3: pitch-reactive note trail
+  function padDown(s,sung){if(!sung)play(fam,s);const p=padEl(s);if(p){p.classList.add('on');if(sung)later(300,()=>p.classList.remove('on'))}if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);   // sung notes (Wave 5.2) land like taps, silently: the Echo never plays while the mic listens   // pass 3: pitch-reactive note trail
       if(phase!=='child')return;if(!answer.length)hideSave();if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));fitRow(ans);const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
       clearTimeout(waitT);clearTimeout(gapT);
       if(answer.length>=asked.length+DATA.timing.extra_notes)return finish();
-      gapT=later(eq(asked,answer.map(a=>a.s))?900:DATA.timing.answer_gap_ms,finish)},
+      gapT=later(eq(asked,answer.map(a=>a.s))?900:DATA.timing.answer_gap_ms,finish)}
+  const input=PadInput(padBox,{down(s){padDown(s,false)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
-  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get grooveOn(){return !!GH},get groovePaused(){return gPaused},fitRows:()=>{fitRow(ask);fitRow(ans)},get stage(){return stageOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
+  // ---- Wave 5.2 "Sing it! 🎤": sing (or hum) the tune back; the pads always stay. On-device only (mic_listen.js); the mic listens
+  // only on the child's turn, after a short breath, with the groove resting, so the Echo's own notes never land in the "You" row.
+  const micBar=root.querySelector('#eibmicbar'),MLx=W.MicListen,today=()=>new Date().toDateString();
+  let micOn=false,micFrom=0,micPad=null,ring=null;
+  const micOk=()=>!!(MLx&&MLx.supported()&&st.micNoDay!==today());
+  function ringEl(){if(ring&&ring.isConnected)return ring;ring=document.createElement('i');ring.className='eibmicring'+(RM?' rm':'');ring.setAttribute('aria-hidden','true');api.gs.appendChild(ring);placeRing();return ring}
+  function placeRing(){const e=echoEl();if(!ring||!e)return;const g=api.gs.getBoundingClientRect(),a=e.getBoundingClientRect(),s=api.gs.offsetWidth?g.width/api.gs.offsetWidth:1;
+    const d=Math.max(a.width,a.height)/s*.92;ring.style.width=ring.style.height=d+'px';ring.style.left=((a.left-g.left+a.width/2)/s-d/2)+'px';ring.style.top=((a.top-g.top+a.height/2)/s-d/2)+'px'}
+  function micPadOff(){if(micPad){micPad.classList.remove('micsing');micPad=null}}
+  function micRender(mode){if(!micBar)return;if(!micOk()&&!micOn){micBar.hidden=true;micBar.innerHTML='';return}micBar.hidden=false;
+    if(mode==='ask'){micBar.innerHTML='<button type="button" class="eibmic yes" id="eibmicyes">Yes, listen!</button><button type="button" class="eibmic no" id="eibmicno">Use the pads</button>';
+      micBar.querySelector('#eibmicyes').onclick=()=>{st.micOk=true;api.save&&api.save();micStart()};
+      micBar.querySelector('#eibmicno').onclick=()=>{api.talk&&api.talk("Okay! Let's play on the pads.",1800);micRender()};return}
+    micBar.innerHTML='<button type="button" class="eibmic'+(micOn?' on':'')+'" id="eibmic" aria-pressed="'+(micOn?'true':'false')+'">'+(micOn?'🎤 I\'m listening!':'Sing it! 🎤')+'</button>';
+    micBar.querySelector('#eibmic').onclick=()=>{if(micOn)return micEnd();if(!st.micOk){api.talk&&api.talk('Can I listen to your singing? Your voice stays right here on this phone.',4200);return micRender('ask')}micStart()}}
+  function micStart(){if(!MLx)return micRender();const b=micBar&&micBar.querySelector('button');if(b)b.disabled=true;
+    MLx.start({band,gate:()=>micOn&&phase==='child'&&Date.now()>=micFrom,
+      onLevel:v=>{if(ring)ring.style.setProperty('--lv',v.toFixed(3))},
+      onPitch:m=>{if(m==null)return micPadOff();const i=MLx._pure.nearestPad(m,pads.map(s=>midiOf(fam,s))),p=i>=0?padEl(pads[i]):null;if(p!==micPad){micPadOff();if(p){p.classList.add('micsing');micPad=p}}},
+      onNote:m=>{if(phase!=='child')return;const i=MLx._pure.nearestPad(m,pads.map(s=>midiOf(fam,s)));if(i>=0)padDown(pads[i],true)},
+      onClap:()=>{const r=ringEl();r.classList.remove('clap');void r.offsetWidth;r.classList.add('clap');if(W.GFX3&&!RM)GFX3.pulse(root);
+        const e=echoEl();if(e&&!RM){e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit');later(420,()=>e.classList.remove('eibhit'))}},
+      onStop:why=>{if(!micOn)return;micOn=false;micPadOff();if(ring)ring.remove();ring=null;root.classList.remove('micon');micRender()}
+    }).then(r=>{if(tok!==TOK)return MLx.stop('exit');
+      if(!r.ok){st.micNoDay=today();api.save&&api.save();micOn=false;micRender();api.talk&&api.talk("That's okay! Let's play on the pads.",2400);return}
+      micOn=true;root.classList.add('micon');ringEl();micRender();
+      if(phase==='child'){groovePause();micFrom=Date.now()+350}})}
+  function micEnd(){micOn=false;micPadOff();if(MLx)MLx.stop('off');if(ring)ring.remove();ring=null;root.classList.remove('micon');grooveResume();micRender()}
+  micRender();
+
+  cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get grooveOn(){return !!GH},get groovePaused(){return gPaused},fitRows:()=>{fitRow(ask);fitRow(ans)},get stage(){return stageOn},get micOn(){return micOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
   if(api.mode==='invite'||!P.roundsDone)newRound(P.len,false);else showTiles();
   api.save&&api.save();return cur}
 // grown-ups + age band hooks (game.js) and the Memory Book sticker tune
@@ -554,7 +586,7 @@ EB.playSong=(fam,song)=>{if(!Song.valid(song))return 0;const k=msPerTick(song.bp
 // Dec 13: notes on the audio clock (Music.seq), setTimeout only when there is no audio clock (tests in node, locked audio)
 let ESEQS=[];   // running round sequences (audio clock), silenced by stop()
 function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.seq(ev);ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000));return null}
-function stop(){TOK++;if(W.BandJam)try{BandJam.stop()}catch(e){}ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
+function stop(){TOK++;if(W.BandJam)try{BandJam.stop()}catch(e){}if(W.MicListen)W.MicListen.stop('exit');{const rg=typeof document!=='undefined'&&document.querySelector('.eibmicring');if(rg)rg.remove()}ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   const vb=typeof document!=='undefined'&&document.getElementById('eibvoice');if(vb)vb.remove();
   if(W.MusicSkill)W.MusicSkill.unbind();
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}

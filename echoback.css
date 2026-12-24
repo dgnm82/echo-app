@@ -252,3 +252,22 @@
 .bjbtn.on{background:linear-gradient(#FFF1B8,#FFD166);color:#2E1F4D;box-shadow:0 1.5px 0 #B88424,inset 0 0 0 1.2px #C9942A}
 .eibdone{display:inline-flex;align-items:center;justify-content:center;min-height:18px;padding:2.5px 12px;border:0;border-radius:999px;background:linear-gradient(#FFFFFF,#ECE6F8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:700;box-shadow:0 1.5px 0 #B4A5D6;cursor:pointer}
 .eibdone:active{transform:translateY(1px);box-shadow:0 .5px 0 #B4A5D6}
+/* Wave 5.2 "Sing it! 🎤": a soft-toy pill just above the pads (the pads never move away), the Yes / Use the pads pair while asking,
+   a glowing listening ring around the Echo that breathes with the child's voice, a sung-note highlight on the matching pad, and a
+   quick flash for a clap. No numbers, needles or red/green: it is the Echo listening, not a tuner. */
+#gs.eibgame .eibmicbar{flex:none;display:flex;justify-content:center;gap:5px;margin:0 auto 1px;pointer-events:auto;z-index:6}
+#gs.eibgame .eibmicbar[hidden]{display:none}
+#gs.eibgame:has(.eibtiles:not([hidden])) .eibmicbar{visibility:hidden}
+.eibmic{display:inline-flex;align-items:center;gap:3px;padding:4px 10px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.15;box-shadow:0 1.5px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.75);cursor:pointer;white-space:nowrap}
+.eibmic:active{transform:translateY(1px);box-shadow:0 .5px 0 #C9A96A}
+.eibmic:disabled{opacity:.7}
+.eibmic.on{background:linear-gradient(#FFF7D6,#FFD98A);box-shadow:0 1.5px 0 #C99D44,0 0 6px rgba(255,214,120,.9),inset 0 1px 0 rgba(255,255,255,.8)}
+.eibmic.yes{background:linear-gradient(#E9FFF5,#9FF0CB);box-shadow:0 1.5px 0 #4FB98C,inset 0 1px 0 rgba(255,255,255,.8);color:#1D3D35}
+.eibmicring{position:absolute;z-index:3;pointer-events:none;border-radius:50%;--lv:0;
+  box-shadow:0 0 0 calc(1.5px + var(--lv) * 3px) rgba(255,233,150,calc(.35 + var(--lv) * .6)),0 0 calc(6px + var(--lv) * 14px) rgba(255,214,120,calc(.25 + var(--lv) * .6));
+  transform:scale(calc(.94 + var(--lv) * .12));transition:transform .08s linear,box-shadow .08s linear}
+.eibmicring.rm{transition:none;transform:none}
+.eibmicring.clap{animation:eibclap .32s ease-out}
+.eibmicring.rm.clap{animation:none;box-shadow:0 0 0 3px rgba(255,240,170,.95),0 0 14px rgba(255,214,120,.9)}
+@keyframes eibclap{0%{box-shadow:0 0 0 5px rgba(255,246,190,1),0 0 22px rgba(255,214,120,1)}100%{box-shadow:0 0 0 1.5px rgba(255,233,150,.35),0 0 6px rgba(255,214,120,.25)}}
+#gs.eibgame .eibpad.micsing{filter:brightness(1.18);box-shadow:0 0 0 1.5px #FFF3B0,0 0 7px rgba(255,236,140,.95)}

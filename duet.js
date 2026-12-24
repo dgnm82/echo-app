@@ -18,7 +18,7 @@ const harmOf=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
 const COPY={hello:'A friend came to visit! Let\'s sing together.',friend:'Listen to your friend!',again:'Here it is again!',
   echo:'Your turn! Sing it back!',finish:'Your turn! Finish the song!',same:['Same! You got it!','Wonderful echo!','Just like your friend!'],
   close:['So close! Lovely singing!','Nearly the same! Great job!'],fresh:['Ooh, a new way! I like it!','A new try! Lovely!'],
-  finishCheer:['What a lovely ending!','You finished the song!','Beautiful! Listen to us together!'],bye:'What a lovely visit! See you soon, friend!'};
+  finishCheer:['What a lovely ending!','You finished the song!','Beautiful! Listen to us together!'],bye:'What a lovely visit! See you soon, friend!',learned:'Your friend learned your {t}!'};
 // ---------------------------------------------------------------- pure: phrase generator (seeded, scale-safe)
 // pool: the child's pads windowed to <= 4 neighbouring pads around do
 function poolOf(pads){pads=pads.slice().sort((a,b)=>a-b);const i0=Math.max(0,pads.indexOf(0)),w=Math.min(4,pads.length);
@@ -102,7 +102,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const noteMs=Math.max(V.tempo.min_note_ms||120,60000/bpm);
   function glow(who){pair.classList.toggle('turn-friend',who==='friend');pair.classList.toggle('turn-child',who==='child');pair.classList.toggle('turn-both',who==='both')}
   function showIcon(k){icon.className='dueticon '+(k||'');icon.hidden=!k}
-  let phase='idle',turn=-1,kind='echo',asked=[],answer=[],prev=null,gapT=null,waitT=null,idles=0,cheerN=0;
+  let learned=null,phase='idle',turn=-1,kind='echo',asked=[],answer=[],prev=null,gapT=null,waitT=null,idles=0,cheerN=0;
   const seq=ev=>{const M=W.Music,h=M&&M.seq?M.seq(ev):null;if(h)SEQS.push(h);else ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000))};
   const cue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
   // notes = [{s, harm?}]; who = 'friend' | 'child' | 'both'
@@ -118,9 +118,11 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   function favorStep(){try{const M=W.MusicSkill;return M&&typeof M.duetFavor==='function'?M.duetFavor(kind,poolOf(pads)):null}catch(e){return null}}
   function nextTurn(){turn++;if(turn>=D.TURNS.length)return visitEnd();kind=D.TURNS[turn];idles=0;ans.innerHTML='';ask.innerHTML='';
     P.duetSeed=(P.duetSeed||0)+1;EB.Songbook.save(book);
-    asked=phrase(pads,len,(seed0+Math.imul(P.duetSeed,7919))>>>0,kind==='finish'?'question':'echo',prev,favorStep());prev=asked;
-    showIcon(kind);glow('friend');say(turn===0?COPY.hello:COPY.friend,1800);
-    later(turn===0?1700:700,()=>sing(asked.map(s=>({s})),ask,'friend',childTurn))}
+    // Phase 2 (Wave 5.2): on the second echo turn the friend sings one of the child's found tunes (Song Jar) that fits these pads
+    learned=null;if(kind==='echo'&&turn===2&&W.SongJar&&SongJar.duetTunes){const L=SongJar.duetTunes(pads).filter(t=>t.steps.length>=3&&t.steps.length<=8);if(L.length)learned=L[(P.duetSeed||0)%L.length]}
+    asked=learned?learned.steps.slice():phrase(pads,len,(seed0+Math.imul(P.duetSeed,7919))>>>0,kind==='finish'?'question':'echo',prev,favorStep());prev=asked;
+    showIcon(kind);glow('friend');say(learned?COPY.learned.replace('{t}',learned.title):turn===0?COPY.hello:COPY.friend,learned?2400:1800);
+    later(turn===0?1700:learned?1500:700,()=>sing(asked.map(s=>({s})),ask,'friend',childTurn))}
   function childTurn(){phase='child';answer=[];ans.innerHTML='';layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');glow('child');
     say(kind==='finish'?COPY.finish:COPY.echo,1800);clearTimeout(waitT);waitT=later((EB.data.timing&&EB.data.timing.answer_wait_ms)||7000,idle)}
   function idle(){if(phase!=='child'||answer.length)return;idles++;
@@ -149,7 +151,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
       gapT=later(kind==='echo'&&same(asked,answer)?900:1700,endTurn)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
   cur={root,input,api,pair,get pads(){return pads},get phase(){return phase},get turn(){return turn},get kind(){return kind},get asked(){return asked.slice()},
-    get answer(){return answer.map(a=>a.s)},get friend(){return ffam},get len(){return len},endTurn};
+    get answer(){return answer.map(a=>a.s)},get friend(){return ffam},get len(){return len},get learned(){return learned},endTurn};
   glow(null);later(300,nextTurn);return cur}
 Object.assign(D,{start,stop,phrase,poolOf,togetherEnd,friendOf,_pure:{phrase,poolOf,togetherEnd,friendOf,STABLE,OPEN,harmOf}});
 Object.defineProperty(D,'cur',{get:()=>cur});

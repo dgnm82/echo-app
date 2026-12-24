@@ -239,7 +239,7 @@ function fallbackVoice(ev,when,volScale){
       if(ev.voice==='kick')o.frequency.exponentialRampToValueAtTime(42,t0+.11);
       g.gain.setValueAtTime(Math.max(.001,ev.vel*volScale*.22),t0);
       g.gain.exponentialRampToValueAtTime(.0005,t0+Math.max(.04,ev.dur));
-      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+Math.max(.05,ev.dur)+.02);
+      o.connect(g);g.connect((W.Sound&&W.Sound.out)||c.destination);o.start(t0);o.stop(t0+Math.max(.05,ev.dur)+.02);
       return {stop(){try{o.stop()}catch(_){}}};
     }
     const nodes=[];
@@ -251,7 +251,7 @@ function fallbackVoice(ev,when,volScale){
       g.gain.setValueAtTime(.0005,t0);
       g.gain.linearRampToValueAtTime(peak,t0+.012);
       g.gain.exponentialRampToValueAtTime(.0005,t0+Math.max(.08,ev.dur));
-      o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+Math.max(.09,ev.dur)+.02);
+      o.connect(g);g.connect((W.Sound&&W.Sound.out)||c.destination);o.start(t0);o.stop(t0+Math.max(.09,ev.dur)+.02);
       nodes.push(o);
     }
     return {stop(){nodes.forEach(o=>{try{o.stop()}catch(_){}})}};
@@ -313,7 +313,7 @@ function triggerEvent(ev,when,style,fam,vScale){
 
 function scheduleFrom(state,plan,startBar,leadOverride){
   const tok=state.tok;
-  const vScale=quietScale();
+  const vScale=quietScale()*(state.opts&&state.opts.vol>0?Math.min(1,state.opts.vol):1);   // Wave 5.2: opts.vol (My music plays softly under a game)
   const barOffsetSec=startBar*plan.barSec;
   const remaining=plan.events.filter(e=>e.bar>=startBar);
   const evList=remaining.map(ev=>({

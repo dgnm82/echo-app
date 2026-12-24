@@ -284,9 +284,9 @@ async def main():
         await wait_js(pg, "JamAudio.drumsReady()", 5000)
         await pg.wait_for_timeout(600)   # background renders finish
 
-        # all 13 instruments have every pad ready as a decoded / rendered buffer
+        # all 14 instruments have every pad ready as a decoded / rendered buffer
         ready = await pg.evaluate("Object.fromEntries(JamPad.INSTRUMENTS.map(x=>[x.id, JamPad.ready(x.id)]))")
-        check(len(ready) == 13 and all(ready.values()), f"All 13 instruments have every pad ready as a decoded / rendered buffer (incl. Echo's preloaded notes): {ready}")
+        check(len(ready) == 14 and all(ready.values()), f"All 14 instruments (6 starter + 8 bonus incl. Glockenspiel) have every pad ready as a decoded / rendered buffer (incl. Echo's preloaded notes): {ready}")
         lat = {}
         for inst in ALL_INST:
             await pg.evaluate(f"JamPad.selectInstrument('{inst}')")
@@ -300,7 +300,7 @@ async def main():
                 vals.append(await pg.evaluate(TAP_DELAY))
             lat[inst] = vals
         worst = {k: (max(v["total"] for v in vs) if all(vs) else None) for k, vs in lat.items()}
-        check(all(w is not None and w < 10 for w in worst.values()), f"Live taps on all 13 instruments start sound in < 10 ms (worst per instrument, ms): {worst}")
+        check(all(w is not None and w < 10 for w in worst.values()), f"Live taps on all 14 instruments start sound in < 10 ms (worst per instrument, ms): {worst}")
         check(all(v["sched"] == 0 for vs in lat.values() for v in vs if v), "Live taps have 0 ms scheduling delay (AudioBufferSourceNode.start(0))")
         live = await pg.evaluate("JamAudio.live.map(x=>x.delayMs)")
         check(len(live) > 0 and max(live) < 1, f"JamAudio reports 0 ms start offset for live taps (max {max(live) if live else None} ms)")

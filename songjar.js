@@ -27,8 +27,14 @@ const JAM_UNLOCKS=[
   {id:'steel_drum',  name:'Steel Drum',  icon:'🏝️', type:'melody', check:s=>s.dashBursts>=1},
   {id:'space_pad',   name:'Space Pad',   icon:'🌌', type:'melody', check:s=>s.pairsListenBoards>=1},
   {id:'synth_lead',  name:'Synth Lead',  icon:'⚡', type:'melody', check:s=>s.catchBestStreak>=15},
-  {id:'kit_808',     name:'808 Kit',     icon:'🔊', type:'drums',  check:s=>s.dashBursts>=5||s.dashBestDist>=300}
+  {id:'kit_808',     name:'808 Kit',     icon:'🔊', type:'drums',  check:s=>s.dashBursts>=5||s.dashBestDist>=300},
+  // Phase 2 (Wave 5.2): Stack's bell, then the first song toy for earning sounds in 3 different games
+  {id:'glockenspiel',name:'Glockenspiel',icon:'🔔', type:'melody', check:s=>s.stackPerfects>=10},
+  {id:'echo_harmony',name:'Echo Harmony',icon:'✨', type:'toy',    check:(s,have)=>gamesOf(have)>=3}
 ];
+// which game earns each sound (Echo Harmony counts different games, never sounds)
+const UNLOCK_GAME={bouncy_beat:'pairs',space_pad:'pairs',funky_clav:'dig',kalimba:'catch',synth_lead:'catch',steel_drum:'run',kit_808:'run',glockenspiel:'stack'};
+function gamesOf(have){return new Set([...(have||[])].map(id=>UNLOCK_GAME[id]).filter(Boolean)).size}
 
 function emptyGameStats(){
   return {
@@ -39,7 +45,8 @@ function emptyGameStats(){
     catchGolden:0,
     catchBestStreak:0,
     dashBursts:0,
-    dashBestDist:0
+    dashBestDist:0,
+    stackPerfects:0
   };
 }
 
@@ -75,6 +82,8 @@ function empty(){
     sparkle:true,
     gameStats:emptyGameStats(),
     jamUnlocks:[],
+    jamPending:[],
+    myMusic:false,
     jamSongs:[]
   };
 }
@@ -127,7 +136,7 @@ function normGameStats(raw){
 
 // Saved Jam Pad jams (Dec 23): a deep-copied board snapshot {v:2,bpm,bars,tracks[12]} per song, kept in the Song Jar across Echoes.
 const MAX_JAM_SONGS=12;
-const JAM_INSTS=['cozy_kit','sub_bass','natural','musicbox','marimba','flute','bouncy_beat','funky_clav','kalimba','steel_drum','space_pad','synth_lead','kit_808'];
+const JAM_INSTS=['cozy_kit','sub_bass','natural','musicbox','marimba','flute','bouncy_beat','funky_clav','kalimba','steel_drum','space_pad','synth_lead','kit_808','glockenspiel'];
 const JAM_LENS=[32,64,128];
 function normJamTrack(t){
   if(!t||typeof t!=='object'||!JAM_INSTS.includes(t.inst)||!Array.isArray(t.events))return null;
@@ -177,8 +186,9 @@ function repair(j){
   const validJam=new Set(JAM_UNLOCKS.map(u=>u.id));
   const jamSet=new Set();
   if(Array.isArray(j.jamUnlocks))for(const id of j.jamUnlocks)if(validJam.has(id))jamSet.add(id);
-  for(const u of JAM_UNLOCKS)if(u.check(gameStats))jamSet.add(u.id);
+  for(const u of JAM_UNLOCKS)if(u.check(gameStats,jamSet))jamSet.add(u.id);
   const jamUnlocks=JAM_UNLOCKS.map(u=>u.id).filter(id=>jamSet.has(id));
+  const jamPending=Array.isArray(j.jamPending)?[...new Set(j.jamPending)].filter(id=>jamSet.has(id)):[];
   const jamSeen=new Set(),jamSongs=[];
   if(Array.isArray(j.jamSongs)){
     for(let i=0;i<j.jamSongs.length&&jamSongs.length<MAX_JAM_SONGS;i++){
@@ -192,7 +202,7 @@ function repair(j){
       jamSongs.push(Object.assign({id,title:String(raw.title||('My Jam '+(i+1))),savedAt:typeof raw.savedAt==='number'?raw.savedAt:0},b));
     }
   }
-  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false,gameStats,jamUnlocks,jamSongs};
+  return {v:1,notes,voice,voices,phrases,myTunes,sparkle:j.sparkle!==false,gameStats,jamUnlocks,jamPending,myMusic:j.myMusic===true,jamSongs};
 }
 
 function storage(){try{return W.localStorage}catch(e){return null}}
@@ -267,7 +277,7 @@ function recordGameStats(delta){
   const jar=load();
   const before=new Set(jar.jamUnlocks||[]);
   const gs=jar.gameStats||emptyGameStats();
-  const addKeys=['pairsBoards','pairsListenBoards','linesRows','catchTotal','catchGolden','dashBursts'];
+  const addKeys=['pairsBoards','pairsListenBoards','linesRows','catchTotal','catchGolden','dashBursts','stackPerfects'];
   const maxKeys=['catchBestStreak','dashBestDist'];
   for(const k of addKeys){
     const v=Math.max(0,Math.floor(+delta[k]||0));
@@ -278,16 +288,20 @@ function recordGameStats(delta){
     if(v>(gs[k]||0))gs[k]=v;
   }
   jar.gameStats=gs;
-  const newlyUnlocked=[];
+  const newlyUnlocked=[],have=new Set(before);
   for(const u of JAM_UNLOCKS){
-    if(u.check(gs)&&!before.has(u.id)){
-      jar.jamUnlocks.push(u.id);
+    if(u.check(gs,have)&&!before.has(u.id)){
+      jar.jamUnlocks.push(u.id);have.add(u.id);
       newlyUnlocked.push({id:u.id,name:u.name,icon:u.icon,type:u.type});
     }
   }
+  // at most one "New sound unlocked!" per end card: the rest wait for the next end cards, in order (Phase 2)
+  const queue=(jar.jamPending||[]).concat(newlyUnlocked.map(u=>u.id));
+  const nextId=queue.shift()||null;jar.jamPending=queue;
   const saved=repair(jar);
   save(saved);
-  return {newlyUnlocked,jamUnlocks:saved.jamUnlocks.slice(),gameStats:Object.assign({},saved.gameStats),jar:saved};
+  const ni=nextId&&jamUnlockInfo(nextId);
+  return {newlyUnlocked,next:ni?{id:ni.id,name:ni.name,icon:ni.icon,type:ni.type}:null,jamUnlocks:saved.jamUnlocks.slice(),gameStats:Object.assign({},saved.gameStats),jar:saved};
 }
 
 function jamUnlocks(jar){
@@ -416,6 +430,15 @@ function removeMyTune(id){
   return {removed:jar.myTunes.length<before,jar:saved};
 }
 
+// Phase 2 "🎶 My music": the child's newest saved tune or Jam Pad jam can play softly under Meadow Dash and Catch (off until chosen; remembered)
+function myMusicSource(jar){const j=jar?repair(jar):load();const t=j.myTunes[0]||null,s=j.jamSongs[0]||null;
+  if(t&&(!s||(t.savedAt||0)>=(s.savedAt||0)))return {kind:'tune',title:t.title,tune:JSON.parse(JSON.stringify(t))};
+  return s?{kind:'jam',title:s.title,song:JSON.parse(JSON.stringify(s))}:null}
+function myMusicOn(jar){const j=jar?repair(jar):load();return j.myMusic===true&&!!myMusicSource(j)}
+function setMyMusic(on){const jar=load();jar.myMusic=!!on;save(jar);return myMusicOn()}
+// Phase 2: found tunes that fit the child's pads come back as the visiting friend's phrase in Duet
+function duetTunes(pads,jar){return eibTunes(pads,jar).map(t=>({id:t.id,title:t.title,steps:t.jar.steps.slice(),bpm:t.bpm}))}
+
 function jamSongs(jar){const j=jar?repair(jar):load();return j.jamSongs.map(x=>JSON.parse(JSON.stringify(x)))}
 // Save a Jam Pad board snapshot. The same unchanged jam (same tracks, mutes, bpm, bars) is never stored twice: it returns the existing song.
 function saveJamSong(board,opts){
@@ -448,7 +471,7 @@ function removeJamSong(id){
 }
 
 const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,SPARKLE,MAX_MY_TUNES,MAX_JAM_SONGS,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
-  recordGameStats,jamUnlocks,jamUnlockInfo,unlockJam,
+  recordGameStats,jamUnlocks,jamUnlockInfo,unlockJam,UNLOCK_GAME,myMusicSource,myMusicOn,setMyMusic,duetTunes,
   myTunes,saveMyTune,removeMyTune,
   jamSongs,saveJamSong,removeJamSong,jamTrackCount,
   unlockedVoices,nextVoice,activeVoice,setVoice,cycleVoice,voiceById,phraseById,

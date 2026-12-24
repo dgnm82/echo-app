@@ -47,8 +47,15 @@ const INSTRUMENTS=[
   {id:'space_pad',   name:'Space Pad',short:'Space',     icon:'🌌', type:'melody', starter:false, color:'#A78BFA', glow:'rgba(167,139,250,.55)', octaveShift:0},
   {id:'synth_lead',  name:'Synth Lead',short:'Lead',    icon:'⚡', type:'melody', starter:false, color:'#FACC15', glow:'rgba(250,204,21,.55)',  octaveShift:0},
   {id:'kit_808',     name:'808 Kit',short:'808',       icon:'🔊', type:'drums',  starter:false, color:'#F43F5E', glow:'rgba(244,63,94,.55)',
-    pads:[{id:0,label:'808 Boom',icon:'💥',color:'#F43F5E'},{id:1,label:'Snare',icon:'⚡',color:'#FB923C'},{id:2,label:'Tight Hat',icon:'💫',color:'#38BDF8'},{id:3,label:'Cowbell',icon:'🔔',color:'#A78BFA'}]}
+    pads:[{id:0,label:'808 Boom',icon:'💥',color:'#F43F5E'},{id:1,label:'Snare',icon:'⚡',color:'#FB923C'},{id:2,label:'Tight Hat',icon:'💫',color:'#38BDF8'},{id:3,label:'Cowbell',icon:'🔔',color:'#A78BFA'}]},
+  // Phase 2 (Wave 5.2): Stack's 10 perfect drops
+  {id:'glockenspiel',name:'Glockenspiel',short:'Glock',  icon:'🔔', type:'melody', starter:false, color:'#FDE68A', glow:'rgba(253,230,138,.6)',  octaveShift:1}
 ];
+// Phase 2 song toy "Echo Harmony" (earned in 3 different games): the Echo hums a soft third above every melody note (a third below on
+// the top notes with no sample: same limits as the Echo It Back duet payoff). Off until the child switches it on; never shown before earned.
+const HARM_TOP={whimber:6,twitchel:9};
+const harmStep=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
+const harmonyEarned=()=>!!(W.SongJar&&W.SongJar.jamUnlocks&&W.SongJar.jamUnlocks().includes('echo_harmony'));
 const INST_MAP=Object.fromEntries(INSTRUMENTS.map(x=>[x.id,x]));
 const STARTER_IDS=INSTRUMENTS.filter(x=>x.starter).map(x=>x.id);
 
@@ -70,7 +77,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 
 // ---- Persistence (survives reloads & farewell -> new Echo)
 function emptyState(){
-  return {v:SCHEMA,bpm:100,bars:DEFAULT_BARS,metronome:true,countIn:false,overdub:false,selectedInst:'cozy_kit',tracks:Array.from({length:SLOTS},()=>null)};
+  return {v:SCHEMA,bpm:100,bars:DEFAULT_BARS,metronome:true,countIn:false,overdub:false,harmony:false,selectedInst:'cozy_kit',tracks:Array.from({length:SLOTS},()=>null)};
 }
 function normTrack(t,legacy){
   if(!t||typeof t!=='object'||!INST_MAP[t.inst]||!Array.isArray(t.events))return null;
@@ -96,7 +103,7 @@ function repair(raw){
   const unlocked=new Set(unlockedInstruments().map(x=>x.id));
   const selectedInst=unlocked.has(raw.selectedInst)?raw.selectedInst:'cozy_kit';
   const tracks=Array.from({length:SLOTS},(_,i)=>Array.isArray(raw.tracks)?normTrack(raw.tracks[i],legacy):null);
-  return {v:SCHEMA,bpm,bars,metronome:raw.metronome===undefined?true:!!raw.metronome,countIn:!!raw.countIn,overdub:!!raw.overdub,selectedInst,tracks};
+  return {v:SCHEMA,bpm,bars,metronome:raw.metronome===undefined?true:!!raw.metronome,countIn:!!raw.countIn,overdub:!!raw.overdub,harmony:!!raw.harmony,selectedInst,tracks};
 }
 function storage(){try{return W.localStorage}catch(e){return null}}
 function load(){
@@ -133,13 +140,16 @@ function triggerSound(instId,padIdx,fam,when,gainScale){
   const inst=instById(instId);
   const o=inst.type==='drums'?{}:noteOpts(inst.id,padIdx,fam);
   o.when=when;o.gain=gainScale!=null?gainScale:1;
-  return W.JamAudio.play(inst.id,padIdx,o);
+  const r=W.JamAudio.play(inst.id,padIdx,o);   // the tapped sound first (zero-latency path), the hum after it
+  if(inst.type==='melody'&&cur&&cur.harmonyOk&&cur.data.harmony){const hs=harmStep(o.fam,o.step);
+    W.JamAudio.play('natural',padIdx,{fam:o.fam,step:hs,midi:stepToMidi(o.fam,hs,0),when,gain:.42*o.gain})}
+  return r;
 }
 // Jam Pad open: decode the 12 drum one-shots, preload Echo's notes, render the selected instrument now and the rest in the background
 function prepareAudio(fam,selected){
   const A=W.JamAudio;if(!A||!getCtx())return;
   A.loadDrums();
-  A.loadEcho(fam,NOTE_STEPS);
+  A.loadEcho(fam,[...new Set(NOTE_STEPS.concat(NOTE_STEPS.map(s=>harmStep(fam,s))))]);   // + Echo Harmony hum notes
   const mel=INSTRUMENTS.filter(x=>x.type==='melody'&&x.id!=='natural');
   const now=[],later=[];
   mel.forEach(inst=>NOTE_STEPS.forEach((_,i)=>{const m=noteOpts(inst.id,i,fam).midi;(inst.id===selected?now:later).push([inst.id,m])}));
@@ -173,6 +183,7 @@ function start(api){
   const lowfx=!!api.lowfx;
   const data=load();
   const avail=unlockedInstruments();
+  if(api.initialInst==='echo_harmony'&&harmonyEarned()){data.harmony=true;save(data)}   // "Try in Jam Pad" from the song toy's end card
   if(api.initialInst&&avail.some(x=>x.id===api.initialInst)){
     data.selectedInst=api.initialInst;
     save(data);
@@ -195,6 +206,7 @@ function start(api){
     uiTimers:[],schedTimer:null,loopRaf:0,
     pendingToggle:new Set(),
     prepared:false,
+    harmonyOk:harmonyEarned(),
     root:null
   };
   cur=S;
@@ -448,17 +460,21 @@ function start(api){
   // ---- Render Instrument Selector Strip (ONLY unlocked instruments)
   function renderStrip(){
     const list=unlockedInstruments();
-    stripEl.innerHTML=list.map(inst=>{
+    const toy=S.harmonyOk?'<button type="button" class="jp-inst jp-toy'+(S.data.harmony?' on':'')+'" data-toy="echo_harmony" aria-pressed="'+(S.data.harmony?'true':'false')+'"><span class="jp-inst-ico">✨</span><span>Echo Harmony</span></button>':'';
+    stripEl.innerHTML=toy+list.map(inst=>{
       const on=inst.id===S.data.selectedInst;
       return '<button type="button" class="jp-inst'+(on?' on':'')+'" data-inst="'+inst.id+'" style="--ic:'+inst.color+'" role="tab" aria-selected="'+(on?'true':'false')+'"><span class="jp-inst-ico">'+inst.icon+'</span><span>'+inst.name+'</span></button>';
     }).join('');
-    stripEl.querySelectorAll('.jp-inst').forEach(btn=>{
+    const tb=stripEl.querySelector('[data-toy]');
+    if(tb)tb.onclick=()=>{ensureAudioReady();S.data.harmony=!S.data.harmony;save(S.data);renderStrip();
+      if(S.data.harmony&&W.JamAudio){const hs=harmStep(S.fam,4);W.JamAudio.play('natural',0,{fam:S.fam,step:hs,midi:stepToMidi(S.fam,hs,0),gain:.5})}};
+    stripEl.querySelectorAll('.jp-inst[data-inst]').forEach(btn=>{
       btn.onclick=()=>{
         ensureAudioReady();
         selectInstrument(btn.dataset.inst);
       };
     });
-    const activeBtn=stripEl.querySelector('.jp-inst.on');
+    const activeBtn=stripEl.querySelector('.jp-inst[data-inst].on');
     if(activeBtn&&activeBtn.scrollIntoView){
       try{activeBtn.scrollIntoView({inline:'nearest',block:'nearest'})}catch(e){}
     }
@@ -872,7 +888,7 @@ async function playSong(board,opts){
   if(song!==P)return false;
   if(c.state!=='running')return (stopSong(),false);
   const td=60/(b.bpm*BEAT_TICKS),L=songLoopTicks(b),loops=Math.max(1,opts.loops||2);
-  const active=b.tracks.filter(t=>t&&!t.muted).length,gain=active>=6?.62:active>=3?.78:1;
+  const active=b.tracks.filter(t=>t&&!t.muted).length,gain=(active>=6?.62:active>=3?.78:1)*(opts.gain>0?Math.min(1,opts.gain):1);   // opts.gain: My music under a game
   const t0=c.currentTime+.08;
   let abs=0,next=t0,beat=-1;
   const step=()=>{

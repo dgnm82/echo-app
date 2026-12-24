@@ -19,7 +19,7 @@ function load(){if(loading||!wanted()||typeof document==='undefined')return load
 function setup(c){const T=W.Tone;if(!T||!T.PolySynth)throw new Error('Tone missing');
   const raw=T.getContext().rawContext||T.getContext()._context;if(raw!==c)T.setContext(c,true);   // share the app context; close Tone's own
   try{T.getContext().lookAhead=.02}catch(e){}   // short look-ahead: pad taps stay snappy, scheduled tunes stay sample-accurate
-  const lim=new T.Limiter(-3).toDestination();
+  const lim=new T.Limiter(-3);const post=W.Sound&&W.Sound.outPost;if(post)lim.connect(post);else lim.toDestination();   // Wave 5.2: the shared phone-speaker finish
   const tone=new T.Filter({type:'lowpass',frequency:6500,rolloff:-12,Q:.5});
   const dry=new T.Gain(1),wet=new T.Gain(TV.wet);
   let verb=null;try{verb=new T.Freeverb({roomSize:.62,dampening:3600});verb.wet.value=1}catch(e){verb=null}

@@ -311,3 +311,26 @@
 #screen .top .jp-save{background:linear-gradient(#FFF3C4,#FFD978);color:#3B2A5C;padding:3px 6px}
 #screen .top .jp-save.off,#screen .top .jp-save:disabled{opacity:.45;box-shadow:none;cursor:default}
 #screen .top .jp-save.saved{background:#6EE7B7;color:#1D3D35}
+
+/* Wave 5.2: the Echo Harmony song toy (shown only once earned; never a locked slot) */
+.jp-toy{border-color:rgba(255,230,150,.65);background:rgba(255,214,120,.2)}
+.jp-toy.on{background:linear-gradient(#FFF3C4,#FFD36B);color:#3B2A5C;border-color:#FFF;box-shadow:0 0 6px rgba(255,214,120,.9),0 1.5px 0 rgba(20,12,42,.35)}
+
+/* Wave 5.2 Games-to-Music Phase 2: band pills under an end-card replay (Stack, Catch, Dig) and the "🎶 My music" pill (Meadow Dash, Catch) */
+.g2card:has(.g2band),.g2card:has(.g2mymusic){top:40px!important;gap:4px;padding:6px}
+.g2band{display:flex;align-items:center;justify-content:center;gap:3px;margin:0 0 2px;flex-wrap:nowrap}
+.g2band .g2bj{display:inline-flex;align-items:center;gap:2px;flex:1;min-width:0;justify-content:center;padding:3px 4px;border:1px solid #C9A96A;border-radius:999px;
+  background:#FFF8E6;color:#3B2A5C;font:700 5.8px/1 Fredoka,system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 1px 0 #C9A96A}
+.g2band .g2bj.on{background:linear-gradient(#FFE9A8,#FFC95C);border-color:#B07A1E;box-shadow:0 0 5px rgba(255,201,92,.9)}
+.g2band .g2bj:active{transform:translateY(1px)}
+.g2mymusic{display:block;margin:1px auto 2px;padding:3px 9px;border:1px solid rgba(91,66,168,.45);border-radius:999px;background:#F3EEFF;color:#3B2A5C;
+  font:700 6.2px/1 Fredoka,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.g2mymusic.on{background:linear-gradient(#E9E0FF,#C9B6FF);border-color:#5B42A8;box-shadow:0 0 5px rgba(160,130,255,.8)}
+.memdone .g2runsong{width:100%;max-width:200px;margin:3px auto}
+
+/* Wave 5.2 fix: #screen span{font-size:10px} blew the band pill icons/labels past their pills (neighbours overlapped) */
+#screen .g2band .g2bj span{font-size:inherit;line-height:1}
+/* Wave 5.2 fix: the narrow Pairs done card clipped "Hear your Listen song"; stack replay + Save, and lift the taller card on short phones */
+.memdone .g2runsong{flex-direction:column;align-items:stretch;gap:3px}
+.memdone .g2runsong .g2rs-play,.memdone .g2runsong .g2rs-save{flex:none;width:100%}
+.memgame .memdone:has(.g2runsong),.memgame .memdone:has(.g2unlock){top:88px}

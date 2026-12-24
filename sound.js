@@ -17,8 +17,27 @@ const MOOD={happy:'happy',delighted:'happy',proud:'happy',love:'happy',eating:'h
 const lastVar={};
 let ctx=null,buf={},loading={},unlocked=false,last={},voiceNode=null;
 function on(){try{const S=W.__echo&&W.__echo.state;if(S&&S.voice===false)return false;const v=document.getElementById('voice');if(v&&!S)return v.checked}catch(e){}return true}
+// ---- Wave 5.2: one phone-speaker finish at the very end of every sound path (the user's ears hear tiny phone speakers first).
+// in (sfx, music loops, Band Jam fallback) -> glue compressor -> post; post (buses that already have their own compressor / limiter:
+// Jam Pad, ToneVoices) -> 100 Hz high-pass (tiny speakers rattle below it) -> -1.5 dB boxy dip at 320 Hz -> +2 dB presence at 2.8 kHz
+// -> soft clip (linear below -3 dBFS, smooth knee above: never a hard digital clip, no look-ahead so taps stay instant) -> speakers.
+// Nothing from the mic is ever connected here (mic analysis is a dead-end AnalyserNode).
+let spk=null;
+function softClipCurve(){const n=2049,c=new Float32Array(n),t=.7;for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);c[i]=a<=t?x:Math.sign(x)*(t+(1-t)*Math.tanh((a-t)/(1-t)))}return c}
+function speaker(c){if(spk&&spk.ctx===c)return spk;spk=null;
+  try{const glue=c.createDynamicsCompressor();glue.threshold.value=-10;glue.knee.value=10;glue.ratio.value=3;glue.attack.value=.003;glue.release.value=.22;
+    const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=100;hp.Q.value=.707;
+    const box=c.createBiquadFilter();box.type='peaking';box.frequency.value=320;box.Q.value=1;box.gain.value=-1.5;
+    const pres=c.createBiquadFilter();pres.type='peaking';pres.frequency.value=2800;pres.Q.value=.8;pres.gain.value=2;
+    const clip=c.createWaveShaper();clip.curve=softClipCurve();clip.oversample='none';
+    const out=c.createGain();out.gain.value=1;
+    glue.connect(hp);hp.connect(box);box.connect(pres);pres.connect(clip);clip.connect(out);out.connect(c.destination);
+    spk={ctx:c,input:glue,post:hp,glue,hp,box,pres,clip,out}}catch(e){spk=null}
+  return spk}
+function spkIn(){const s=ctx&&speaker(ctx);return s?s.input:ctx.destination}
+function spkPost(){const s=ctx&&speaker(ctx);return s?s.post:ctx.destination}
 function ac(){if(!ctx){const C=W.AudioContext||W.webkitAudioContext;if(!C)return null;try{ctx=new C({latencyHint:'interactive'})}catch(e){ctx=new C()}
-  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}toneInit(ctx)}return ctx}
+  try{ctx.addEventListener('statechange',()=>{if(ctx.state!=='running')setTimeout(revive,0)})}catch(e){}speaker(ctx);toneInit(ctx)}return ctx}
 // ---- Tone engine (phone_infra plan section 4, steps 1-2), behind S.toneEngine (default off). Test hook: ?tone=1 in the URL.
 // Decided once, when the AudioContext is made (first tap). Off: Tone.js is never loaded (loading it makes an AudioContext of its own)
 // and every path below is the old one. On: vendor/tone-15.1.22.min.js (MIT) is loaded, Tone.setContext(ctx) shares this one
@@ -29,10 +48,10 @@ const TE={on:false,ready:null,T:null,bus:null};
 function toneWanted(){try{const S=W.__echo&&W.__echo.state;if(S&&S.toneEngine===true)return true}catch(e){}try{return /[?&]tone=1(&|$)/.test(W.location.search)}catch(e){return false}}
 function toneInit(c){if(!toneWanted()||typeof document==='undefined')return;TE.on=true;
   TE.ready=new Promise(res=>{W.TONE_SILENCE_LOGGING=true;const el=document.createElement('script');el.src=TONE_SRC;
-    el.onload=()=>{try{const T=W.Tone;T.setContext(c,true);const master=new T.Gain(1).toDestination(),music=new T.Gain(1).connect(master),sfx=new T.Gain(1).connect(master);
+    el.onload=()=>{try{const T=W.Tone;T.setContext(c,true);const master=new T.Gain(1).connect(spkIn()),music=new T.Gain(1).connect(master),sfx=new T.Gain(1).connect(master);
       TE.T=T;TE.bus={master,music,sfx};res(TE)}catch(e){console.warn('tone engine off:',e);TE.on=false;res(null)}};
     el.onerror=()=>{console.warn('tone engine off: '+TONE_SRC+' did not load');TE.on=false;res(null)};document.head.appendChild(el)})}
-function sfxOut(){return TE.on&&TE.bus?TE.bus.sfx.input:ctx.destination}   // where one-shots go (flag off: straight to the speakers, as before)
+function sfxOut(){return TE.on&&TE.bus?TE.bus.sfx.input:spkIn()}   // where one-shots go (flag off: the speaker finish, then the speakers)
 // Audio comes back after an interruption (iOS 'interrupted' by a call / Siri / lock screen; 'suspended' after a background tab on
 // iOS + Android). Tried on statechange, visibilitychange (shown) and focus; some browsers only allow resume() inside a user gesture,
 // so every tap tries again too (gesture fallback). The app never suspends the context on purpose; if it ever does, set Sound.hold(true).
@@ -76,7 +95,7 @@ function bench(){const rows=[];return {rows,
 const BENCH_NOTES='What this measures: the time from the tap event to the click starting in the browser (event delay + one audio block + the audio queue) plus the output delay the browser reports (baseLatency + outputLatency). '+
   'What it cannot measure: the touch screen delay before the browser gets the tap, and the real speaker / Bluetooth / audio hardware delay when the browser reports it wrong (many report 0 or a guess). '+
   'For a true tap-to-sound number, record the tap and the click with an outside mic (or a loopback cable into another device) and measure the gap between the two peaks.';
-W.Sound={get ctx(){return ctx},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
+W.Sound={get ctx(){return ctx},get out(){return ctx?spkIn():null},get outPost(){return ctx?spkPost():null},get speaker(){return ctx?speaker(ctx):null},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
 const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;
@@ -90,7 +109,7 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
   const KEEP=3,LOOP=n=>/_loop$/.test(n);let lru=[];
   function keep(n){lru=lru.filter(x=>x!==n);lru.push(n);const pin=new Set([cur&&cur.n,want]);let extra=lru.filter(x=>!pin.has(x));
     while(extra.length>KEEP){const x=extra.shift();lru=lru.filter(y=>y!==x);delete mbuf[x];delete mload[x]}}
-  function bus(){if(!master){if(TE.on&&TE.bus)master=TE.bus.music.input;else{master=ctx.createGain();master.gain.value=1;master.connect(ctx.destination)}}return master}   // Tone on: the music bus gain (native GainNode inside Tone.Gain), so ducking ramps it exactly as before
+  function bus(){if(!master){if(TE.on&&TE.bus)master=TE.bus.music.input;else{master=ctx.createGain();master.gain.value=1;master.connect(spkIn())}}return master}   // Tone on: the music bus gain (native GainNode inside Tone.Gain), so ducking ramps it exactly as before
   function set(n){want=n;if(!unlocked||!ctx||!enabled()){stopAll();return}if(cur&&cur.n===n)return;
     (TE.on?TE.ready.then(()=>get(n)):get(n)).then(b=>{if(!b||want!==n||(cur&&cur.n===n))return;if(TE.on&&TE.T)return toneLoop(n,b);const t=ctx.currentTime,s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=true;s.loopStart=0;s.loopEnd=b.duration;
       g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32*vf(),t+(cur?4:1.2));s.connect(g);g.connect(bus());s.start(t);
