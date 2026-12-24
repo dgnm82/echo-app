@@ -5,7 +5,8 @@
  "do_midi": {
   "slyte": 62,
   "whimber": 70,
-  "twitchel": 65
+  "twitchel": 65,
+  "cloverkin": 67
  },
  "motifs": {
   "copy": {
@@ -57,6 +58,18 @@
       0,
       12
      ]
+    ],
+    "cloverkin": [
+     [
+      5,
+      0,
+      12
+     ],
+     [
+      3,
+      0,
+      12
+     ]
     ]
    },
    "samples": {
@@ -71,6 +84,10 @@
     "twitchel": [
      "twitchel_c5",
      "twitchel_a4"
+    ],
+    "cloverkin": [
+     "cloverkin_d5",
+     "cloverkin_b4"
     ]
    }
   },
@@ -247,6 +264,58 @@
       0,
       12
      ]
+    ],
+    "cloverkin": [
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ],
+     [
+      1,
+      0,
+      12
+     ]
     ]
    },
    "samples": {
@@ -285,6 +354,18 @@
      "twitchel_f4",
      "twitchel_f4",
      "twitchel_f4"
+    ],
+    "cloverkin": [
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4",
+     "cloverkin_g4"
     ]
    }
   },
@@ -398,6 +479,38 @@
        "twitchel_a5"
       ]
      }
+    ],
+    "cloverkin": [
+     {
+      "low": [
+       1,
+       1
+      ],
+      "high": [
+       5,
+       1
+      ],
+      "interval": "perfect 5th (do-sol)",
+      "samples": [
+       "cloverkin_g5",
+       "cloverkin_d6"
+      ]
+     },
+     {
+      "low": [
+       1,
+       1
+      ],
+      "high": [
+       3,
+       1
+      ],
+      "interval": "major 3rd (do-mi)",
+      "samples": [
+       "cloverkin_g5",
+       "cloverkin_b5"
+      ]
+     }
     ]
    }
   },
@@ -476,6 +589,28 @@
       1,
       12
      ]
+    ],
+    "cloverkin": [
+     [
+      1,
+      1,
+      12
+     ],
+     [
+      1,
+      1,
+      6
+     ],
+     [
+      1,
+      1,
+      6
+     ],
+     [
+      1,
+      1,
+      12
+     ]
     ]
    },
    "samples": {
@@ -496,6 +631,12 @@
      "twitchel_f5",
      "twitchel_f5",
      "twitchel_f5"
+    ],
+    "cloverkin": [
+     "cloverkin_g5",
+     "cloverkin_g5",
+     "cloverkin_g5",
+     "cloverkin_g5"
     ]
    }
   },
@@ -553,6 +694,23 @@
       1,
       12
      ]
+    ],
+    "cloverkin": [
+     [
+      3,
+      0,
+      3
+     ],
+     [
+      5,
+      0,
+      3
+     ],
+     [
+      1,
+      1,
+      12
+     ]
     ]
    },
    "samples": {
@@ -570,6 +728,11 @@
      "twitchel_a4",
      "twitchel_c5",
      "twitchel_f5"
+    ],
+    "cloverkin": [
+     "cloverkin_b4",
+     "cloverkin_d5",
+     "cloverkin_g5"
     ]
    }
   }

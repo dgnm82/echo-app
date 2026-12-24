@@ -264,6 +264,10 @@
       {
         "text": "Walk to the meadow's edge together",
         "expr": "neutral"
+      },
+      {
+        "text": "Walk to the clover meadow together",
+        "expr": "happy"
       }
     ],
     "ui_choice_ask": [
@@ -374,6 +378,10 @@
       {
         "text": "Purr bell from {name}",
         "expr": "neutral"
+      },
+      {
+        "text": "Song clover from {name}",
+        "expr": "happy"
       }
     ],
     "ui_tagline": [

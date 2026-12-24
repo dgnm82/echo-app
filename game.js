@@ -484,7 +484,7 @@ function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];i
     if(box&&!lowFx())for(let i=0;i<24;i++){const n=document.createElement('i');n.className='orcamnote';n.textContent=i%2?'♫':'♪';n.style.left=(8+(i*37)%84)+'%';n.style.top=(10+(i*53)%80)+'%';n.style.animationDelay=Math.round(i*450/24)+'ms';box.appendChild(n)}
     if(window.MusicFX){try{MusicFX.homeSound(m.animal)}catch(e){}}
     setTimeout(()=>{orCamera.sess=null;orInvite()},lowFx()?300:900)},120)}
-function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel']).filter(k=>F[k]);let sel=null;
+function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin']).filter(k=>F[k]);let sel=null;
   const icon=fid=>{const a=(F.animalOrder||[]).find(k=>F.animals[k].family===fid);return a?(F.animals[a].icon||a):fid};
   obScene('orseen orfamstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
    <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}"><i style="background-image:url(px/origin/${icon(fid)}.png)"></i><span>${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
@@ -767,7 +767,7 @@ function missionHome(){if(!mlOn()||!window.Missions||!document.getElementById('f
 const SC_OY=57;   // phone bg (180x320) is bottom-anchored in the 263 px scene: scene y = bg y - 57
 // a family without scenes of its own borrows another's (manifest scene.borrow {from, rename:{wp:newId}, titles, dropActs})
 function famScenes(){if(!window.FAMILIES||!window.SCENES)return;for(const f of FAMILIES.order){const F=FAMILIES[f],b=F.scene&&F.scene.borrow,c=F.dialogue;if(!b||SCENES[c])continue;
-  SCENES[c]=JSON.parse(JSON.stringify(SCENES[b.from])).map(sc=>{if(b.titles&&b.titles[sc.id])sc.title=b.titles[sc.id];sc.wp.forEach(w=>{if(b.rename&&b.rename[w.id])w.id=b.rename[w.id];w.acts=w.acts.filter(a=>!(b.dropActs||[]).includes(a))});return sc});
+  SCENES[c]=JSON.parse(JSON.stringify(SCENES[b.from])).map(sc=>{if(b.titles&&b.titles[sc.id])sc.title=b.titles[sc.id];if(b.dropWps){sc.wp=sc.wp.filter(w=>!b.dropWps.includes(w.id));if(sc.hh)sc.hh=sc.hh.filter(w=>!b.dropWps.includes(w.id))}sc.wp.forEach(w=>{if(b.rename&&b.rename[w.id])w.id=b.rename[w.id];w.acts=w.acts.filter(a=>!(b.dropActs||[]).includes(a))});return sc});   // dropWps (Wave 6): borrowed prop spots this family's scenes have no prop for
   SCENES.weights[c]=SCENES.weights[c]||SCENES.weights[b.from];SCENES.release[c]=SCENES.release[c]||SCENES.release[b.from]}}
 famScenes();
 function scList(){const L=SCENES[CID()];return S&&S.kind==='cat'&&L?L.map(sc=>sc.id==='clearing'?h4Scene(sc):sc):L}   // the cat's borrowed 'clearing' is always re-routed (twitchel_clearing is retired)
@@ -807,8 +807,9 @@ const LV_IMPL={leaf_pounce:'leaf_pounce',leaf_toss:'leaf_pounce',sniff:'sniff',s
   head_tilt:'tilt',listen:'tilt',stargaze:'stargaze',stargaze_lie_back:'stargaze',moon_watch:'stargaze',lantern_share:'lantern',story_hum:'lullaby',lullaby_hum:'lullaby',sit_and_sway:'warm',cloud_shapes:'think',silent_flight_loop:'hop'};
 const LV_BAND={moon_yip:['night'],stargaze:['evening','night'],stargaze_lie_back:['evening','night'],moon_watch:['evening','night'],sunrise_greet:['morning'],good_morning_sun:['morning'],curl_nap:['evening'],midday_nap:['day'],nap_inside:['evening','night'],butterfly_chase:['morning','day'],sunbathe:['morning','day']};
 const LV_FOUND={leaf_pounce:'found_leaves',trinket:'found_trinket',moon_yip:'found_moon',sunrise:'found_sunrise',curl_nap:'found_curl',lullaby:'found_lullaby',stargaze:'found_stars',read:'found_book',nap:'found_nap',lantern:'found_lantern'};
-const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
+const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','hay_nest:sniff':'found_haynest','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
   branch:{hollow_sill:'found_branch_door',branch_tip:'found_branch_tip'},library:{reading_nook:'found_library_nook',window_sill:'found_library_sill'},hilltop:{tree_branch:'found_hilltop_branch',blanket:'found_hilltop_blanket'}};
+const SC_FOUND_FAM={cloverkin:{found_basket:'found_haynest'}};   // Wave 6: per-family found lines (the Cloverkin bed is a hay nest)
 function lvDef(){const sc=curScene(),wp={};sc.wp.forEach(w=>{wp[w.id]=scWp(w.id)});return {wp,scene:sc}}
 // H10/H11: a prop waypoint (lantern / bell / chime, or a lantern_share act) is only picked when its hotspot exists in this scene
 const wpNeedsProp=w=>/lantern|bell|chime/.test(w.id)||(w.acts||[]).includes('lantern_share');
@@ -883,6 +884,7 @@ function lvFound(firstScene){   // opens mid-activity at a waypoint; notices the
   if(!o)o=lvPick(band,true);if(!o){lvPresent();return}
   lvRemember(o.wp+':'+o.act);const sf=SC_FOUND[curScene().from||curScene().id]||{};
   LIVE.foundKey=firstScene?`found_${curScene().id}_first`:(sf[o.wp+':'+o.act]||(o.wp!=='moon_rock'&&sf[o.wp])||LV_FOUND[o.impl]||'hello');
+  LIVE.foundKey=(SC_FOUND_FAM[FID()]||{})[LIVE.foundKey]||LIVE.foundKey;
   LIVE.st='found';LIVE.foundAct=o.impl;$('#sc')&&$('#sc').classList.add('lvaway');lvPlace(...scWp(o.wp),1);if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.triggerWaypoint(o.wp,document.getElementById('sc'),FID(),curScene().id);lvDo(o.impl,60000);
   LIVE.noticeT=setTimeout(lvNotice,1500)}
 function lvNotice(){if(LIVE.st!=='found')return;clearTimeout(LIVE.noticeT);lvStop();LIVE.st='noticed';
@@ -1922,7 +1924,7 @@ function runGame(){
   const t0=now(),best0=bestGet('run',level),firstEver=!rs.runs&&!best0;let cheered=false,ended=false,lastLine=-9,lastFlap=-9,treN=0,bumpN=0,lastTre=0,crumbs=[];
   gameShell(TITLE);const gs=$('#gs');gs.classList.add('rungame');
   const tre=fox?'trinket':'star';
-  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':fox?'tap = jump':'hold = rise, let go = glide');
+  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':g.clover?'tap = hop, tap again = double hop!':fox?'tap = jump':'hold = rise, let go = glide');
   gs.insertAdjacentHTML('beforeend',`<canvas id="rc" width="360" height="640" aria-label="${TITLE}"></canvas>
     <div class="runhint" id="rhint">${hintCopy}</div><div class="runcue" id="rcue" style="background-image:url(px/${fox?'i_stamp_paw':'i_star'}.png)"></div>`);
   const tb=$('.top b');
@@ -1944,7 +1946,7 @@ function runGame(){
   const IM={};const ld=(k,s)=>{const im=IM[k]=new Image();im.onerror=()=>{const q=s.split('/'),f='px/run/'+q.pop()+'.png',g2=q.length>2?'px/run/'+q[q.length-1]+'/'+s.split('/').pop()+'.png':f;if(!im.src.endsWith(g2))im.src=g2;else if(!im.src.endsWith(f))im.src=f};im.src='px/'+s+'.png'};
   const RF=PIXEL.runFrames(SP,S.g),pal=RF.pal,lk=RF.look,pd=RF.pd,GL=glowNow();
   window.__runHome=null;if(S.badges.includes('place')){IM.homeRest=new Image();IM.homeRest.src=`px/home/${homeKind()}_front.png`;window.__runHome=IM.homeRest.src}
-  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));
+  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));if(g.clover)ld('haybale','run/haybale');
     ['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'].concat(['best_flag0','best_flag1'].map(k=>(ld(k,'run/'+k),null))).filter(Boolean).forEach(k=>ld(k,pd+SPR()+'_'+k))}
   else{['hill_sky','hill_stars0','hill_stars1','hill_gnd','cloud','sign_twi','bench','moss','branch120','branch160','branch200','branch240','branch280','branch320','branch360','branch400','cloud_far',...[60,80,100,120,160,200,240,280,320,360].map(v=>'cloudbank'+v),...[120,160,200,240,280,320,360,400].map(v=>'tree'+v),...RUN_BUSH.map(v=>'bush'+v)].forEach(k=>ld(k,'run/'+k));['flap0','flap1','flap2','flap3','glide','tumble','glide_happy'].forEach(k=>ld(k,pd+SPR()+'_'+k))}
   if(fox){ld('tre','items/'+tre);ld('gold','run/'+tre+'_gold')}else{ld('tre','i_star');ld('gold','i_moon');['best_star0','best_star1'].forEach(k=>ld(k,'run/'+k))}
@@ -2024,6 +2026,8 @@ function runGame(){
       if(o.type==='stormcloud'){
         cx.save();cx.fillStyle='#5B4F78';cx.beginPath();cx.arc(x+10+wob,o.y+12,11,0,6.283);cx.arc(x+20+wob,o.y+9,12,0,6.283);cx.arc(x+27+wob,o.y+13,9,0,6.283);cx.fill();
         cx.fillStyle='#FFD27A';cx.beginPath();cx.moveTo(x+18+wob,o.y+16);cx.lineTo(x+14+wob,o.y+23);cx.lineTo(x+19+wob,o.y+22);cx.lineTo(x+16+wob,o.y+29);cx.lineTo(x+23+wob,o.y+20);cx.lineTo(x+18+wob,o.y+20);cx.closePath();cx.fill();cx.restore();
+      }else if(o.type==='haybale'){const k=o.boingT!=null&&g.t-o.boingT<.3?Math.sin((g.t-o.boingT)/.3*Math.PI):0,q=Math.round(5*k);   // squashes when Echo boings off it
+        if(IM.haybale&&IM.haybale.naturalWidth)cx.drawImage(IM.haybale,x,o.y+q,30,o.h-q);else{cx.fillStyle='#E7C65A';cx.fillRect(x,o.y+q,30,o.h-q)}
       }else if(o.type==='fence'){
         cx.save();cx.fillStyle='#C98A54';cx.strokeStyle='#5A3620';cx.lineWidth=1.5;
         cx.fillRect(x+3+wob,o.y+2,6,o.h-2);cx.strokeRect(x+3+wob,o.y+2,6,o.h-2);
@@ -2128,7 +2132,9 @@ function runGame(){
         if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:'Meadow Dash'});
           if(d.phrase){if(d.isNew)runPhrase=d.phrase;btxt=d.isNew?`✨ Found tune: ${d.phrase.title}!`:`✨ 10-note burst: ${d.phrase.title}!`}}
         burstBannerTxt=btxt;burstBannerT=2.6;pops.push({s:'✨10!',x:62,y:g.y-64,t:1.3,c:'#7BE0A8'})}
-      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
+      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover?'oops!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
+      if(e.type==='boing'){SFX('run_hop_2',{vol:.45,gap:90});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:2,{vol:.6});happy=.3;
+        pops.push({s:e.combo>1?'boing ×'+e.combo+'!':'boing!',x:56,y:g.y-48,t:.8,c:e.combo>2?'#7BE0A8':'#FFF4C8'});if(e.combo===3)line('run_boing',1600)}
       if(e.type==='flap'&&g.t-lastFlap>=.25){lastFlap=g.t;SFX('run_flap_'+(1+Math.floor(Math.random()*3)),{vol:.5})}
       if(e.type==='treasure'||e.type==='gold'){treN++;happy=.3;pops.push({s:e.type==='gold'?'+3':'+1',x:60,y:g.y-50,t:1,c:'#FFD27A'});
         if(e.type==='gold'){SFX('run_gold',{vol:.8});setExpr('delighted');lastLine=-9;if(!line('run_glow',1800))line('run_gold',1800)}

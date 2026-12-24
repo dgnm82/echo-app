@@ -18,7 +18,7 @@ if(!targets.length)targets.push(path.join(__dirname,'..','dialogue'));
 if(!v2Dir&&!args.includes('--no-v2')){const d=path.join(__dirname,'..','..','echo','dialogue_v2');if(fs.existsSync(d))v2Dir=d}
 const V2_FILES=['micro_clauses_v2.json','corpus_v2_nodes_short.json'];
 // H14 bird calls: Hoo is owl-only; every other bird has its own call words (DIALOGUE_V2_SPEC / batch_H H14 table)
-const HOO=/\bhoo/i;
+const HOO=/\bhoo(?!f|ves)/i;   // Wave 6: hoof/hooves (Cloverkin) are not owl calls
 const BIRD_CALLS={owl:/\bhoo/i,bird:/\b(chirp|tweet|trill)/i,wingsong:/\b(chirp|tweet|trill)/i,duck:/\bquack/i,dove:/\bcoo\b|\bsoft-coo/i,
   pigeon:/\b(coo-roo|roo-coo)\b/i,crow:/\bcaw/i,eagle:/\b(kree-kree|high-kree)\b/i,chicken:/\b(cluck|bawk)/i,gull:/\b(kree-kee|sea-call)\b/i};
 const lookOf=c=>{if(!c||typeof c!=='object')return null;if(c.var&&c.var.origin_animal)return c.var.origin_animal;

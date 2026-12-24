@@ -85,10 +85,10 @@ function stepFlies(dt){if(lowFx())return;for(const f of flies){f.ph+=dt*1.6;f.ph
   if(f.y<FLY_TOP){f.y=FLY_TOP;f.vy=Math.abs(f.vy)}if(f.y>FLY_BOT){f.y=FLY_BOT;f.vy=-Math.abs(f.vy)}
   placeFly(f)}}
 
-function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':'slyte'}catch(e){return 'slyte'}}
+function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':k==='lamb'||k==='cloverkin'?'cloverkin':'slyte'}catch(e){return 'slyte'}}
 function chime(k){
   try{const M=W.Music;if(!M||!M.oneShot)return false;const f=fam(),H=W.ENV_HOTSPOTS;
-    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5']}[f];
+    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5'],cloverkin:['d5','e5','g5']}[f];
     const nm=names[k%names.length];
     let sp=H&&H.closestSample?H.closestSample(f,nm):{sample:'notes/'+f+'_'+nm.replace('#','s'),rate:1};
     return !!M.oneShot(sp.sample,{vol:.3,rate:sp.rate||1})}catch(e){return false}   // oneShot returns null while music is muted

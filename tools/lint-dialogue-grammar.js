@@ -16,7 +16,7 @@ const ALLOW=opt('--allow',path.join(__dirname,'dialogue_grammar_allowlist.json')
 global.window=global;require(path.join(R,'families.js'));const FAM=global.FAMILIES;delete global.window;
 const D=require(path.join(R,'dialogue.js'));
 const J=f=>JSON.parse(fs.readFileSync(path.join(DIR,f+'.json'),'utf8'));
-const FAMS=['slyte','whimber','twitchel'];
+const FAMS=['slyte','whimber','twitchel','cloverkin'];
 const LOOKS={};for(const [k,a] of Object.entries(FAM.animals))(LOOKS[a.family]=LOOKS[a.family]||[]).push(k);
 
 // ---- representative fills (same values as echo/pm/dialogue_review/tools/render.py; {fav} is the bare food name, as in game.js)

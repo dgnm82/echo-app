@@ -199,5 +199,50 @@
   "bpm": 126,
   "beatsPerBar": 4,
   "beats": 64
+ },
+ "bg_cloverkin_day_loop": {
+  "bpm": 96,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_cloverkin_day_t1_loop": {
+  "bpm": 96,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_cloverkin_day_t2_loop": {
+  "bpm": 96,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_cloverkin_day_t3_loop": {
+  "bpm": 96,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_cloverkin_twilight_loop": {
+  "bpm": 72,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_cloverkin_twilight_t1_loop": {
+  "bpm": 72,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_cloverkin_twilight_t2_loop": {
+  "bpm": 72,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_cloverkin_twilight_t3_loop": {
+  "bpm": 72,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "game_meadow_dash_cloverkin_loop": {
+  "bpm": 126,
+  "beatsPerBar": 4,
+  "beats": 64
  }
 }

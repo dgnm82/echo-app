@@ -1,0 +1,863 @@
+{
+ "id": "cloverkin",
+ "label": "Cloverkin",
+ "plural": "Cloverkin",
+ "status": "shipping",
+ "default_name": "Clover",
+ "look_base": "lamb",
+ "look_default": "lamb",
+ "sprite": "cloverkin",
+ "dialogue": "cloverkin",
+ "kind": "lamb",
+ "animals": {
+  "lamb": {
+   "label": "Lamb",
+   "word": "lamb",
+   "member": "lamb",
+   "default_name": "Clover",
+   "look": "lamb"
+  },
+  "piglet": {
+   "label": "Piglet",
+   "word": "piglet",
+   "member": "piglet",
+   "default_name": "Truffle",
+   "look": "piglet"
+  },
+  "highland_cow": {
+   "label": "Highland cow",
+   "word": "highland cow",
+   "member": "highland_cow",
+   "default_name": "Bonnie",
+   "look": "highland_cow"
+  },
+  "pony": {
+   "label": "Pony",
+   "word": "pony",
+   "member": "pony",
+   "default_name": "Biscuit",
+   "look": "pony"
+  },
+  "goat": {
+   "label": "Goat",
+   "word": "goat",
+   "member": "goat",
+   "default_name": "Pickles",
+   "look": "goat"
+  },
+  "bunny": {
+   "label": "Bunny",
+   "word": "bunny",
+   "member": "bunny",
+   "default_name": "Thistle",
+   "look": "bunny"
+  },
+  "donkey": {
+   "label": "Donkey",
+   "word": "donkey",
+   "member": "donkey",
+   "default_name": "Dandy",
+   "look": "donkey"
+  }
+ },
+ "animalOrder": [
+  "lamb",
+  "piglet",
+  "highland_cow",
+  "pony",
+  "goat",
+  "bunny",
+  "donkey"
+ ],
+ "members": {
+  "generic": {
+   "preset": {}
+  },
+  "lamb": {
+   "preset": {}
+  },
+  "piglet": {
+   "preset": {}
+  },
+  "highland_cow": {
+   "preset": {}
+  },
+  "pony": {
+   "preset": {}
+  },
+  "goat": {
+   "preset": {}
+  },
+  "bunny": {
+   "preset": {}
+  },
+  "donkey": {
+   "preset": {}
+  }
+ },
+ "colours": [
+  {
+   "word": "white",
+   "label": "White",
+   "id": "cream-puff",
+   "hex": "#FFF6EC",
+   "real": true,
+   "ramp": {
+    "fur": "#FFF6EC",
+    "fur2": "#E8D8CC",
+    "tailmid": "#F2C9B0",
+    "tip": "#FFFFFF",
+    "inner": "#FF9FB4",
+    "gem": "#9FF0D0",
+    "glow": "#FFD86A",
+    "iris": "#6A4FB0",
+    "ink": "#24162C",
+    "shade": "#8A5A62"
+   }
+  },
+  {
+   "word": "pink",
+   "label": "Pink",
+   "id": "strawberry-milk",
+   "hex": "#FFB8C8",
+   "real": true,
+   "ramp": {
+    "fur": "#FFB8C8",
+    "fur2": "#F090A8",
+    "tailmid": "#FFD9E2",
+    "tip": "#FFF4F8",
+    "inner": "#FF7FA6",
+    "gem": "#FFD86A",
+    "glow": "#FFEBA8",
+    "iris": "#4F98D8",
+    "ink": "#24162C",
+    "shade": "#C8687E"
+   }
+  },
+  {
+   "word": "spotty",
+   "label": "Spotty",
+   "id": "cocoa-spot",
+   "hex": "#C8A890",
+   "real": true,
+   "ramp": {
+    "fur": "#FFF4E8",
+    "fur2": "#E6D6C8",
+    "tailmid": "#F2CDB4",
+    "tip": "#FFFFFF",
+    "inner": "#FFA9B8",
+    "gem": "#9FD8F0",
+    "glow": "#FFE7A8",
+    "iris": "#5E9A4A",
+    "ink": "#24162C",
+    "shade": "#8A6A5A"
+   }
+  },
+  {
+   "word": "brown",
+   "label": "Brown",
+   "id": "honey-toast",
+   "hex": "#D9A070",
+   "real": true,
+   "ramp": {
+    "fur": "#D9A070",
+    "fur2": "#B97C54",
+    "tailmid": "#F0C8A0",
+    "tip": "#FFF0DC",
+    "inner": "#FFB0A8",
+    "gem": "#7ACF9A",
+    "glow": "#FFE6A0",
+    "iris": "#3F8CB0",
+    "ink": "#24162C",
+    "shade": "#5A3C48"
+   }
+  },
+  {
+   "word": "cream",
+   "label": "Cream",
+   "id": "oat-milk",
+   "hex": "#F2EEE6",
+   "real": true,
+   "ramp": {
+    "fur": "#F2EEE6",
+    "fur2": "#D8D0C4",
+    "tailmid": "#F8E2D4",
+    "tip": "#FFFFFF",
+    "inner": "#FFB1AC",
+    "gem": "#C8A0F4",
+    "glow": "#FFF0C0",
+    "iris": "#7A6FE0",
+    "ink": "#24162C",
+    "shade": "#9C8468"
+   }
+  },
+  {
+   "word": "grey",
+   "label": "Grey",
+   "id": "rainy-pebble",
+   "hex": "#A8A0B8",
+   "real": true,
+   "ramp": {
+    "fur": "#A8A0B8",
+    "fur2": "#8A82A0",
+    "tailmid": "#E8E2EE",
+    "tip": "#F8F6FC",
+    "inner": "#FFC4D4",
+    "gem": "#9FF0D0",
+    "glow": "#EAF0FF",
+    "iris": "#3E5E9E",
+    "ink": "#24162C",
+    "shade": "#4A3A58"
+   }
+  },
+  {
+   "word": "peach",
+   "label": "Peach",
+   "id": "peach-fluff",
+   "hex": "#FFE6C8",
+   "real": false,
+   "ramp": {
+    "fur": "#FFE6C8",
+    "fur2": "#EBCBA4",
+    "tailmid": "#FFF4E4",
+    "tip": "#FFFFFF",
+    "inner": "#FFA8A0",
+    "gem": "#9FD8F0",
+    "glow": "#FFEED0",
+    "iris": "#C8703A",
+    "ink": "#24162C",
+    "shade": "#7A5A52"
+   }
+  },
+  {
+   "word": "lilac",
+   "label": "Lilac",
+   "id": "lilac-cloud",
+   "hex": "#E6D2FA",
+   "real": false,
+   "ramp": {
+    "fur": "#F4E8FF",
+    "fur2": "#D8C6EE",
+    "tailmid": "#FCE2EE",
+    "tip": "#FFFFFF",
+    "inner": "#FFB0C8",
+    "gem": "#FFD86A",
+    "glow": "#FFF2C8",
+    "iris": "#6656C4",
+    "ink": "#24162C",
+    "shade": "#A47ED8"
+   }
+  },
+  {
+   "word": "mint",
+   "label": "Mint",
+   "id": "mint-meadow",
+   "hex": "#C8EEC8",
+   "real": false,
+   "ramp": {
+    "fur": "#D8F4D8",
+    "fur2": "#B0DCB4",
+    "tailmid": "#F6EAD8",
+    "tip": "#FFFFFF",
+    "inner": "#FFB4C4",
+    "gem": "#FFB04A",
+    "glow": "#FFF6D2",
+    "iris": "#3C9E78",
+    "ink": "#24162C",
+    "shade": "#5E8A6A"
+   }
+  },
+  {
+   "word": "yellow",
+   "label": "Yellow",
+   "id": "buttercup",
+   "hex": "#FFE680",
+   "real": false,
+   "ramp": {
+    "fur": "#FFF0A8",
+    "fur2": "#F2D478",
+    "tailmid": "#FFE4C0",
+    "tip": "#FFFFFF",
+    "inner": "#FFA8B0",
+    "gem": "#FF94C2",
+    "glow": "#FFF8D8",
+    "iris": "#58983A",
+    "ink": "#24162C",
+    "shade": "#B98C5E"
+   }
+  }
+ ],
+ "profile": {
+  "locomotion": "ground",
+  "home": "haynest",
+  "bed": "hay_nest",
+  "farewellRoute": "walk",
+  "foods": [
+   "apple_slices",
+   "carrot_sticks",
+   "oatmeal_honey",
+   "corn_cob",
+   "strawberries",
+   "pear_slices",
+   "watermelon",
+   "sweet_potato",
+   "snap_peas",
+   "pancakes",
+   "applesauce",
+   "honey_cake",
+   "peach_slices",
+   "spring_water",
+   "blueberries",
+   "raspberries",
+   "banana",
+   "melon",
+   "cucumber",
+   "peas",
+   "fruit_salad",
+   "jam_toast",
+   "cornbread",
+   "oat_cookie",
+   "muffin",
+   "honey_toast",
+   "waffles",
+   "pumpkin_soup",
+   "rice_ball",
+   "mashed_potatoes",
+   "birthday_cake",
+   "chamomile",
+   "apple_slice",
+   "mango_slices",
+   "banana_coins",
+   "plum_slices",
+   "rice_bowl",
+   "noodle_soup",
+   "ice_pop",
+   "orange_segments",
+   "granola_bar",
+   "cucumber_rolls",
+   "toffee",
+   "lemon",
+   "hot_sauce",
+   "pickle",
+   "olives",
+   "sparkling_water",
+   "brussels_sprouts",
+   "roasted_nuts"
+  ],
+  "place": "cozy hay nest",
+  "talents": [
+   "Master of Disguise",
+   "Happy Hop",
+   "Clover Finder",
+   "Barn Song"
+  ],
+  "quirks": [
+   "bounces on hay bales",
+   "sniffs every clover",
+   "naps in warm hay",
+   "hums along with the windmill"
+  ],
+  "game": "Patchwork Pairs",
+  "talentArt": [
+   "Master of Disguise"
+  ]
+ },
+ "names": [
+  "Daisy",
+  "Buttons",
+  "Marigold",
+  "Pudding",
+  "Clementine",
+  "Barley",
+  "Nutmeg",
+  "Puddles",
+  "Sprout",
+  "Hazel",
+  "Dumpling",
+  "Poppy",
+  "Maple",
+  "Tumbleweed",
+  "Butterbean",
+  "Cocoa",
+  "Petal",
+  "Waffles",
+  "Pip",
+  "Honeybun"
+ ],
+ "sound": {
+  "register": "G major pentatonic",
+  "octave": 4,
+  "timbre": "plucked ukulele with a toy-accordion hum and a woodblock clip-clop",
+  "key_shift": -5,
+  "voice": "cloverkin_<mood>_<1-3>",
+  "signature": {
+   "baa": "sfx/cloverkin_baa",
+   "clipclop": "sfx/cloverkin_clipclop",
+   "snuffle": "sfx/cloverkin_snuffle"
+  },
+  "lookChirps": {
+   "lamb": {
+    "sample": "cloverkin_baa",
+    "moods": [
+     "happy",
+     "silly"
+    ],
+    "chance": 0.25
+   },
+   "pony": {
+    "sample": "cloverkin_clipclop",
+    "moods": [
+     "happy",
+     "excited"
+    ],
+    "chance": 0.25
+   },
+   "donkey": {
+    "sample": "cloverkin_clipclop",
+    "moods": [
+     "silly",
+     "excited"
+    ],
+    "chance": 0.25
+   },
+   "piglet": {
+    "sample": "cloverkin_snuffle",
+    "moods": [
+     "happy",
+     "silly"
+    ],
+    "chance": 0.25
+   }
+  }
+ },
+ "music": {
+  "home": "bg_cloverkin_<band>_loop",
+  "arrival": "cloverkin_arrival",
+  "release": "cloverkin_release",
+  "pet_motif": "cloverkin_pet_motif",
+  "bondup_sting": "bondup_sting_cloverkin",
+  "goodbye": {
+   "lamb": "goodbye_lamb",
+   "piglet": "goodbye_piglet",
+   "highland_cow": "goodbye_highland_cow",
+   "pony": "goodbye_pony",
+   "goat": "goodbye_goat",
+   "bunny": "goodbye_bunny",
+   "donkey": "goodbye_donkey"
+  },
+  "games": {
+   "pairs": "patchwork_pairs",
+   "dig": "garden_rows",
+   "catch": "apple_catch",
+   "stack": "hay_bale_tower",
+   "run": "meadow_dash_cloverkin"
+  }
+ },
+ "aura": {
+  "source": "px/aura.json roles[<ramp id>]",
+  "ramps": [
+   "cream-puff",
+   "strawberry-milk",
+   "cocoa-spot",
+   "honey-toast",
+   "oat-milk",
+   "rainy-pebble",
+   "peach-fluff",
+   "lilac-cloud",
+   "mint-meadow",
+   "buttercup"
+  ],
+  "new_roles": "px/aura.json (Wave 6: the 10 Cloverkin coats)",
+  "notes": {
+   "sheet": "px/fx/notes_cloverkin.png",
+   "tints": [
+    "#9BE37A",
+    "#FFD86A",
+    "#FFB8C8",
+    "#8CC8FF"
+   ],
+   "row0": [
+    "#9BE37A",
+    "#5DBB63"
+   ]
+  }
+ },
+ "sprites": {
+  "home": "px/cloverkin_<look>_<pal>_f<0-3>.png",
+  "light": "..._light.png",
+  "events": "..._ev.png",
+  "walk": "..._walk.png (+ px/cloverkin_<look>_<pal>_walk.png)",
+  "sleep": "px/cloverkin_<look>_<pal>_sleep.png",
+  "family_base": "px/cloverkin_<pal>_f<0-3>*.png (= lamb)",
+  "icons": "px/origin/<animal>.png",
+  "source": "families_4_5/cloverkin_stage (CLOVERKIN_PRODUCTION_PLAN.md v7), tools/integrate_cloverkin_art.py"
+ },
+ "words": {
+  "body": [
+   "tail",
+   "tails",
+   "fur",
+   "furry",
+   "sniff",
+   "sniffs",
+   "sniffing",
+   "snout",
+   "snouts",
+   "mane",
+   "manes",
+   "hoof",
+   "hooves",
+   "wool",
+   "woolly",
+   "fleece",
+   "oink",
+   "oinks",
+   "oinking",
+   "baa",
+   "baas",
+   "baaing",
+   "moo",
+   "moos",
+   "mooing",
+   "neigh",
+   "neighs",
+   "neighing",
+   "bray",
+   "brays",
+   "braying",
+   "hee-haw",
+   "trotter",
+   "trotters",
+   "clip-clop"
+  ],
+  "home": [
+   "nest",
+   "nests"
+  ]
+ },
+ "scene": {
+  "homeProp": "haynest",
+  "idleSpots": [
+   "clover",
+   "fence"
+  ],
+  "home": {
+   "k": "haynest",
+   "x": 86,
+   "y": 226
+  },
+  "tail": true,
+  "napSink": [
+   6,
+   1
+  ],
+  "borrow": {
+   "from": "slyte",
+   "rename": {
+    "log_mouth": "hay_nest"
+   },
+   "titles": {
+    "clearing": "The clover barn",
+    "grove": "The apple orchard",
+    "meadow": "The windmill pasture"
+   },
+   "dropActs": [],
+   "art": "cloverkin_",
+   "dropWps": [
+    "lantern"
+   ]
+  }
+ },
+ "games": {
+  "memoryDeck": [
+   "clover",
+   "carrot",
+   "apple",
+   "daisy",
+   "bell",
+   "honey_cake",
+   "haybale",
+   "mushroom",
+   "pebble",
+   "leaf"
+  ],
+  "runnerKind": "jump",
+  "runnerMode": "cloverkin",
+  "builder": "garden",
+  "builderGame": "Garden Rows",
+  "cards": "px/mem/cloverkin_<item>{,_glow,_flip}.png",
+  "runner": "px/run/[<look>/]<pal>/cloverkin_<k>.png",
+  "home": "px/home/haynest_*.png + homes.json haynest",
+  "pairNames": {
+   "clover": "clovers",
+   "carrot": "carrots",
+   "apple": "apples",
+   "daisy": "daisies",
+   "bell": "cowbells",
+   "honey_cake": "honey cakes",
+   "haybale": "hay bales",
+   "mushroom": "mushrooms",
+   "pebble": "pebbles",
+   "leaf": "leaves",
+   "cloverkin_token": "Cloverkin"
+  },
+  "token": "cloverkin_token",
+  "style": "ground",
+  "builderMode": "dig",
+  "titles": {
+   "pairs": "Patchwork Pairs",
+   "dig": "Garden Rows",
+   "run": "Meadow Dash",
+   "catch": "Apple Catch",
+   "stack": "Hay Bale Tower"
+  },
+  "icons": {
+   "pairs": "⭐",
+   "dig": "🥕",
+   "catch": "🍎",
+   "run": "🍀",
+   "stack": "🌾"
+  },
+  "units": {
+   "catch": "apples",
+   "stack": "hay bales"
+  },
+  "catchBanner": "APPLE TIME!",
+  "stackItem": "haybale",
+  "digLabel": "Best garden",
+  "digWords": {
+   "board": "Garden",
+   "meter": "greener",
+   "big": "Big harvest!",
+   "done": "planted",
+   "memory": "We planted the garden, {n} rows"
+  },
+  "stackBase": "px/stack/haycart_base.png",
+  "catchArt": {
+   "bg": "px/scenes/cloverkin_meadow_day.png",
+   "canopy": "px/catch/canopy.png"
+  },
+  "runArt": "farm",
+  "builderBg": [
+   [
+    "#B8D49A",
+    "#C2DCA4"
+   ],
+   [
+    "#A8C88E",
+    "#B2D098"
+   ],
+   [
+    "#98BC82",
+    "#A2C48C"
+   ]
+  ],
+  "builderArt": "garden"
+ },
+ "icon_fallback": "lamb",
+ "creature": {
+  "title": "The Sleepy Meadow Hopper",
+  "badge": "🍀",
+  "bg": "fox-bg",
+  "foods": [
+   "🍎 crunchy apple slices",
+   "🥕 carrot sticks",
+   "🥣 warm oatmeal with honey"
+  ],
+  "neutral": [
+   "🍐 pear slice"
+  ],
+  "place": "cozy hay nest",
+  "release": "the clover meadow",
+  "treasure": "lucky clover",
+  "token": "clover",
+  "pathIcon": "🍀",
+  "sign": "🔔 a little cowbell by the hay nest",
+  "talents": [
+   "Master of Disguise",
+   "Happy Hop",
+   "Clover Finder",
+   "Barn Song"
+  ],
+  "trust": "snuggles down into the warm hay with a happy sigh",
+  "quirks": [
+   "bounces on hay bales",
+   "sniffs every clover",
+   "naps in warm hay",
+   "hums along with the windmill"
+  ],
+  "game": "Patchwork Pairs"
+ },
+ "coats": [
+  "#FFF6EC",
+  "#FFB8C8",
+  "#D9A070",
+  "#A8A0B8",
+  "#E8945A"
+ ],
+ "ui": {
+  "homeTitle": "hay nest",
+  "awayTreasure": "I found you a lucky treasure in the meadow",
+  "postcardScene": "meadow",
+  "pathIndex": 3,
+  "conversations": {
+   "where_from": "cloverkin_where_from_v2",
+   "almost_ready": "cloverkin_almost_ready"
+  },
+  "keepsake": {
+   "type": "songclover",
+   "art": "px/fw/songclover.png",
+   "hint": "song clover",
+   "emoji": "🍀",
+   "index": 3
+  },
+  "tokenEmoji": "🍀",
+  "afterTitle": "The clover meadow",
+  "moonCall": "La-la-la!",
+  "homeLabel": "Our hay nest",
+  "gift": {
+   "emoji": "🌼",
+   "name": "a daisy chain"
+  },
+  "echoOf": "I'm the Echo of a farm animal, fluffy and small!"
+ },
+ "looks": [
+  "lamb",
+  "piglet",
+  "highland_cow",
+  "pony",
+  "goat",
+  "bunny",
+  "donkey"
+ ],
+ "look": "farm animals (lamb-like)",
+ "palettes": [
+  "cream-puff",
+  "strawberry-milk",
+  "cocoa-spot",
+  "honey-toast",
+  "oat-milk",
+  "rainy-pebble",
+  "peach-fluff",
+  "lilac-cloud",
+  "mint-meadow",
+  "buttercup"
+ ],
+ "foods": {
+  "tiers": {
+   "apple_slices": "favorite_pool",
+   "carrot_sticks": "favorite_pool",
+   "oatmeal_honey": "favorite_pool",
+   "corn_cob": "love",
+   "strawberries": "love",
+   "pear_slices": "love",
+   "watermelon": "love",
+   "sweet_potato": "love",
+   "snap_peas": "love",
+   "pancakes": "love",
+   "applesauce": "love",
+   "honey_cake": "love",
+   "peach_slices": "love",
+   "spring_water": "like",
+   "blueberries": "like",
+   "raspberries": "like",
+   "banana": "like",
+   "melon": "like",
+   "cucumber": "like",
+   "peas": "like",
+   "fruit_salad": "like",
+   "jam_toast": "like",
+   "cornbread": "like",
+   "oat_cookie": "like",
+   "muffin": "like",
+   "honey_toast": "like",
+   "waffles": "like",
+   "pumpkin_soup": "like",
+   "rice_ball": "like",
+   "mashed_potatoes": "like",
+   "birthday_cake": "like",
+   "chamomile": "like",
+   "apple_slice": "like",
+   "mango_slices": "like",
+   "banana_coins": "okay",
+   "plum_slices": "okay",
+   "rice_bowl": "okay",
+   "noodle_soup": "okay",
+   "ice_pop": "okay",
+   "orange_segments": "okay",
+   "granola_bar": "okay",
+   "cucumber_rolls": "okay",
+   "toffee": "okay",
+   "lemon": "not_for_me",
+   "hot_sauce": "not_for_me",
+   "pickle": "not_for_me",
+   "olives": "not_for_me",
+   "sparkling_water": "not_for_me",
+   "brussels_sprouts": "not_for_me",
+   "roasted_nuts": "not_for_me"
+  },
+  "new": [
+   {
+    "id": "mango_slices",
+    "name": "mango slices",
+    "emoji": "🥭",
+    "group": "fruit",
+    "taste": "love",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_mango"
+   },
+   {
+    "id": "peach_slices",
+    "name": "peach slices",
+    "emoji": "🍑",
+    "group": "fruit",
+    "taste": "love",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_peach"
+   },
+   {
+    "id": "pumpkin_soup",
+    "name": "pumpkin soup",
+    "emoji": "🎃",
+    "group": "kid",
+    "taste": "like",
+    "eat_style": "slurp",
+    "delivery": "plate",
+    "icon": "i_pumpkin_soup"
+   },
+   {
+    "id": "jam_toast",
+    "name": "jam toast",
+    "emoji": "🍞",
+    "group": "kid",
+    "taste": "like",
+    "eat_style": "crunch",
+    "delivery": "plate",
+    "icon": "i_jam_toast"
+   },
+   {
+    "id": "plum_slices",
+    "name": "plum slices",
+    "emoji": "🟣",
+    "group": "fruit",
+    "taste": "okay",
+    "eat_style": "nibble",
+    "delivery": "drop",
+    "icon": "i_plum"
+   },
+   {
+    "id": "cucumber_rolls",
+    "name": "cucumber rice rolls",
+    "emoji": "🥒",
+    "group": "kid",
+    "taste": "like",
+    "eat_style": "nibble",
+    "delivery": "plate",
+    "icon": "i_cucumber_rolls"
+   }
+  ],
+  "_note": "Wave 6 Cloverkin: herbivore-friendly tiers (no meat or fish), existing foods borrowed by id."
+ }
+}

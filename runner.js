@@ -3,6 +3,8 @@
 //   'purrling' (twitchel): momentum jump runner + musical phrase trails
 //   'wingsong' (whimber):  Tiny Wings rolling hills — hold to dive down slopes for speed, release at crests to launch high
 //   'howling'  (slyte):    Dragon Hills rolling earth — hold to burrow underground, release to burst upward into the sky
+//   'cloverkin' (cloverkin): Farm Meadow Dash — tap = hop, tap again in the air = clover double-hop; hay bales are springy
+//                           (land on or run into one = a free 'boing' that refreshes the double-hop and builds a combo); fences and puddles are the bumps
 // All 3 family modes have real run endings (5 hits for ageBand '5-6', 3 hits for '7-8'/'9-10'), brief invulnerability,
 // musical note arcs, 10-note burst, and Song Jar tune discovery. World px: 360x640, 1 m = 16 px.
 (function(W){
@@ -34,7 +36,7 @@ function two(L,m,a,b,c){const vAt=L.dKid+100*(L.vMax-L.vKid)/L.creep;if(m<=L.dKi
 const G={W:360,FEET:470,EX:40,TOP:42,HILL:528,OWL:40,CORE:[26,22]};
 function rng(s){let a=s>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>17;a^=a<<5;a>>>=0;return a/4294967296}}
 // Family runner mode dispatch: Purrling (twitchel), Wingsong (whimber = Tiny Wings), Howling (slyte = Dragon Hills)
-const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling'};
+const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling',cloverkin:'cloverkin'};
 function modeFor(o){if(!o)return 'classic';if(o.mode)return o.mode;if(o.purr)return 'purrling';if(o.family&&FAMILY_MODES[o.family])return FAMILY_MODES[o.family];return 'classic'}
 // Rolling terrain height & slope for Wingsong (Tiny Wings) and Howling (Dragon Hills)
 function terrainY(modeOrG,wx){
@@ -55,10 +57,10 @@ function maxHitsFor(o){if(o&&o.maxHits!=null)return Math.max(1,o.maxHits|0);retu
 // Music School step 1: o.L = blended params (Difficulty.blend(RunnerEngine.table(kind), dial)); without it, lvFor(kind, level) as before
 function table(kind,o){const t={};for(const lv of ['easy','standard','bigkid'])t[lv]=lvFor(kind,lv,o);return t}
 function create(o){o=o||{};const kind=o.kind||'jump',level=o.level||'standard',L=o.L||lvFor(kind,level,o),P=((o&&o.T)||TUN).PICKUPS;
-  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',musical=purr||wings||howl;
+  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',clover=mode==='cloverkin',musical=purr||wings||howl||clover;
   const maxHits=musical?maxHitsFor(o):1;
   const startY=wings?terrainY('wingsong',G.EX+12)-4:howl?terrainY('howling',G.EX+12):kind==='jump'?G.FEET:280;
-  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,musical,ageBand:o.ageBand||'7-8',
+  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,clover,combo:0,boings:0,musical,ageBand:o.ageBand||'7-8',
     maxHits,hitsLeft:maxHits,L,r:rng(o.seed||1),talents:o.talents||[],evening:!!o.evening,t:0,dist:0,base:L.v0,mult:1,speed:L.v0,
     momentum:0,burstCount:0,bursts:0,notesCollected:0,phraseIdx:0,lastPhrase:null,apexSent:false,
     y:startY,vy:0,air:false,airT:0,burrowed:false,burrowDepth:0,onHill:wings||howl,lastGround:0,buffer:-9,hops:0,held:false,heldT:0,
@@ -95,6 +97,11 @@ function spawnObs(g,at){const r=g.r,L=g.L;
     }
     return;
   }
+  if(g.clover){const pick=r(),m=g.dist/16;let o;
+    if(pick<.46)o={type:'haybale',w:30,h:22,spring:1};else if(pick<.76||m<40)o={type:'fence',w:22,h:22};else o={type:'puddle',w:26,h:6};
+    o.x=at;o.y=G.FEET-o.h;g.obs.push(o);
+    if(o.spring&&m>=60&&r()<.35)g.obs.push({type:'fence',w:22,h:22,x:at+86,y:G.FEET-22});   // a bale-then-fence pair: boing over the fence
+    return}
   if(g.kind==='jump'){const pick=r();let o;
     if(L.stack&&pick<.2)o={type:'logs',w:30,h:28};else if(pick<.45)o={type:'log',w:30,h:14};else if(pick<.75)o={type:'rock',w:20,h:12};else o={type:'puddle',w:26,h:6};
     o.x=at;o.y=G.FEET-o.h;g.obs.push(o);return}
@@ -122,6 +129,9 @@ function spawnPhraseTrail(g,at){
     }else if(g.howl){
       const hy=terrainY('howling',nx);
       ny=under?Math.round(hy+28+s*8):Math.max(110,Math.round(hy-48-s*17));
+    }else if(g.clover){
+      const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a little rainbow of notes
+      ny=Math.round(G.FEET-26-s*11-arc*22);
     }else{
       ny=Math.round(G.FEET-22-s*13);
     }
@@ -154,7 +164,8 @@ function press(g){g.held=true;g.heldT=0;if(g.phase!=='run'||g.tumble>0)return;
   if(g.kind==='glide'){if(g.pending){g.pending.o.passed=1;g.pending=null}return}
   const canCoyote=!g.air||(g.t-g.lastGround)<=g.L.coyote;
   if(g.pending){g.pending.o.passed=1;g.pending=null;jump(g);return}
-  if(canCoyote&&g.hops===0)jump(g);else if(has(g,'Super Jumper')&&g.hops===1){g.vy=-g.L.launch*.7;g.hops=2;g.ev.push({type:'hop2',step:pitchForY(g.y-24)})}else g.buffer=g.t}
+  if(canCoyote&&g.hops===0)jump(g);else if(g.clover&&g.hops===1&&g.air){g.vy=-g.L.launch*(.86+.1*g.momentum);g.hops=2;g.apexSent=false;g.ev.push({type:'hop2',step:pitchForY(g.y-30),clover:true})}
+  else if(has(g,'Super Jumper')&&g.hops===1){g.vy=-g.L.launch*.7;g.hops=2;g.ev.push({type:'hop2',step:pitchForY(g.y-24)})}else g.buffer=g.t}
 function release(g){
   const wasHeld=g.held;g.held=false;
   if(!wasHeld||g.phase!=='run'||g.tumble>0)return;
@@ -168,10 +179,14 @@ function release(g){
   }
 }
 function jump(g){
-  const boost=g.purr?(1+.14*g.momentum):1;
+  const boost=g.purr||g.clover?(1+.14*g.momentum):1;
   g.vy=-g.L.launch*boost;g.air=true;g.airT=0;g.hops=1;g.apexSent=false;
-  g.ev.push(g.purr?{type:'jump',step:pitchForY(g.y-36*boost),momentum:g.momentum}:{type:'jump'});
+  g.ev.push(g.purr||g.clover?{type:'jump',step:pitchForY(g.y-36*boost),momentum:g.momentum}:{type:'jump'});
 }
+// Cloverkin: landing on (or running into) a hay bale bounces Echo up again: no bump, the double-hop comes back, the combo grows
+function boing(g,o){o.boinged=1;o.boingT=g.t;g.combo++;g.boings++;g.momentum=Math.min(1,g.momentum+.1+.03*Math.min(4,g.combo));
+  g.vy=-g.L.launch*Math.min(1.32,1.06+.06*g.combo);g.air=true;g.airT=0;g.hops=1;g.apexSent=false;if(g.pending&&g.pending.o===o)g.pending=null;
+  g.ev.push({type:'boing',combo:g.combo,step:Math.min(6,1+g.combo),momentum:g.momentum})}
 function bump(g,o){
   if(g.musical){
     g.bumps++;o.pushed=1;
@@ -200,6 +215,10 @@ function step(g,dt){g.t+=dt;const L=g.L;
     if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.045);
     g.mult=1+.35*g.momentum;
     g.speed=Math.min(L.vMax*1.22,g.base*g.mult*(g.tumble>0?.78:1));
+  }else if(g.clover){
+    if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.03);
+    g.mult=1+.38*g.momentum;
+    g.speed=Math.min(L.vMax*1.24,g.base*g.mult*(g.tumble>0?.78:1));
   }else if(g.wings){
     g.mult=1+.55*g.momentum;
     g.speed=Math.min(L.vMax*1.35,Math.max(L.v0*.85,g.base*g.mult)*(g.tumble>0?.78:1));
@@ -305,11 +324,11 @@ function step(g,dt){g.t+=dt;const L=g.L;
   }else if(g.kind==='jump'){if(g.held)g.heldT+=dt;
     if(g.air){
       const prevVy=g.vy;
-      const holdCut=g.purr?(g.held&&g.airT<.24?.52:1):(L.hold&&g.held&&g.airT<.2?.55:1);
+      const holdCut=g.purr||g.clover?(g.held&&g.airT<.24?.52:1):(L.hold&&g.held&&g.airT<.2?.55:1);
       const grav=L.grav*holdCut;g.vy+=grav*dt;g.y+=g.vy*dt;g.airT+=dt;
-      if(g.purr&&!g.apexSent&&prevVy<0&&g.vy>=0){g.apexSent=true;g.ev.push({type:'apex',step:pitchForY(g.y),y:g.y})}
+      if((g.purr||g.clover)&&!g.apexSent&&prevVy<0&&g.vy>=0){g.apexSent=true;g.ev.push({type:'apex',step:pitchForY(g.y),y:g.y})}
       if(g.y>=G.FEET){g.y=G.FEET;g.air=false;g.vy=0;g.hops=0;g.lastGround=g.t;
-        if(g.purr)g.ev.push({type:'land',step:0});
+        if(g.purr||g.clover)g.ev.push({type:'land',step:0});if(g.clover)g.combo=0;
         if(g.t-g.buffer<=L.buffer){g.buffer=-9;jump(g)}}}
     else g.lastGround=g.t}
   else{if(g.tumble>0)g.vy=40;else g.vy=g.held?-L.rise:L.fall*(has(g,'Silent Flight')?.75:1)*(g.float>0?.4:1);
@@ -330,7 +349,8 @@ function step(g,dt){g.t+=dt;const L=g.L;
   // collisions
   const c=core(g);
   if(g.pending){g.pending.t-=dt;if(g.pending.t<=0){const o=g.pending.o;g.pending=null;bump(g,o);return g}}
-  if(!g.pending&&!(g.grace>0))for(const o of g.obs){if(o.pushed||o.passed)continue;if(hit(c,obox(g,o))){
+  if(g.clover)for(const o of g.obs){if(!o.spring||o.boinged)continue;if(hit(c,obox(g,o))){boing(g,o);break}}
+  if(!g.pending&&!(g.grace>0))for(const o of g.obs){if(o.pushed||o.passed||o.spring)continue;if(hit(c,obox(g,o))){
       if(has(g,'Master of Disguise')&&g.dist/16-g.disguiseAt>=g.DM){g.disguiseAt=g.dist/16;o.passed=1;g.disguised=.8;g.ev.push({type:'disguise'});break}
       if(g.wings||g.howl){bump(g,o);return g}
       g.pending={o,t:L.coyote};break}}
@@ -357,5 +377,5 @@ function haul(g){return g.treasures+3*g.gold}
 // success for the dial: obstacles cleared / obstacles met (a bump or a moon-saved bump is met, not cleared)
 function success(g){const met=g.cleared+g.bumps+g.saved;return met?g.cleared/met:1}
 function take(g){const e=g.ev;g.ev=[];return e}
-W.RunnerEngine={beatLock,arrival,RX,speedAt,two,lvFor,haul,create,step,press,release,score,take,core,obox,LV,G,table,success,modeFor,pitchForY,terrainY,terrainSlope,maxHitsFor,FAMILY_MODES,DEFAULT_PHRASES}
+W.RunnerEngine={beatLock,arrival,RX,speedAt,two,lvFor,haul,create,step,press,release,score,take,core,obox,LV,G,table,success,modeFor,pitchForY,terrainY,terrainSlope,maxHitsFor,FAMILY_MODES,boing,DEFAULT_PHRASES}
 if(typeof module!=='undefined')module.exports=W.RunnerEngine})(typeof window!=='undefined'?window:globalThis);

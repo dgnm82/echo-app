@@ -2,7 +2,8 @@
  "order": [
   "slyte",
   "whimber",
-  "twitchel"
+  "twitchel",
+  "cloverkin"
  ],
  "_note": "FAMILIES.order: index of the per-family shared UI pools. Add a family = add its id here + families/<id>.json"
 }

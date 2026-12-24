@@ -87,12 +87,16 @@ const TAXONOMY={
   'giant panda':['dog'],panda:['dog'],teddy:['dog'],'teddy bear':['dog'],
   raccoon:['fox'],squirrel:['fox'],'fox squirrel':['fox'],'lesser panda':['fox'],'red panda':['fox'],
   deer:['fox'],marmot:['fox'],beaver:['fox'],badger:['fox'],otter:['fox'],skunk:['fox'],weasel:['fox'],mink:['fox'],'black-footed ferret':['fox'],
-  rabbit:['cat'],'wood rabbit':['cat'],hare:['cat'],angora:['cat'],bunny:['cat'],hamster:['cat'],'guinea pig':['cat'],
+  rabbit:['bunny'],'wood rabbit':['bunny'],hare:['bunny'],angora:['bunny'],bunny:['bunny'],hamster:['cat'],'guinea pig':['cat'],
   bat:['owl'],butterfly:['bird'],monarch:['bird'],'cabbage butterfly':['bird'],'sulphur butterfly':['bird'],
-  horse:['dog'],sorrel:['dog'],cow:['dog'],ox:['dog'],sheep:['dog'],ram:['dog'],bighorn:['dog'],pig:['dog'],hog:['dog'],'wild boar':['dog'],
+  // Wave 6 farm animals -> the Cloverkin roster (lamb, piglet, highland_cow, pony, goat, bunny, donkey)
+  horse:['pony'],sorrel:['pony'],pony:['pony'],foal:['pony'],cow:['highland_cow'],ox:['highland_cow'],calf:['highland_cow'],cattle:['highland_cow'],'water buffalo':['highland_cow'],
+  sheep:['lamb'],lamb:['lamb'],ram:['lamb'],bighorn:['lamb'],pig:['piglet'],piglet:['piglet'],hog:['piglet'],'wild boar':['piglet'],
+  goat:['goat'],ibex:['goat'],donkey:['donkey'],mule:['donkey'],burro:['donkey'],
   'stuffed animal':[],plush:[],toy:[]};
 // Non-animal labels that contain animal words as substrings/compounds — never match these.
 const NON_ANIMAL_BLOCK=new Set([
+  'sea horse','rocking horse','horse cart','pommel horse','sawhorse','ox cart','oxcart','piggy bank',
   'catamaran','hotdog','hot dog','dogsled','dog sled','birdhouse','bird house','foxglove','owlery',
   'lionfish','sea lion','tiger shark','tiger beetle','wolf spider','bearskin','piggy bank',
   'howler monkey','squirrel monkey','polecat','madagascar cat','box turtle','soup bowl','mixing bowl',
@@ -121,7 +125,14 @@ const KEYWORD_RULES=[
   [/\b(?:gull|seagull|pelican|albatross|penguin|heron|egret|stork)\b/,'gull'],
   [/\b(?:bird|robin|finch|jay|sparrow|parrot|macaw|cockatoo|hummingbird|toucan|kingfisher|chickadee|bunting|cardinal|woodpecker)\b/,'bird'],
   [/\b(?:squirrel|raccoon|deer|otter|badger|beaver)\b/,'fox'],
-  [/\b(?:rabbit|hare|bunny|hamster)\b/,'cat'],
+  [/\b(?:rabbit|hare|bunny)\b/,'bunny'],
+  [/\b(?:hamster|guinea pig)\b/,'cat'],
+  [/\b(?:horse|pony|foal|sorrel)\b/,'pony'],
+  [/\b(?:cow|ox|calf|cattle|bull)\b/,'highland_cow'],
+  [/\b(?:sheep|lamb|ram)\b/,'lamb'],
+  [/\b(?:pig|piglet|hog|boar)\b/,'piglet'],
+  [/\b(?:goat|ibex)\b/,'goat'],
+  [/\b(?:donkey|mule|burro)\b/,'donkey'],
   [/\b(?:bear|teddy)\b/,'dog']
 ];
 function lookupLabel(k,animals){

@@ -20,10 +20,10 @@ FAREWELL_KEYS = {"wild_glance","bondup_after_3","bondup_after_4","bondup_after_5
 ORIGIN_KEYS = {"name_call","name_changed","invite_hum","invite_yes","invite_not_today","named_reply","named_kept","next_postcards_v2"}   # onboarding v1 + origin_v2.md v0.2
 NEW_KEYS = {"carry_on","drift_bridge","lost_thought","ambient","tangent","callback","time_morning","time_day","time_evening","time_night"}  # wired in game.js (v3): ambient timer, conversation tangents, aged-memory callbacks, time-of-day greeting
 _PFX = ("mission_","music_","wu_","talent_","bond_up_","found_","routine_","pairs_","fallback_","run_","need_","after_","wake_","look_","weather_","food_","catch_","tower_","aff_","dig_","eib_")
-KEY_PREFIX = {"twitchel": _PFX, "slyte": ("mission_","music_","wu_","talent_","bond_up_","found_","routine_","pairs_","fallback_","run_","need_","after_","wake_","look_","weather_","food_","catch_","tower_","aff_","dig_","eib_"), "whimber": ("mission_","music_","wu_","talent_","bond_up_","found_","routine_","pairs_","fallback_","run_","need_","after_","wake_","look_","weather_","food_","catch_","tower_","aff_","dig_","eib_"), "shared": ("wu_","talent_","fallback_","ui_")}
+KEY_PREFIX = {"twitchel": _PFX, "cloverkin": _PFX, "slyte": ("mission_","music_","wu_","talent_","bond_up_","found_","routine_","pairs_","fallback_","run_","need_","after_","wake_","look_","weather_","food_","catch_","tower_","aff_","dig_","eib_"), "whimber": ("mission_","music_","wu_","talent_","bond_up_","found_","routine_","pairs_","fallback_","run_","need_","after_","wake_","look_","weather_","food_","catch_","tower_","aff_","dig_","eib_"), "shared": ("wu_","talent_","fallback_","ui_")}
 COND_KEYS = {"recent","mood","bondMin","bondMax","stageMin","stageMax","time","talent","hasMemory","notMemory","var","varSet","varUnset","notSeen","any","weather"}   # weather: Batch H / H9 (ctx.weather)
 WEATHER = ("clear","cloudy","rain","snow","fog","storm")
-HOO = re.compile(r"\bhoo", re.I)   # Batch H / H14: owl-only
+HOO = re.compile(r"\bhoo(?!f|ves)", re.I)   # Batch H / H14: owl-only (Wave 6: hoof/hooves are farm words, not owl calls)
 NODE_KEYS = {"music","caption","voice","gesture","lintAllow","say","expr","react","choices","next","wait","branch","set","memory","memoryTag","bond","sing"}
 CHOICE_KEYS = {"caption","voice","gesture","intent","lintAllow","icon","label","cond","reply","expr","react","set","memory","memoryTag","bond","goto"}
 CONV_KEYS = {"topic","id","trigger","weight","once","cond","start","nodes","privacy","lintAllow","context"}   # context: selector metadata (H9)
@@ -146,6 +146,11 @@ def voice(sp, text, where, stats):
         if len([w for w in caps_words(text) if w != "AND"]) > 1: err(where, f"Purrling line >1 CAPS word: {text!r}")
         ish = [w for w in re.findall(r"[A-Za-z]{2,}-?ish\b", text) if w.lower() not in ISH_OK]
         if ish: err(where, f"naive voice: -ish word {ish} in: {text!r}")
+    elif sp == "cloverkin":   # Wave 6 Cloverkin (Farm): Purrling-style short, bouncy sentences
+        for x in sentences(text):
+            if len(words(x)) > VOICE_MAX_WORDS: err(where, f"Cloverkin sentence >{VOICE_MAX_WORDS} words: {x!r}")
+        if len(counted_sentences(text)) > 4: err(where, f"Cloverkin line >4 sentences: {text!r}")
+        if len([w for w in caps_words(text) if w not in ("AND", "HEE-HAW")]) > 1: err(where, f"Cloverkin line >1 CAPS word: {text!r}")
     elif sp == "whimber":
         if caps_words(text): err(where, f"Whimber CAPS word: {text!r}")
         for x in sentences(text):
@@ -157,7 +162,7 @@ def lint_file(path, seen_ids, dup_pool):
     except Exception as e: return err(path, f"invalid JSON: {e}")
     fn = os.path.basename(path); sp = d.get("species")
     if d.get("version") != 2: err(fn, "version must be 2")
-    if sp not in ("shared","slyte","whimber","twitchel"): err(fn, f"bad species {sp!r}")
+    if sp not in ("shared","slyte","whimber","twitchel","cloverkin"): err(fn, f"bad species {sp!r}")
     for k in ("vars","barks","conversations"):
         if k not in d: err(fn, f"missing top-level {k}")
     stats = {"lines": 0, "excl": 0}
@@ -258,7 +263,7 @@ def main():
     shared_pool = defaultdict(list); ids = set()
     lint_file(os.path.join(root, "shared.json"), ids, shared_pool)
     shared_bark_keys = set((json.load(open(os.path.join(root, "shared.json"), encoding="utf-8")).get("barks") or {}))
-    for sp in [x for x in ("slyte", "whimber", "twitchel") if os.path.exists(os.path.join(root, f"{x}.json"))]:  # FAMILIES.order
+    for sp in [x for x in ("slyte", "whimber", "twitchel", "cloverkin") if os.path.exists(os.path.join(root, f"{x}.json"))]:  # FAMILIES.order
         pool = defaultdict(list, {k: list(v) for k, v in shared_pool.items()})
         spd = lint_file(os.path.join(root, f"{sp}.json"), ids, pool)
         # dialogue.js D.use: species barks REPLACE shared barks with the same key (except time_* pools, which are concatenated),

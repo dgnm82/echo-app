@@ -825,6 +825,69 @@
    },
    "key_detected": "F major",
    "ok": true
+  },
+  {
+   "animal": "lamb",
+   "file": "goodbye_lamb",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "piglet",
+   "file": "goodbye_piglet",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "highland_cow",
+   "file": "goodbye_highland_cow",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "pony",
+   "file": "goodbye_pony",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "goat",
+   "file": "goodbye_goat",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "bunny",
+   "file": "goodbye_bunny",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
+  },
+  {
+   "animal": "donkey",
+   "file": "goodbye_donkey",
+   "family": "Cloverkin",
+   "palette": "cloverkin",
+   "key": "G major",
+   "bpm": 92,
+   "character": "ukulele + toy accordion farewell (tools/synth_cloverkin_audio.py)"
   }
  ]
 }

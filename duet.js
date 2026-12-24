@@ -9,11 +9,11 @@
 // Optional hook: window.MusicSkill.duetFavor(kind, pool) -> a step to favour (Wave 5.1 adaptive pacing); absent = plain generator.
 (function(W){'use strict';
 const EB=W.EchoBack,D={title:'Duet with a Friend',TURNS:['echo','finish','echo','finish']};
-const FAMS=['slyte','whimber','twitchel'];
+const FAMS=['slyte','whimber','twitchel','cloverkin'];
 const mod7=x=>((x%7)+7)%7;
 const STABLE=x=>[0,2,4,5].includes(mod7(x));
 const OPEN=x=>[1,3,6].includes(mod7(x));
-const HARM_TOP={whimber:6,twitchel:9};   // same sample limits as the Echo It Back duet payoff
+const HARM_TOP={whimber:6,twitchel:9,cloverkin:9};   // same sample limits as the Echo It Back duet payoff
 const harmOf=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
 const COPY={hello:'A friend came to visit! Let\'s sing together.',friend:'Listen to your friend!',again:'Here it is again!',
   echo:'Your turn! Sing it back!',finish:'Your turn! Finish the song!',same:['Same! You got it!','Wonderful echo!','Just like your friend!'],

@@ -55,7 +55,7 @@ ok(/id="orretry"/.test(game)&&/id="orpick"/.test(game),'H2: unmatched scan -> re
   ok(/nDoubt\/Math\.max\(1,nFr\)>DOUBT_MAX\)\{unmatched\('doubt'\)/.test(rd('camera_match.js')),'live loop: doubt -> unmatched (picker)')}
 ok(/orCamMatched[\s\S]{0,900}src:'camera'[\s\S]{0,700}orInvite\(\)/.test(game),'H2: a match goes straight to orInvite with animal + ramp');
 ok(/function orSeenFamily\(\)/.test(game)&&/function orSeenAnimal\(fid\)/.test(game)&&/id="orback"/.test(game),'H3: family first, then the Echo within the family, with Back');
-{const F=W.FAMILIES;ok(F.order.length===3&&F.animalOrder.filter(a=>F.animals[a].family==='twitchel').length===7,'H3: Purrlings step shows exactly the 7 Purrlings')}
+{const F=W.FAMILIES;ok(F.order.includes('twitchel')&&F.animalOrder.filter(a=>F.animals[a].family==='twitchel').length===7,'H3: Purrlings step shows exactly the 7 Purrlings')}
 ok(!/No camera on this version/.test(game),'privacy note updated for the live camera');
 // ---------------- H5 sky taps
 {const H=W.ENV_HOTSPOTS,day={phase:'afternoon',sunUp:true,sun:{x:90,y:30},moon:null},night={phase:'night',sunUp:false,sun:null,moon:{x:40,y:40}};
@@ -272,7 +272,8 @@ ok(/EB\.Songbook|Songbook,PadInput/.test(rd('echoback.js')),'H17: Songbook reach
   let miss=[],cnt=0;for(const [id,L] of Object.entries(T.scenes))if(Array.isArray(L))for(const h of L)for(const n of (h.notes||[])){cnt++;const f=famOf(id),sp=H.closestSample(f,n),file='music/'+sp.sample;
     if(!(ex(file+'.ogg')&&ex(file+'.wav'))||sp.rate!==1||!T.scales[f].includes(n))miss.push(`${id}/${h.id}:${n}->${sp.sample}@${sp.rate}`)}
   ok(!miss.length&&cnt>100,`every hotspot note (${cnt}) resolves to an existing same-pitch sample file (${miss.slice(0,5).join(' ')})`);
-  for(const f of ['cloverkin','tidelings'])for(const n of T.scales[f]){const sp=H.closestSample(f,n),m=/notes\/(slyte|whimber|twitchel)_([a-g]s?\d)$/.exec(sp.sample);ok(m&&m[2]===n.replace('#','s')&&sp.rate===1&&sp.alias,`${f} ${n} aliases to ${sp.sample} (same pitch, no 404)`)}}
+  for(const n of T.scales.cloverkin){const sp=H.closestSample('cloverkin',n),fl=n.replace(/^([a-g])#/,(m,l)=>'abcdefg'[('abcdefg'.indexOf(l)+1)%7]+'b');ok(sp.sample==='notes/cloverkin_'+fl&&sp.rate===1&&!sp.alias&&ex('music/'+sp.sample+'.ogg'),'cloverkin '+n+' plays its own Farm sample ('+sp.sample+')')}   // Wave 6: Cloverkin ships with its own voice
+  for(const f of ['tidelings'])for(const n of T.scales[f]){const sp=H.closestSample(f,n),m=/notes\/(slyte|whimber|twitchel)_([a-g]s?\d)$/.exec(sp.sample);ok(m&&m[2]===n.replace('#','s')&&sp.rate===1&&sp.alias,`${f} ${n} aliases to ${sp.sample} (same pitch, no 404)`)}}
 // ---------------- PM: Tidelings is inert - no route, waypoint, home mapping or picker entry reaches its scenes
 {const OCEAN=['tidepool_cove','kelp_reef','lighthouse_pier'],T=JSON.parse(rd('scenes_hotspots.json')),bad2=x=>OCEAN.some(o=>String(x).includes(o));
   const grab=re=>{const m=re.exec(game);return m?m[0]:''};const ctx={JSON,console,SCENES:JSON.parse(JSON.stringify(W.SCENES)),FAMILIES:JSON.parse(JSON.stringify(W.FAMILIES))};ctx.window=ctx;vm.createContext(ctx);
@@ -282,9 +283,9 @@ ok(/EB\.Songbook|Songbook,PadInput/.test(rd('echoback.js')),'H17: Songbook reach
   const ow=new Set(OCEAN.flatMap(o=>T.scenes[o].map(h=>h.wp)));ok(![...wps].some(w=>ow.has(w)),'inert: no runtime waypoint names a Tidelings hotspot waypoint');
   ok(!/tidepool_cove|kelp_reef|lighthouse_pier/.test(/const SCENE_TO_DEN=\{[\s\S]*?\};/.exec(pix)[0])&&!/tidelings|finli/.test(/const FAM_TO_DEN=\{[^\n]*/.exec(pix)[0]),'inert: no den mapping for Tidelings scenes');
   ok(!bad2(rd('px/home/homes.json'))&&!/tidelings|finli/i.test(rd('px/home/homes.json')),'inert: no home mapping');
-  ok(!W.FAMILIES.order.some(f=>/tidelings|finli|cloverkin|brumlo/i.test(f))&&!/tidelings|finli|cloverkin|brumlo/i.test(rd('families.js')),'inert: not in the family picker / families.js');
-  ok(!/tidelings|finli|cloverkin|brumlo/i.test(rd('camera_match.js'))&&!/tidelings|finli|cloverkin|brumlo/i.test(rd('index.html')+rd('handheld.html')),'inert: not in the camera matcher or the picker markup');
-  ok(!/tidelings|finli|cloverkin|brumlo|tidepool_cove|kelp_reef|lighthouse_pier/i.test(rd('dialogue_engine.js')+rd('dialogue.js'))&&!fs.readdirSync(path.join(R,'dialogue')).some(f=>/tidelings|finli|cloverkin|brumlo/i.test(f)),'inert: no dialogue');
+  ok(!W.FAMILIES.order.some(f=>/tidelings|finli|brumlo/i.test(f))&&!/tidelings|finli|brumlo/i.test(rd('families.js')),'inert: not in the family picker / families.js');
+  ok(!/tidelings|finli|brumlo/i.test(rd('camera_match.js'))&&!/tidelings|finli|brumlo/i.test(rd('index.html')+rd('handheld.html')),'inert: not in the camera matcher or the picker markup');
+  ok(!/tidelings|finli|brumlo|tidepool_cove|kelp_reef|lighthouse_pier/i.test(rd('dialogue_engine.js')+rd('dialogue.js'))&&!fs.readdirSync(path.join(R,'dialogue')).some(f=>/tidelings|finli|brumlo/i.test(f)),'inert: no dialogue');
   const code=s=>s.replace(/const DEFAULT_HOTSPOTS=\{.*?\};\n/,'').replace(/const DEN_CFG=\{.*?\};\n/,'').replace(/window\.SCENE_HOTSPOTS=\{.*?\};\n/,'');
   ok(!/tidepool_cove|kelp_reef|lighthouse_pier/.test(code(game)+code(pix)+code(rd('scenes.js'))+rd('alive.js')+rd('need_select.js')),'inert: no runtime code names a Tidelings scene (data tables only)');
   ok(!OCEAN.some(o=>o in W.SCENE_HOTSPOTS||o in (W.SCENE_HOTSPOTS.scenes||{}))&&!OCEAN.some(o=>o in (W.ENV_HOTSPOTS.schema.scenes||W.ENV_HOTSPOTS.schema)),'inert: the embedded runtime tables carry no ocean lists (json data only)')}

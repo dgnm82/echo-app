@@ -390,7 +390,7 @@ const auraJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'px/aura.json'), 'ut
       }
     }
   }
-  check(poseCount === 20 * 4 * 2 * 4, `All ${poseCount} (20 animals x 4 fluffs x 2 stages x 4 poses) poseSheet checks verified`);
+  check(poseCount === FAM.animalOrder.length * 4 * 2 * 4 && poseCount >= 20 * 4 * 2 * 4, `All ${poseCount} (every animal x 4 fluffs x 2 stages x 4 poses) poseSheet checks verified`);
 
   // 1d. sleep(), wake(), fly(), walk(), and auraSync() on .px-echo
   const foxEl = makeEl('div', '');
