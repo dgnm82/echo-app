@@ -344,8 +344,8 @@ def scenery():
     for x, y in apples:
         p[x, y] = (226, 64, 64, 255); p[x + 1, y] = (196, 46, 56, 255); p[x, y + 1] = (196, 46, 56, 255); p[x + 1, y + 1] = (160, 36, 52, 255); p[x, y - 1] = (255, 150, 140, 255)
     f3 = Image.new('RGBA', (196, 336)); over(f3, barn(), (40, 156))
-    # the right apple tree's lower canopy dips into the fence-post tops (posts start at y 186) while its trunk runs behind the
-    # rails, which reads as the tree being both behind and in front of the fence: lift its canopy 4 px so it ends above the posts
+    # the right apple tree's lower canopy used to dip into the fence-post tops (posts start at y 186): lift its canopy 4 px so it
+    # ends above the posts (kept: both apple trees now stand in front of the fence, see L4)
     a = np.array(t); lift = 4
     is_green = lambda px: px[3] > 0 and int(px[1]) > int(px[0]) + 20
     for x in range(140, 196):
@@ -371,7 +371,9 @@ def scenery():
     day['L0_sky'] = L['L0_sky']
     day['L1_far'] = Image.alpha_composite(L['L1_far'], new['L1_far'])
     day['L2_meadow'] = L['L2_meadow']
-    day['L3_trees'] = Image.alpha_composite(new['L3_trees'][1], new['L3_trees'][0])   # barn behind the trees
+    # both apple trees have their roots in the foreground meadow in front of the fence, so they are drawn on L4 over the fence
+    # (and share the fence's parallax); L3 keeps only the barn, which stays behind the fence
+    day['L3_trees'] = new['L3_trees'][1]
     day['L4_bushes'] = Image.alpha_composite(L['L4_bushes'], new['L4_bushes'])
     day['L5_details'] = Image.alpha_composite(L['L5_details'], new['L5_details'])
     night = {}
@@ -381,13 +383,15 @@ def scenery():
     tn = to_night(new['L3_trees'][0], M); tn_orig = N['L3_trees']   # meadow trees keep their own night colours, apples mapped
     ta = np.array(tn_orig); apl = np.array(new['L3_trees'][0]); chg = (apl != np.array(L['L3_trees'])).any(-1); ta[chg] = np.array(tn)[chg]
     barn_n = to_night(new['L3_trees'][1], M); bn = np.array(barn_n); win = (bn[..., 3] > 0)
-    night['L3_trees'] = Image.alpha_composite(barn_n, Image.fromarray(ta, 'RGBA'))
+    night['L3_trees'] = barn_n   # apple trees move to L4, in front of the fence (as in day)
     # the barn's hayloft window glows warm at night
     bp = night['L3_trees'].load()
     for y in range(156 + 13, 156 + 18):
         for x in range(40 + 21, 40 + 26):
             if bp[x, y][3]: bp[x, y] = (255, 214, 120, 255)
     night['L4_bushes'] = Image.alpha_composite(N['L4_bushes'], to_night(new['L4_bushes'], M))
+    day['L4_bushes'] = Image.alpha_composite(day['L4_bushes'], new['L3_trees'][0])   # apple trees in front of the fence
+    night['L4_bushes'] = Image.alpha_composite(night['L4_bushes'], Image.fromarray(ta, 'RGBA'))
     night['L5_details'] = Image.alpha_composite(N['L5_details'], to_night(new['L5_details'], M))
     night['L6_fireflies'] = N['L6_fireflies']
     for k, im in day.items(): im.save(os.path.join(SC, f'farm_day_{k}.png'), optimize=True)
