@@ -1215,6 +1215,15 @@ function playJarPhrase(steps,bpm){
   const f=FID(),ms=Math.round(60000/(bpm||104));
   steps.forEach((s,i)=>setTimeout(()=>{try{EchoBack.playNote(f,s,{vol:.8})}catch(_){}},i*ms));
 }
+// pass 3: the jar fills with glowing notes as notes are collected (full at 30 glowing notes)
+function jarFill(n){n=Math.max(0,n|0);return n?Math.round(14+86*Math.min(1,n/30)):0}
+// pass 3: My tunes contour. Up to 10 dots, each lifted by its pitch inside the tune's own range (0..9 px), in Echo's note colors.
+function contourDots(steps){
+  const L=(steps||[]).slice(0,10);if(!L.length)return '';
+  const lo=Math.min(...L),hi=Math.max(...L),span=Math.max(1,hi-lo);
+  const dy=s=>hi===lo?4:Math.round((s-lo)/span*9);
+  return '<span class="sjph-d sjcontour" aria-hidden="true">'+L.map(s=>'<i class="sjdot" style="background:'+noteHex(s)+';--dy:'+dy(s)+'px"></i>').join('')+'</span>';
+}
 function openSongJar(){
   if(!window.SongJar)return;
   SFX('ui_panel_open');ov.innerHTML='';   // a choice list still open underneath would keep its outside-tap dismiss armed, and the next tap inside the jar would wipe the whole overlay
@@ -1257,7 +1266,7 @@ function openSongJar(){
         `<div class="sjjacts"><button type="button" class="sjjbtn sjjplay${on?' on':''}" data-sjjplay="${j.id}" aria-pressed="${on?'true':'false'}">${on?'⏹ Stop':'▶ Play'}</button><button type="button" class="sjjbtn sjjopen" data-sjjopen="${j.id}" aria-label="Open ${j.title} in Jam Pad">🎹 Open</button></div></div>`;
     }).join('');
     const myHtml=myList.length?myList.map((mt,i)=>{
-      const key='my:'+i,dots=mt.steps.slice(0,8).map(s=>`<i class="sjdot" style="background:${noteHex(s)}"></i>`).join('');
+      const key='my:'+i,dots=contourDots(mt.steps);
       return `<div class="sjitem${selKey===key?' sel':''}"><div class="sjph-wrap"><button type="button" class="sjph" data-sjmy="${i}"><span class="sjph-meta"><span class="sjph-t">${mt.title}</span><small>Saved tune</small></span><span class="sjph-d">${dots}</span></button><button type="button" class="sjdel" data-sjdel="${mt.id}" aria-label="Remove ${mt.title}">✕</button></div>${selKey===key?bandRowHTML(key):''}</div>`;
     }).join(''):'<p class="sjempty">Make up a tune in Echo It Back and tap Save tune!</p>';
     const phrasesHtml=jar.phrases.length?jar.phrases.map((p,i)=>{
@@ -1266,7 +1275,7 @@ function openSongJar(){
     }).join(''):'<p class="sjempty">Play Meadow Dash or Berry Catch to catch glowing tunes for Echo It Back!</p>';
     d.innerHTML=`<div class="mcard sjcard" role="dialog" aria-label="Song Jar">
       <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><div class="sjdancer" id="sjdancer" aria-hidden="true">${svg(S.kind,S.g,'happy')}</div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
-      <div class="sjmeter"><div class="sjcount"><b>${jar.notes}</b> glowing note${jar.notes===1?'':'s'}</div><div class="sjbar"><i style="width:${pct}%"></i></div><small>${progTxt}</small></div>
+      <div class="sjmeter sjglow${jar.notes>0?' lit':''}"><div class="sjjar" aria-hidden="true" style="--fill:${jarFill(jar.notes)}%"><i class="sjjar-spark s1"></i><i class="sjjar-spark s2"></i><i class="sjjar-lid"></i><i class="sjjar-neck"></i><span class="sjjar-body"><i class="sjjar-fill"></i><i class="sjjar-note">♪</i></span><i class="sjjar-shine"></i></div><div class="sjmeter-txt"><div class="sjcount"><b>${jar.notes}</b> glowing note${jar.notes===1?'':'s'}</div><div class="sjbar"><i style="width:${pct}%"></i></div><small>${progTxt}</small></div></div>
       <h2 class="sjh">Voices in Echo It Back</h2>
       <div class="sjvoices">${voicesHtml}</div>
       ${sparkleHtml}
@@ -1283,7 +1292,7 @@ function openSongJar(){
       stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       jamPlayId=id;
       JamPad.playSong(j,{fam:FID(),loops:2,
-        onBeat:()=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo')},
+        onBeat:()=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo');if(window.GFX3)GFX3.pulse(d.querySelector('.sjcard'))},   // pass 3: beat glow
         onStop:()=>{if(jamPlayId===id){jamPlayId=null;if(d.isConnected)render()}}});
       render();
     });
@@ -1337,7 +1346,7 @@ function openSongJar(){
       if(!mel)return;
       playingKey=key;playingStyle=stId;
       BandJam.play(mel,stId,{
-        onBeat:ev=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo')},   // Tier 2: the Echo dances along with the band
+        onBeat:ev=>{if(window.PIXEL&&PIXEL.dance&&!lowFx())PIXEL.dance('#sjdancer .px-echo');if(window.GFX3)GFX3.pulse(d.querySelector('.sjcard'))},   // Tier 2: the Echo dances along with the band
         onStyle:s=>{playingStyle=s;d.querySelectorAll('[data-sjbj]').forEach(x=>{const on=x.dataset.sjbj===playingKey&&x.dataset.bjstyle===playingStyle;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false')})},
         onStop:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}},
         onEnd:()=>{if(playingKey===key){playingKey=null;playingStyle=null;d.querySelectorAll('[data-sjbj]').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')})}}

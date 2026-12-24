@@ -141,7 +141,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     const last=(prev||[0]).slice(-4).map(s=>({s,harm:harmOf(fam,s)}));
     later(600,()=>sing(last,ask,'both',()=>{root.classList.remove('duet');phase='done';later(1400,()=>api.onDone&&api.onDone(true))},{slow:true}))}
   const same=(a,b)=>a.length===b.length&&a.every((x,i)=>b[i]&&b[i].s===x);
-  const input=EB.PadInput(padBox,{down(s){EB.playNote(fam,s);const p=padEl(s);if(p)p.classList.add('on');
+  const input=EB.PadInput(padBox,{down(s){EB.playNote(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);   // pass 3: pitch-reactive note trail
       if(phase!=='child')return;answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',EB.noteHTML(fam,s,TPB,'lit'));
       const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
       clearTimeout(waitT);clearTimeout(gapT);

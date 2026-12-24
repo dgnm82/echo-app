@@ -323,7 +323,8 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
       BandJam.play(mel,stId,{
         onStyle:s=>sync(s),
         onNote:ev=>{const els=noteEls();els.forEach(z=>z.classList.remove('lit'));if(els[ev.idx])els[ev.idx].classList.add('lit');if(ev.step!=null)light(ev.step,260);if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing')},
-        onBeat:()=>{const e=echoEl();if(!e||RM)return;e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit');later(260,()=>e.classList.remove('eibhit'))},
+        onBeat:()=>{const e=echoEl();if(W.GFX3)GFX3.pulse(root);   // pass 3: Band Jam beat glow
+        if(!e||RM)return;e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit');later(260,()=>e.classList.remove('eibhit'))},
         onStop:()=>{sync(null);noteEls().forEach(z=>z.classList.remove('lit'))},
         onEnd:()=>{sync(null);noteEls().forEach(z=>z.classList.remove('lit'))}
       });
@@ -518,7 +519,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     aseq(ev,()=>my===singing&&tok===TOK);
     later(Math.max(tt+300,2000),()=>{if(my===singing){els.forEach(z=>z.classList.remove('lit'));const e2=echoEl();if(e2)e2.classList.remove('eibsing')}
       root.classList.remove('duet');padBox.classList.remove('duet');done&&done()})}
-  const input=PadInput(padBox,{down(s){play(fam,s);const p=padEl(s);if(p)p.classList.add('on');
+  const input=PadInput(padBox,{down(s){play(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);   // pass 3: pitch-reactive note trail
       if(phase!=='child')return;if(!answer.length)hideSave();if(answer.length<asked.length&&asked[answer.length]===s)hitReact();answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',noteHTML(fam,s,TPB,'lit'));fitRow(ans);const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
       clearTimeout(waitT);clearTimeout(gapT);
       if(answer.length>=asked.length+DATA.timing.extra_notes)return finish();

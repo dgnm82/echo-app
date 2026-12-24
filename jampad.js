@@ -442,6 +442,7 @@ function start(api){
     if(!S.lowfx)gridEl.querySelectorAll('.jp-pad.playing,.jp-pad.recording').forEach(p=>{
       p.classList.remove('beat');void p.offsetWidth;p.classList.add('beat');
     });
+    if(!S.lowfx&&S.playing&&hasAnyTracks()){const z=root.querySelector('.jp-grid-zone');if(z){z.classList.remove('g3stagebeat');void z.offsetWidth;z.classList.add('g3stagebeat')}}   // pass 3: the stage breathes with the beat
   }
 
   // ---- Render Instrument Selector Strip (ONLY unlocked instruments)
@@ -494,6 +495,7 @@ function start(api){
     triggerSound(deckInst(),noteIdx,S.fam,undefined,1);
     const c=getCtx();if(c&&c.state!=='running')ensureAudioReady();
     flashDeckPad(btn);
+    if(btn&&instById(deckInst()).type==='melody'&&W.GFX3)GFX3.trail(btn,noteIdx/7,NOTE_COLORS[clamp(noteIdx|0,0,7)]);   // pass 3: pitch trail (melodic pads only)
     captureTap(noteIdx);
   }
 
