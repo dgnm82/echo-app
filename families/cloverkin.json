@@ -556,6 +556,12 @@
    "rename": {
     "log_mouth": "hay_nest"
    },
+   "wpXY": {
+    "hay_nest": [
+     126,
+     262
+    ]
+   },
    "titles": {
     "clearing": "The clover barn",
     "grove": "The apple orchard",

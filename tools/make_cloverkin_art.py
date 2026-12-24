@@ -169,20 +169,30 @@ def small_set():
 def run_set():
     save(rgba(P('run', 'garden_sky.png')), 'run', 'farm_sky.png')
     W = 1320; far = Image.new('RGBA', (W, 32)); d = ImageDraw.Draw(far)
+    import math
     hill_b, hill_f = (150, 206, 130, 255), (120, 186, 104, 255)
-    for x in range(W):
-        import math
-        y1 = int(14 + 4 * math.sin(2 * math.pi * x / 330) + 2 * math.sin(2 * math.pi * x / 110)); d.line([x, y1, x, 31], fill=hill_b)
-        y2 = int(21 + 3 * math.sin(2 * math.pi * x / 220 + 1)); d.line([x, y2, x, 31], fill=hill_f)
-    for bx in (150, 590, 1030):   # little red barns
-        d.rectangle([bx, 12, bx + 16, 24], fill=(200, 72, 64, 255)); d.polygon([(bx - 2, 12), (bx + 8, 5), (bx + 18, 12)], fill=(150, 60, 70, 255))
-        d.rectangle([bx + 6, 17, bx + 10, 24], fill=(255, 246, 230, 255)); d.line([bx + 6, 17, bx + 10, 24], fill=(200, 72, 64, 255)); d.line([bx + 10, 17, bx + 6, 24], fill=(200, 72, 64, 255))
+    for x in range(W):   # hills start high so the strip uses its full 32 px (the old low hills left a flat ~12 px sliver)
+        y1 = int(8 + 4 * math.sin(2 * math.pi * x / 330) + 2 * math.sin(2 * math.pi * x / 110)); d.line([x, y1, x, 31], fill=hill_b)
+        y2 = int(17 + 3 * math.sin(2 * math.pi * x / 220 + 1)); d.line([x, y2, x, 31], fill=hill_f)
+    red, roof, cream = (200, 72, 64, 255), (150, 60, 70, 255), (255, 246, 230, 255)
+    for bx in (150, 590, 1030):   # red barns on the back hill
+        d.rectangle([bx, 11, bx + 20, 24], fill=red)
+        d.polygon([(bx - 2, 11), (bx + 10, 3), (bx + 22, 11)], fill=roof)
+        d.rectangle([bx + 7, 16, bx + 13, 24], fill=cream); d.line([bx + 7, 16, bx + 13, 24], fill=red); d.line([bx + 13, 16, bx + 7, 24], fill=red)
+        d.rectangle([bx + 8, 12, bx + 12, 14], fill=(255, 214, 120, 255))   # hayloft window
     for wx in (380, 820, 1250):   # windmills
-        d.polygon([(wx - 3, 24), (wx + 3, 24), (wx + 1, 10), (wx - 1, 10)], fill=(214, 186, 150, 255))
-        for dx, dy in ((-6, -6), (6, -6), (-6, 6), (6, 6)): d.line([wx, 10, wx + dx, 10 + dy], fill=(255, 250, 240, 255))
-    rail = (176, 120, 72, 255)
-    for x in range(0, W, 22): d.rectangle([x, 22, x + 1, 31], fill=(150, 98, 60, 255))
-    d.line([0, 24, W, 24], fill=rail); d.line([0, 28, W, 28], fill=rail)
+        d.polygon([(wx - 4, 24), (wx + 4, 24), (wx + 2, 10), (wx - 2, 10)], fill=(214, 186, 150, 255))
+        d.polygon([(wx - 3, 10), (wx, 6), (wx + 3, 10)], fill=(150, 98, 60, 255))
+        for dx, dy in ((-7, -7), (7, -7), (-7, 7), (7, 7)): d.line([wx, 10, wx + dx, 10 + dy], fill=(255, 250, 240, 255), width=2)
+        d.point((wx, 10), fill=(120, 80, 50, 255))
+    post, rail = (150, 98, 60, 255), (176, 120, 72, 255)
+    for x in range(0, W, 22): d.rectangle([x, 17, x + 2, 31], fill=post); d.point((x + 1, 17), fill=rail)
+    d.line([0, 20, W, 20], fill=rail); d.line([0, 21, W, 21], fill=rail)
+    d.line([0, 26, W, 26], fill=rail); d.line([0, 27, W, 27], fill=rail)
+    px_ = far.load()   # the gaps above the hills are sky: fill them with the sky's horizon cream, else the musical dusk backdrop shows through pink
+    for y in range(32):
+        for x in range(W):
+            if px_[x, y][3] == 0: px_[x, y] = (255, 248, 232, 255)
     save(far, 'run', 'farm_far.png')
     g = rgba(P('run', 'garden_gnd.png')); p = g.load(); rnd = random.Random(6)
     for _ in range(700):

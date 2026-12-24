@@ -732,7 +732,7 @@ function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop
   {try{document.documentElement.classList.toggle('echo-calm',!!(S&&S.calm))}catch(e){}const scEl=document.getElementById('sc');if(scEl){if(window.DEN){DEN.setPreset(tod());if(denOn()||(DEN.flatArt&&DEN.flatArt(FID(),curScene().id,tod())))DEN.mount(scEl,{fam:FID(),sceneId:curScene().id,tod:tod()});else DEN.syncDom(scEl)}if(window.ENV_HOTSPOTS)ENV_HOTSPOTS.mount(scEl,curScene().id,FID());const so=solarNow();if(so)scEl.dataset.solar=so.phase;if(window.WEATHER&&WEATHER.mount)WEATHER.mount(scEl,{fam:FID(),sceneId:curScene().id});todTick();wxReactSched()}}if(window.Alive)Alive.twinkle();
   if(greet)fwSession();   // a session-day counts even when the session opens onto a nap (the sleep branch below returns); fwSession() is once-per-day, so a repeat is harmless
   meterRefresh();   // the nap branch below returns early: refresh the dock here too, so it keeps its true need colours while the Echo naps
-  if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
+  if(m==='sleep'){{const b=napBed();if(b&&LIVE.st!=='napgo')lvPlace(b[0],b[1])}if(homeKind()==='haynest')hayNestNap();talk(B('napping'));setTimeout(()=>{if(S.napUntil<=now()&&!document.getElementById('gs')&&!document.querySelector('.fwscene')){sess.woke=1;home()}},Math.max(500,S.napUntil-now()+200));return}
   if(sess.woke){sess.woke=0;const px=$('#cr .px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);wakeUp(px)}}
   if(greet&&window.MusicFX)MusicFX.homeSound((S.origin&&S.origin.animal)||Object.keys(FAMILIES.animals).find(k=>FAMILIES.animals[k].look===S.g.look)||FAMD().look_base,{once:true});   // A5: the Echo's hello cue, once per session
   if(greet&&fwGreet()){}
@@ -767,7 +767,7 @@ function missionHome(){if(!mlOn()||!window.Missions||!document.getElementById('f
 const SC_OY=57;   // phone bg (180x320) is bottom-anchored in the 263 px scene: scene y = bg y - 57
 // a family without scenes of its own borrows another's (manifest scene.borrow {from, rename:{wp:newId}, titles, dropActs})
 function famScenes(){if(!window.FAMILIES||!window.SCENES)return;for(const f of FAMILIES.order){const F=FAMILIES[f],b=F.scene&&F.scene.borrow,c=F.dialogue;if(!b||SCENES[c])continue;
-  SCENES[c]=JSON.parse(JSON.stringify(SCENES[b.from])).map(sc=>{if(b.titles&&b.titles[sc.id])sc.title=b.titles[sc.id];if(b.dropWps){sc.wp=sc.wp.filter(w=>!b.dropWps.includes(w.id));if(sc.hh)sc.hh=sc.hh.filter(w=>!b.dropWps.includes(w.id))}sc.wp.forEach(w=>{if(b.rename&&b.rename[w.id])w.id=b.rename[w.id];w.acts=w.acts.filter(a=>!(b.dropActs||[]).includes(a))});return sc});   // dropWps (Wave 6): borrowed prop spots this family's scenes have no prop for
+  SCENES[c]=JSON.parse(JSON.stringify(SCENES[b.from])).map(sc=>{if(b.titles&&b.titles[sc.id])sc.title=b.titles[sc.id];if(b.dropWps){sc.wp=sc.wp.filter(w=>!b.dropWps.includes(w.id));if(sc.hh)sc.hh=sc.hh.filter(w=>!b.dropWps.includes(w.id))}sc.wp.forEach(w=>{if(b.rename&&b.rename[w.id])w.id=b.rename[w.id];if(b.wpXY&&b.wpXY[w.id]&&sc.id==='clearing')w.xy=b.wpXY[w.id].slice();w.acts=w.acts.filter(a=>!(b.dropActs||[]).includes(a))});return sc});   // dropWps (Wave 6): borrowed prop spots this family's scenes have no prop for
   SCENES.weights[c]=SCENES.weights[c]||SCENES.weights[b.from];SCENES.release[c]=SCENES.release[c]||SCENES.release[b.from]}}
 famScenes();
 function scList(){const L=SCENES[CID()];return S&&S.kind==='cat'&&L?L.map(sc=>sc.id==='clearing'?h4Scene(sc):sc):L}   // the cat's borrowed 'clearing' is always re-routed (twitchel_clearing is retired)
@@ -825,7 +825,8 @@ function lvPlace(x,y,face){const c=lvEl();if(!c)return;if(LIVE.st!=='napgo'&&!(S
   c.style.transition='none';   // nap/wake fix: no .creature 0.6 s slide (it read as a snap + fly, and the thought bubble read the mid-slide spot)
   const sc=$('#sc');const H=sc?sc.clientHeight:263;
   c.style.setProperty('left',x+'px','important');c.style.setProperty('bottom',(H-y)+'px','important');c.style.zIndex=String(10+Math.round(y/10));thoughtSync();bubSync();
-  const px=c.querySelector('.px-echo');if(px&&face!=null&&px.classList.contains('lvflip')!==(face<0)){px.classList.toggle('lvflip',face<0);PIXEL.blink(px)}}   // blink on turn (B1)
+  const px=c.querySelector('.px-echo');if(px&&face!=null&&px.classList.contains('lvflip')!==(face<0)){px.classList.toggle('lvflip',face<0);PIXEL.blink(px)}   // blink on turn (B1)
+  if(px&&window.PIXEL&&S&&S.napUntil>now()&&homeKind()==='haynest'&&$('#home')){const b=napBed();if(b&&b[0]===x&&b[1]===y){PIXEL.walk(px,false);PIXEL.sleep(px,true);$('#home').classList.add('nestled')}}}   // Cloverkin: curled asleep the moment it reaches the hay nest
 function lvIdleDelay(){const fox=GROUND();return ((fox?8:10)+Math.random()*(fox?12:15))*1000*(C.livingSpeed||1)}
 function lvClear(){clearInterval(LIVE.timer);LIVE.timer=null;clearTimeout(LIVE.actT);clearTimeout(LIVE.noticeT);document.querySelectorAll('#sc .lvfx').forEach(e=>e.remove());const px=document.querySelector('#cr .px-echo');if(px)px.classList.remove('lvtilt');if(px&&window.PIXEL&&PIXEL.fly)PIXEL.fly(px,false);const c=lvEl();if(c)c.classList.remove('lvmoving')}
 function lvMove(to,done,fast){   // wander v1: Howlings walk (<40 px, 1 px/tick) / trot (2, 3 when called over) / pounce up; Wingsongs hop short moves, fly long ones
@@ -1580,7 +1581,14 @@ const HMASK={};function homeMask(url,pal,lv,cb){const A=PIXEL.AURA,key=url+'|'+p
 function homeGlow(on){const h=$('#home');if(!h)return;h.classList.toggle('glow',!!on);if(!on)return;const px=document.querySelector('#cr .px-echo'),pal=(px&&px.dataset.pal)||PIXEL.variant(S.g.seed,SPR(),S.g.pal).pal,lv=glowNow();
   h.querySelectorAll('canvas.hgl').forEach(cv=>homeMask(cv.dataset.m,pal,lv,m=>{cv.width=m.width;cv.height=m.height;cv.getContext('2d').drawImage(m,0,0)}))}
 // nap end beat: walk/fly to the mouth/sill, sink in behind the front layer, then tail on the lip + Zzz + glow (reduced motion: already inside)
-function homeIn(instant){const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return lvDo(GROUND()?'curl_nap':'nap',0);LIVE.st='present';
+// Cloverkin: the hay nest is an open bed, so the sleeper stays visible, curled up asleep (closed eyes) between the nest's back and its front lip
+function hayNestNap(){const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return;LIVE.st='present';
+  h.classList.add('nestled');cr.style.visibility='';cr.style.marginBottom='';cr.classList.add('asleep');
+  const px=cr.querySelector('.px-echo');if(px&&window.PIXEL){PIXEL.sleep(px,true);
+    if(px._sleep){px._sleep.doze=null;const b=String(px._base||px.style.backgroundImage),u=b.replace(/_f(\d+)(?:_(?:light|walk|sleep))?(\.png)/,'_f$1_sleep$2');if(u!==b)px.style.backgroundImage=u}}   // curled closed-eye sleep sheet at once (no drowsy open-eye doze frame; walk(null) on arrival restores the awake base)
+  clearInterval(LIVE.zT);const P=HOMEPOS(),m=(HOMES_J&&HOMES_J.haynest&&HOMES_J.haynest.mouth)||[36,17];
+  const z=()=>{if(!$('#home.nestled'))return clearInterval(LIVE.zT);lvFx('px/living/z.png',P.x+m[0],P.y-SC_OY+m[1]-12,lowFx()?'':'rise',1500)};z();LIVE.zT=setInterval(z,1600)}
+function homeIn(instant){if(homeKind()==='haynest'&&$('#home')&&$('#cr')&&S.napUntil>now())return hayNestNap();const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return lvDo(GROUND()?'curl_nap':'nap',0);LIVE.st='present';
   const sc=FAMD().scene,J=HOMES_J,an=J&&J[homeKind()],P=HOMEPOS();h.classList.add('in');
   const done=()=>{cr.style.visibility='hidden';const t=h.querySelector('.htail'),v=PIXEL.variant(S.g.seed,SPR(),S.g.pal,S.g.fluff),lk=PIXEL.lookOf(SPR(),S.g,v.pal);
     if(h4Nap(h,t,an,v,lk)){}   // H4: basket sleeper / den tail-peek strips (fallback: the old tail below)
@@ -2093,7 +2101,7 @@ function runGame(){
       handle()}
     if(g.musical){
       if(PX.fit)PX.fit();cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z));
-      if(g.purr){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
+      if(g.purr||g.clover){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
         for(let y=0;y<cv.height;y++){const f=Math.max(0,Math.min(1,(cr.top+(y+.5)*k-br.top)/(br.height||1)));let i=1;while(i<3&&f>S0[i][0])i++;const a=S0[i-1],b=S0[i],u=(f-a[0])/(b[0]-a[0]);
           cx.fillStyle='rgb('+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+','+Math.round(a[3]+(b[3]-a[3])*u)+')';cx.fillRect(0,y,cv.width,1)}
         cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z))}

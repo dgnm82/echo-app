@@ -268,7 +268,7 @@ input{font-size:20px;padding:12px;border-radius:12px;border:0;width:220px;text-a
 .scene.ob .obnextbtn{position:sticky;bottom:4px;margin-top:auto;flex-shrink:0;z-index:6}
 .scene.ob>*:not(.bg){flex-shrink:0}
 @media (max-height:420px){.orinvite .orlightform{transform:scale(.8);margin:-6px 0}.orinvite .obpanel,.orinvite .obbub{padding:2px 4px}}
-.orcard{gap:1px;padding:1px 0}.orcard span{max-width:100%;white-space:normal;text-align:center;line-height:8px;min-height:16px;display:flex;align-items:center;letter-spacing:-.7px}   /* E1: one size for every name; long names wrap to 2 lines (no shrink-to-fit) */
+.orcard{gap:1px;padding:1px 0}.orcard span{max-width:100%;min-width:0;box-sizing:border-box;padding:0 2px;white-space:normal;text-align:center;line-height:8px;min-height:16px;display:flex;align-items:center;justify-content:center;letter-spacing:-.7px}   /* Wave 6: a flex item's min-width:auto stopped long names (Highland cow) wrapping, so they ran to the card edges; let it shrink and keep 2 px side room */   /* E1: one size for every name; long names wrap to 2 lines (no shrink-to-fit) */
 
 /* intro-convo: one dusk layout for invite beats, decline, and naming.
    96px Echo bottom-left, bubble tail down, buttons/hint bottom-right, no tree/ground. */
