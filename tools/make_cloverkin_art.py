@@ -274,7 +274,14 @@ def haynest():
     for g in ('glow_in', 'glow_out'):
         rgba(P('home', f'basket_{g}.png')).save(P('home', f'haynest_{g}.png'))
     hj = json.load(open(P('home', 'homes.json')))
-    hj['haynest'] = dict(hj['basket'])
+    # Daniel Dec 24: the basket copied from the Purrling basket (72x40) was massive and sat in the walking path.
+    # Shrink it to 45x25 (62.5 %) so it reads as a cosy bed beside the meadow, and scale the basket anchors with it.
+    NW, NH = 45, 25
+    for n in ('back', 'front', 'glow_in', 'glow_out'):
+        rgba(P('home', f'haynest_{n}.png')).resize((NW, NH), Image.NEAREST).save(P('home', f'haynest_{n}.png'), optimize=True)
+    k = NW / 72
+    sc1 = lambda v: int(round(v * k))
+    hj['haynest'] = {kk: ([sc1(v) for v in vv] if isinstance(vv, list) else sc1(vv)) for kk, vv in hj['basket'].items()}
     json.dump(hj, open(P('home', 'homes.json'), 'w'), indent=1)
 
 # ---------------------------------------------------------------- home scenery: farm set (196x336 plane)
@@ -336,10 +343,25 @@ def scenery():
     p = t.load()
     for x, y in apples:
         p[x, y] = (226, 64, 64, 255); p[x + 1, y] = (196, 46, 56, 255); p[x, y + 1] = (196, 46, 56, 255); p[x + 1, y + 1] = (160, 36, 52, 255); p[x, y - 1] = (255, 150, 140, 255)
-    f3 = Image.new('RGBA', (196, 336)); over(f3, barn(), (40, 156)); new['L3_trees'] = (t, f3)
+    f3 = Image.new('RGBA', (196, 336)); over(f3, barn(), (40, 156))
+    # the right apple tree's lower canopy dips into the fence-post tops (posts start at y 186) while its trunk runs behind the
+    # rails, which reads as the tree being both behind and in front of the fence: lift its canopy 4 px so it ends above the posts
+    a = np.array(t); lift = 4
+    is_green = lambda px: px[3] > 0 and int(px[1]) > int(px[0]) + 20
+    for x in range(140, 196):
+        col = a[:, x].copy()
+        for y in range(150, 190):
+            src = y + lift
+            if is_green(col[y]):
+                a[y, x] = col[src] if is_green(col[src]) else (0, 0, 0, 0)
+            elif col[y, 3] > 0 and y >= 176 and is_green(col[src]):
+                a[y, x] = col[src]   # dark canopy outline / inner shade moves up with the leaves
+    t = Image.fromarray(a, 'RGBA')
+    new['L3_trees'] = (t, f3)
     # L4: hay bales + split-rail fence (the meadow bushes stay)
     f4 = Image.new('RGBA', (196, 336)); over(f4, fence(196), (0, 186))
-    over(f4, haybale(26, 18), (10, 220)); over(f4, haybale(22, 16), (150, 226)); over(f4, haybale(18, 14), (166, 214))
+    # hay bales rest on open meadow grass, clear of both apple-tree trunks (left trunk x 7-34, right trunk x 164-184)
+    over(f4, haybale(26, 18), (37, 239)); over(f4, haybale(22, 16), (133, 227)); over(f4, haybale(18, 14), (136, 212))
     new['L4_bushes'] = f4
     # L5: clover tufts on the grass
     f5 = Image.new('RGBA', (196, 336))
