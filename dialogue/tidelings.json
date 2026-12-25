@@ -241,18 +241,18 @@
   ],
   "nap": [
    {
-    "text": "Paddle, flop, and snuggle into my clam. Perfect.",
+    "text": "Paddle, flop, and snuggle into my kelp bed. Perfect.",
     "expr": "sleepy",
     "react": "sleepy"
    },
    {
-    "text": "My pearl clam smells like sunshine and sea air. Time for a nap.",
+    "text": "My kelp bed smells like sunshine and sea air. Time for a nap.",
     "expr": "sleepy",
     "react": "sleepy",
     "gesture": "spin"
    },
    {
-    "text": "A cozy clam, a full tummy and a sleepy song.",
+    "text": "A cozy kelp bed, a full tummy and a sleepy song.",
     "expr": "sleepy",
     "react": "sleepy"
    },
@@ -1071,7 +1071,7 @@
   ],
   "routine_sunset": [
    {
-    "text": "The sun is going down. I'll snuggle into my pearl clam soon.",
+    "text": "The sun is going down. I'll snuggle into my kelp bed soon.",
     "expr": "sleepy"
    },
    {
@@ -1804,7 +1804,7 @@
   ],
   "need_content": [
    {
-    "text": "I have a cozy clam, a full tummy and no plans. Lovely.",
+    "text": "I have a cozy kelp bed, a full tummy and no plans. Lovely.",
     "expr": "happy"
    },
    {
@@ -3355,7 +3355,7 @@
   ],
   "found_clearing_v2": [
    {
-    "text": "My pearl clam is a fine place for a rest.",
+    "text": "My kelp bed is a fine place for a rest.",
     "expr": "happy"
    },
    {
@@ -6624,13 +6624,13 @@
     "expr": "proud"
    }
   ],
-  "found_clambed": [
+  "found_kelpbed": [
    {
-    "text": "You found my pearl clam! It's the coziest spot in the cove.",
+    "text": "You found my kelp bed! It's the coziest spot in the cove.",
     "expr": "happy"
    },
    {
-    "text": "My pearl clam is soft and snug. Want to peek inside?",
+    "text": "My kelp bed is soft and snug. Want to peek inside?",
     "expr": "happy"
    }
   ],

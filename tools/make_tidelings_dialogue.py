@@ -17,9 +17,9 @@ REWRITE = {
  "La-la! Hello, I'm {name}. I'm one of the Cloverkin. Want to explore together?": "La-la! Hello, I'm {name}. I'm one of the Tidelings. Want to explore together?",
  "Yum! That was a farm-fresh treat.": "Yum! That was a sea-fresh treat.",
  "Let's sit in the soft grass for a bit.": "Let's float in the warm water for a bit.",
- "Hop, flop, and snuggle into the hay. Perfect.": "Paddle, flop, and snuggle into my clam. Perfect.",
- "The hay nest smells like sunshine. Time for a nap.": "My pearl clam smells like sunshine and sea air. Time for a nap.",
- "A cozy nest, a full tummy and a sleepy song.": "A cozy clam, a full tummy and a sleepy song.",
+ "Hop, flop, and snuggle into the hay. Perfect.": "Paddle, flop, and snuggle into my kelp bed. Perfect.",
+ "The hay nest smells like sunshine. Time for a nap.": "My kelp bed smells like sunshine and sea air. Time for a nap.",
+ "A cozy nest, a full tummy and a sleepy song.": "A cozy kelp bed, a full tummy and a sleepy song.",
  "A nap? Not yet. My hooves want to hop!": "A nap? Not yet. My flippers want to splash!",
  "I'm wide awake. Even my ears are dancing.": "I'm wide awake. Even my whiskers are dancing.",
  "Good game! My tail is still cheering.": "Good game! My flippers are still cheering.",
@@ -49,7 +49,7 @@ REWRITE = {
  "Good morning! The sun feels lovely on my ears.": "Good morning! The sun feels lovely on my whiskers.",
  "I found a soft hay spot. Want to sit for a bit?": "I found a soft sandy spot. Want to sit for a bit?",
  "I found a comfortable spot by the tree. Want to sit for a bit?": "I found a comfortable spot by the rocks. Want to sit for a bit?",
- "The sun is going down. I'll snuggle into my hay nest soon.": "The sun is going down. I'll snuggle into my pearl clam soon.",
+ "The sun is going down. I'll snuggle into my hay nest soon.": "The sun is going down. I'll snuggle into my kelp bed soon.",
  "Look at all these apple trees! It smells so sweet here.": "Look at all this kelp! It sways like a slow dance.",
  "You found me! I was pretending to be a hay bale.": "You found me! I was pretending to be a sea sponge.",
  "You found me! I was pretending to be part of the log. A very furry part.": "You found me! I was pretending to be part of the rock. A very wiggly part.",
@@ -90,7 +90,7 @@ REWRITE = {
  "Boing! A gold clover.": "Whoosh! A gold shell.",
  "A glowing bell!": "A glowing pearl!",
  "Jingle! A gold bell.": "Sparkle! A gold pearl.",
- "I have a cozy nest, a full tummy and no plans. Lovely.": "I have a cozy clam, a full tummy and no plans. Lovely.",
+ "I have a cozy nest, a full tummy and no plans. Lovely.": "I have a cozy kelp bed, a full tummy and no plans. Lovely.",
  "I'm as happy as a sunny day in the meadow.": "I'm as happy as a sunny day at the beach.",
  "It's a fine day to be a Cloverkin.": "It's a fine day to be a Tideling.",
  "I had fun. My tail is still in game mode.": "I had fun. My flippers are still in game mode.",
@@ -119,7 +119,7 @@ REWRITE = {
  "Clip-clop, happy five! Very nicely done.": "Splish-splash, happy five! Very nicely done.",
  "That carrot was me! I was very convincing.": "That clump of kelp was me! I was very convincing.",
  "Tap a flower, and I\u2019ll step. Or just listen if you like.": "Tap a shell, and I\u2019ll step. Or just listen if you like.",
- "My hay nest is a fine place for a rest.": "My pearl clam is a fine place for a rest.",
+ "My hay nest is a fine place for a rest.": "My kelp bed is a fine place for a rest.",
  "I sang to the cowbell. It rang back!": "I sang to the sea-glass mobile. It chimed back!",
  "The barn feels cozy when you're here.": "The cove feels cozy when you're here.",
  "The apple trees smell so sweet today.": "The kelp smells fresh and green today.",
@@ -183,12 +183,12 @@ LOOK = {
 }
 for k in [k for k in B if k.startswith('look_') and k not in ('look_back', 'look_tap', 'look_sing')]: del B[k]
 for a, ls in LOOK.items(): B['look_' + a] = [{'text': t, 'expr': e, 'cond': A(a)} for t, e in ls]
-for old, new in (('talent_Happy Hop', 'talent_Bubble Blower'), ('talent_Clover Finder', 'talent_Shell Finder'), ('talent_Barn Song', 'talent_Tide Song'), ('found_haynest', 'found_clambed')):
+for old, new in (('talent_Happy Hop', 'talent_Bubble Blower'), ('talent_Clover Finder', 'talent_Shell Finder'), ('talent_Barn Song', 'talent_Tide Song'), ('found_haynest', 'found_kelpbed')):
     B[new] = B.pop(old)
 B['talent_Bubble Blower'][0]['text'] = 'Watch this! I can blow a whole stream of bubbles!'
 B['talent_Shell Finder'][0]['text'] = 'I can find a pretty shell on any beach.'
 B['talent_Tide Song'][0]['text'] = 'I learned a tide song. It goes la-la-splash!'
-B['found_clambed'] = [{'text': "You found my pearl clam! It's the coziest spot in the cove.", 'expr': 'happy'}, {'text': 'My pearl clam is soft and snug. Want to peek inside?', 'expr': 'happy'}]
+B['found_kelpbed'] = [{'text': "You found my kelp bed! It's the coziest spot in the cove.", 'expr': 'happy'}, {'text': 'My kelp bed is soft and snug. Want to peek inside?', 'expr': 'happy'}]
 B['run_boing'] = [{'text': 'Whoosh! Bubble clams are bouncy!', 'expr': 'delighted'}, {'text': 'Up, up on the bubbles! Wheee!', 'expr': 'delighted'}, {'text': 'Whoosh, whoosh! I love bubbles.', 'expr': 'delighted'}]
 FOODS = json.load(open(os.path.join(R, 'families/tidelings.json')))['profile']['foods'] if os.path.exists(os.path.join(R, 'families/tidelings.json')) else None
 OCEAN_FOOD_LINES = {

@@ -300,8 +300,8 @@
  ],
  "profile": {
   "locomotion": "ground",
-  "home": "clambed",
-  "bed": "clam_bed",
+  "home": "kelpbed",
+  "bed": "kelp_bed",
   "farewellRoute": "walk",
   "foods": [
    "kelp_noodles",
@@ -337,7 +337,7 @@
    "olives",
    "brussels_sprouts"
   ],
-  "place": "cozy pearl clam",
+  "place": "cozy kelp bed",
   "talents": [
    "Master of Disguise",
    "Bubble Blower",
@@ -347,7 +347,7 @@
   "quirks": [
    "blows happy bubbles",
    "collects shiny shells",
-   "naps in a pearl clam",
+   "naps in a kelp bed",
    "hums along with the waves"
   ],
   "game": "Shell Shuffle",
@@ -542,20 +542,21 @@
    "bloop"
   ],
   "home": [
-   "clam",
-   "clams"
+   "kelp bed",
+   "kelp beds"
   ]
  },
  "scene": {
-  "homeProp": "clambed",
+  "homeProp": "kelpbed",
   "idleSpots": [
    "shell",
    "rock"
   ],
   "home": {
-   "k": "clambed",
-   "x": 116,
-   "y": 218
+   "k": "kelpbed",
+   "x": 123,
+   "y": 220,
+   "night": true
   },
   "tail": false,
   "napSink": [
@@ -565,11 +566,11 @@
   "borrow": {
    "from": "slyte",
    "rename": {
-    "log_mouth": "clam_bed"
+    "log_mouth": "kelp_bed"
    },
    "wpXY": {
-    "clam_bed": [
-     142,
+    "kelp_bed": [
+     148,
      248
     ]
    },
@@ -604,7 +605,7 @@
   "builderGame": "Reef Rows",
   "cards": "px/mem/tidelings_<item>{,_glow,_flip}.png",
   "runner": "px/run/[<look>/]<pal>/tidelings_<k>.png",
-  "home": "px/home/clambed_*.png + homes.json clambed",
+  "home": "px/home/kelpbed_*.png (+ _night back/front) + homes.json kelpbed",
   "pairNames": {
    "shell": "shells",
    "starfish": "sea stars",
@@ -684,23 +685,23 @@
   "neutral": [
    "🍈 pearl-melon slice"
   ],
-  "place": "cozy pearl clam",
+  "place": "cozy kelp bed",
   "release": "the open sea",
   "treasure": "shiny shell",
   "token": "shell",
   "pathIcon": "🐚",
-  "sign": "🐚 a little sea-glass mobile by the pearl clam",
+  "sign": "🐚 a little sea-glass mobile by the kelp bed",
   "talents": [
    "Master of Disguise",
    "Bubble Blower",
    "Shell Finder",
    "Tide Song"
   ],
-  "trust": "snuggles down into the pearl clam with a happy sigh",
+  "trust": "snuggles down into the kelp bed with a happy sigh",
   "quirks": [
    "blows happy bubbles",
    "collects shiny shells",
-   "naps in a pearl clam",
+   "naps in a kelp bed",
    "hums along with the waves"
   ],
   "game": "Shell Shuffle"
@@ -713,7 +714,7 @@
   "#4A4A78"
  ],
  "ui": {
-  "homeTitle": "pearl clam",
+  "homeTitle": "kelp bed",
   "awayTreasure": "I found you a shiny shell in the tide pool",
   "postcardScene": "cove",
   "pathIndex": 4,
@@ -731,7 +732,7 @@
   "tokenEmoji": "🐚",
   "afterTitle": "The tidepool cove",
   "moonCall": "La-la-splash!",
-  "homeLabel": "Our pearl clam",
+  "homeLabel": "Our kelp bed",
   "gift": {
    "emoji": "🐚",
    "name": "a shiny shell"

@@ -227,7 +227,8 @@ def new_quirk(fam,fr,happy,f0):
   return [bubbles(f0,0),bubbles(shift(f0,-b),1),bubbles(fr[9],2),bubbles(shift(fr[10],-b),3)]
 def new_dance(fr,happy):
   m=top_margin(fr)
-  return [shift(sway(happy,-1),-min(2,m)),sway(happy,1)]
+  h=sway(happy,-1);up=min(2,m,max(0,h.getbbox()[1]-1))   # the bounce keeps >= 1 px above the art (a star over the head never touches y=0)
+  return [shift(h,-up),sway(happy,1)]
 
 def frames(im):
   return [im.crop((c*48,0,c*48+48,48)) for c in range(im.width//48)]

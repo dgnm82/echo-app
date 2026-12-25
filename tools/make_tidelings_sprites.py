@@ -22,7 +22,7 @@ Fluff f0-f3: Tidelings have no fur to grow, so the four fluff files share one sh
 """
 import importlib.util, os, sys, math
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(HERE, '..'); PX = os.path.join(R, 'px')
 spec = importlib.util.spec_from_file_location('tide_rig', os.path.join(HERE, 'tidelings_rig_preview_v4.py'))
 G = importlib.util.module_from_spec(spec); spec.loader.exec_module(G)
@@ -84,6 +84,69 @@ _init = G.Spr.__init__
 def _spr_init(s):
     _init(s); s.eyes = []
 G.Spr.__init__ = _spr_init; G.Spr.eye = _eye; G.Spr.smile = _smile; G.Spr.blush = _blush; G.hc_eye = _hc_eye
+
+# ---------------------------------------------------------------- fit-to-cell rendering (nothing clipped, 2 px margin)
+# The v4 preview rig draws some looks wider / taller than 48 px (the sea otter's tail starts at x=-2 and its face ends at x=47,
+# the seal's flippers at x=-1..48, ...), and a 48x48 canvas silently cut them off. Every frame is now drawn on a roomy canvas
+# through one per-look transform (uniform scale <= 1 + centring) measured over ALL of the look's poses, so the whole Echo
+# (tail, fins, flippers, shell + outline) lands inside the cell with >= 2 px on the left / right / top before the in-sheet
+# bobs (x +-1, y -3..+2) and never touches an edge after them. Shapes are re-rasterised at the new size (crisp pixel art,
+# not a resampled bitmap); eyes / smile / blush keep their exact pixel shapes, and ink rims stay exactly 1 px.
+PAD = 24; NB = N + 2 * PAD
+FIT_W, FIT_TOP, FIT_BOT = (2, 45), 4, 45          # unshifted content box (inclusive) in the 48x48 cell
+class _Draw:
+    """ImageDraw proxy that maps rig coordinates through the Spr's transform"""
+    def __init__(s, spr, d): s.s = spr; s.d = d
+    def box(s, xy):
+        x0, y0, x1, y1 = xy; return s.s.tbox(x0, y0, x1, y1)
+    def pts(s, xy): return [s.s.T(x, y) for x, y in xy]
+    def ellipse(s, xy, **k): s.d.ellipse(s.box(xy), **k)
+    def rectangle(s, xy, **k): s.d.rectangle(s.box(xy), **k)
+    def arc(s, xy, *a, **k): s.d.arc(s.box(xy), *a, **k)
+    def polygon(s, xy, **k): s.d.polygon(s.pts(xy), **k)
+    def line(s, xy, **k): s.d.line(s.pts(xy), **k)
+XF = {'f': 1.0, 'ox': 0.0, 'oy': 0.0}             # active transform: cell = (ox + x*f, oy + y*f)
+def _fit_init(s):
+    s.im = Image.new('RGBA', (NB, NB), (0, 0, 0, 0)); s.raw = ImageDraw.Draw(s.im); s.d = _Draw(s, s.raw); s.eyes = []; s.lk = None
+def _T(s, x, y):
+    if s.lk:   # locked feature (eye / smile / blush): translate only, so its pixel shape is exact
+        ax, ay, X0, Y0 = s.lk; return (X0 + round(x - ax), Y0 + round(y - ay))
+    return (PAD + round(XF['ox'] + x * XF['f']), PAD + round(XF['oy'] + y * XF['f']))
+def _tbox(s, x0, y0, x1, y1):
+    """scale a box about its centre; sizes depend only on the size (no 1 px flicker as a part moves); tiny parts keep their size"""
+    if s.lk: (X0, Y0), (X1, Y1) = s.T(x0, y0), s.T(x1, y1); return [X0, Y0, X1, Y1]
+    f = XF['f']; w, h = x1 - x0, y1 - y0
+    W = w if abs(w) <= 2 else round(w * f); H = h if abs(h) <= 2 else round(h * f)
+    cx, cy = PAD + XF['ox'] + (x0 + x1) / 2 * f, PAD + XF['oy'] + (y0 + y1) / 2 * f
+    X0, Y0 = round(cx - W / 2), round(cy - H / 2); return [X0, Y0, X0 + W, Y0 + H]
+def _px(s, x, y, c):
+    X, Y = s.T(x, y)
+    if 0 <= X < NB and 0 <= Y < NB: s.im.putpixel((X, Y), G.hx(c))
+def _outline(s):
+    """1px plum ink around every opaque non-ink region (4-neighbour), as the rig's outline"""
+    a = np.array(s.im); op = a[..., 3] > 0; ink = op & (a[..., 0] == 0x24) & (a[..., 1] == 0x16) & (a[..., 2] == 0x2C)
+    src = op & ~ink; p = np.pad(src, 1); nb = np.zeros_like(src)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): nb |= p[1+dy:1+dy+NB, 1+dx:1+dx+NB]
+    a[nb & ~op] = G.hx(INK); s.im = Image.fromarray(a, 'RGBA'); s.raw = ImageDraw.Draw(s.im); s.d.d = s.raw
+def _lock(fn):
+    def w(s, x, y, *a, **k):
+        if s.lk: return fn(s, x, y, *a, **k)
+        X0, Y0 = s.T(x, y); s.lk = (x, y, X0, Y0)
+        try: return fn(s, x, y, *a, **k)
+        finally: s.lk = None
+    return w
+def _ell_o(s, x0, y0, x1, y1, c):
+    """filled ellipse + its own plum rim: the rim is exactly 1 px around the transformed fill"""
+    X0, Y0, X1, Y1 = s.tbox(x0, y0, x1, y1)
+    s.raw.ellipse([X0 - 1, Y0 - 1, X1 + 1, Y1 + 1], fill=G.hx(INK)); s.raw.ellipse([X0, Y0, X1, Y1], fill=G.hx(c))
+def _chain(s, pts, radii, c, dy=0, ink=False, dx=0):
+    boxes = [s.tbox(round(x-r+dx), round(y-r+dy), round(x+r+dx), round(y+r+dy)) for (x, y), r in zip(pts, radii)]
+    if ink:
+        for X0, Y0, X1, Y1 in boxes: s.raw.ellipse([X0 - 1, Y0 - 1, X1 + 1, Y1 + 1], fill=G.hx(INK))
+    for b in boxes: s.raw.ellipse(b, fill=G.hx(c))
+G.Spr.__init__ = _fit_init; G.Spr.T = _T; G.Spr.tbox = _tbox; G.Spr.px = _px; G.Spr.outline = _outline
+G.Spr.eye = _lock(_eye); G.Spr.smile = _lock(_smile); G.Spr.blush = _lock(_blush); G.hc_eye = _lock(_hc_eye)
+G.ell_o = _ell_o; G.chain = _chain
 
 # ---------------------------------------------------------------- per-look home / move poses
 def penguin_home(s, k=0):
@@ -207,7 +270,38 @@ def shift(im, dx=0, dy=0):
     out = Image.new('RGBA', (N, N), (0, 0, 0, 0)); out.paste(im, (dx, dy)); return out
 def draw(fn, k=0, eyes='open', mouth='smile', blush=1):
     X.update(eyes=eyes, mouth=mouth, blush=blush)
-    s = G.Spr(); fn(s, k); s.outline(); return s.im, s.eyes
+    s = G.Spr(); fn(s, k); s.outline()
+    a = np.array(s.im)[..., 3] > 0; inner = a[PAD:PAD+N, PAD:PAD+N]
+    assert inner.sum() == a.sum(), f'{getattr(fn, "__name__", fn)}: art outside the 48x48 cell'
+    return s.im.crop((PAD, PAD, PAD + N, PAD + N)), [(X_ - PAD, Y_ - PAD) for X_, Y_ in (s.T(x, y) for x, y in s.eyes)]
+POSES = ('home', 'move', 'swim'); MEASURE_FACES = ('open', 'wide', 'happy', 'closed', 'look', 'down', 'sad', 'sleepy')
+def fit_look(look):
+    """measure the look's union box over every pose / k / face at scale 1, then set XF so it fits FIT_W x FIT_TOP..FIT_BOT"""
+    XF.update(f=1.0, ox=0.0, oy=0.0); rig = RIG[look]; bx = [10**6, 10**6, -10**6, -10**6]
+    for role in POSES:
+        fn = penguin_waddle if (role == 'move' and look == 'penguin') else rig[role]
+        for k in range(4):
+            for e in MEASURE_FACES:
+                X.update(eyes=e, mouth='o', blush=2); s = G.Spr(); fn(s, k); s.outline()
+                ys, xs = np.nonzero(np.array(s.im)[..., 3] > 0)
+                bx = [min(bx[0], xs.min() - PAD), min(bx[1], ys.min() - PAD), max(bx[2], xs.max() - PAD), max(bx[3], ys.max() - PAD)]
+    w, h = bx[2] - bx[0] + 1, bx[3] - bx[1] + 1
+    for budget in range(0, 4):   # rounding can add a pixel: shrink the budget until the rasterised union really fits
+        f = min(1.0, (FIT_W[1] - FIT_W[0] + 1 - budget) / w, (FIT_BOT - FIT_TOP + 1 - budget) / h)
+        ox = (FIT_W[0] + FIT_W[1]) / 2 - (bx[0] + bx[2]) / 2 * f
+        bot = min(bx[3], FIT_BOT); top = bot - (bx[3] - bx[1]) * f
+        if top < FIT_TOP: bot += FIT_TOP - top
+        oy = bot - bx[3] * f; XF.update(f=f, ox=ox, oy=oy)
+        u = [10**6, 10**6, -10**6, -10**6]
+        for role in POSES:
+            fn = penguin_waddle if (role == 'move' and look == 'penguin') else rig[role]
+            for k in range(4):
+                for e in MEASURE_FACES:
+                    X.update(eyes=e, mouth='o', blush=2); im, _ = draw(fn, k, e, 'o', 2); ys, xs = np.nonzero(np.array(im)[..., 3] > 0)
+                    u = [min(u[0], xs.min()), min(u[1], ys.min()), max(u[2], xs.max()), max(u[3], ys.max())]
+        if u[0] >= FIT_W[0] and u[2] <= FIT_W[1] and u[1] >= FIT_TOP and u[3] <= FIT_BOT: break
+    else: raise AssertionError(f'{look}: cannot fit {u}')
+    return dict(raw=bx, scale=round(f, 3), box=u)
 def heart(c=HEART):
     im = Image.new('RGBA', (5, 5)); p = im.load()
     for x, y in ((1, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (1, 3), (2, 3), (3, 3), (2, 4)): p[x, y] = hexrgb(c) + (255,)
@@ -226,8 +320,8 @@ STAR = glyph(['.#.', '###', '.#.'], SPARK)
 def place(im, ov, near):
     """paste ov where it covers only empty pixels (1 px margin), nearest to 'near'; skip if there is no room"""
     a = np.array(im)[..., 3] > 0; h, w = ov.height, ov.width; best = None
-    for y in range(0, N - h + 1):
-        for x in range(0, N - w + 1):
+    for y in range(1, N - h):
+        for x in range(1, N - w):
             if a[max(0, y-1):y+h+1, max(0, x-1):x+w+1].any(): continue
             d = (x + w/2 - near[0])**2 + (y + h/2 - near[1])**2
             if best is None or d < best[0]: best = (d, x, y)
@@ -236,6 +330,7 @@ def place(im, ov, near):
 def head_pt(eyes, dy=-9):
     if not eyes: return (34, 4)
     x = max(e[0] for e in eyes); y = min(e[1] for e in eyes); return (x + 4, y + dy)
+FIT = {}
 def fit(im):
     """keep every opaque pixel inside the 48x48 frame (a bob may never clip art): nudge back in if needed"""
     return im
@@ -357,7 +452,7 @@ def kelp_clump(sway):
 def bubbles():
     from PIL import ImageDraw
     im = Image.new('RGBA', (N, N)); d = ImageDraw.Draw(im)
-    for x, y, r in ((4, 10, 2), (9, 4, 1), (3, 30, 1), (44, 40, 2)):
+    for x, y, r in ((5, 10, 2), (9, 4, 1), (4, 30, 1), (42, 40, 2)):
         d.ellipse([x - r - 1, y - r - 1, x + r + 1, y + r + 1], fill=hexrgb('#6AAEE0') + (255,)); d.ellipse([x - r, y - r, x + r, y + r], fill=hexrgb('#E8F8FF') + (255,))
     return im
 
@@ -379,6 +474,7 @@ def save(im, *p):
     path = os.path.join(PX, *p); os.makedirs(os.path.dirname(path), exist_ok=True); im.save(path, optimize=True); return path
 
 def build_look(look):
+    FIT[look] = fit_look(look)
     home = strip([home_frame(look, c) for c in ORDER])
     light = strip([light_of(home_frame(look, f'idle{i}'), i) for i in range(6)])
     ev = ev_sheet(look)
@@ -478,5 +574,5 @@ def icon(look):
 if __name__ == '__main__':
     only = sys.argv[1:] or LOOKS; tot = 0
     for lk in only:
-        n = build_look(lk); tot += n; print(lk, n, 'files'); save(icon(lk), 'origin', f'{lk}.png')
+        n = build_look(lk); tot += n; print(lk, n, 'files', 'fit', FIT[lk]); save(icon(lk), 'origin', f'{lk}.png')
     print('total', tot)

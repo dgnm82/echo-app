@@ -7,8 +7,9 @@
   beach with shells; true night = fitted day->night colour map + bioluminescent motes (L6). L0 sky + stars are the meadow's own,
   so the tappable night stars line up (asserted: no overlay covers a star).
   Depth rule: every prop sits wholly on one layer and on open sand/rock; nothing is both behind and in front of anything.
-- px/home/clambed_{back,front,glow_in,glow_out}.png + homes.json 'clambed': a compact pearl-clam bed (40x24); the sleeper lies in
-  the pearly bowl between the open top shell (back) and the lower shell's front lip (front)
+- px/home/kelpbed_{back,front}{,_night}.png + kelpbed_{glow_in,glow_out}.png + homes.json 'kelpbed': a compact woven kelp bed (50x30)
+  in the right-hand shallows; the sleeper lies in the sea-moss hollow between the back fronds/cushion (back) and the braided
+  kelp lip (front). Day + night (moonlit rim, bioluminescent glints). Only the bed: python3 tools/make_tidelings_art.py kelpbed
 - px/mem/tidelings_*.png, px/stack/sponge_*.png + raft_base.png, px/fw/songshell.png, px/fx/notes_tidelings.png, px/reef/* (Reef Rows
   blocks), px/run/ocean_{sky,far,gnd}.png + coral / kelp / clamvent obstacles, px/catch/surface.png, px/pc_<ocean>.png postcards
 """
@@ -247,33 +248,92 @@ def scenes():
         done[sid] = moved
     return done
 
-# ---------------------------------------------------------------- home prop: pearl-clam bed (40x24)
-CLAM = {'size': [52, 32], 'mouth': [26, 19], 'lip': [42, 21], 'rim': [26, 19, 22, 5], 'baseline': 30}
-def clambed():
-    """an open giant clam: the upper shell stands up behind (ribbed scalloped fan + pearly bowl), the lower shell is a deep front lip
-    (rows 15..31) so a sleeper sits INSIDE it, tucked behind the rim, like the Cloverkin hay nest"""
-    w, h = CLAM['size']; rib = C('#A985DE'); shell = C('#CDB2F2'); shell_l = C('#EBDDFF'); inner = C('#FFE6F0'); inner_d = C('#F2C4DA')
-    back = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(back)
-    cx, cy, R0 = w // 2, 19, 19   # the open upper shell, standing up behind the bed
-    d.pieslice([cx - R0 - 4, cy - R0, cx + R0 + 4, cy + R0], 180, 360, fill=OUT)
+# ---------------------------------------------------------------- home prop: cozy kelp bed (50x30), day + night
+# Daniel (Dec 24): "the shell might not be the best bed... a kelp bed would make more sense". A woven sea-kelp nest resting in the
+# right-hand shallows of the tidepool: kelp fronds + golden floats stand up behind a soft sea-moss hollow (back layer, behind the
+# sleeper), and a deep braided kelp lip with fronds curling over its rim sits in front (front layer, over the sleeper), so a
+# napping Echo tucks INSIDE it like the Cloverkin hay nest. Night: the cove's night grade, a moonlit rim and bioluminescent glints.
+KELPBED = {'size': [50, 30], 'mouth': [25, 12], 'lip': [40, 14], 'rim': [25, 12, 21, 4], 'baseline': 28, 'night': True}
+KB_D, KB, KB_L, KB_LL = C('#3E8F5E'), C('#5DB27A'), C('#8FD69A'), C('#C2EFB4')      # kelp greens
+KB_G, KB_GD, KB_GL = C('#C9A253'), C('#9E7A3C'), C('#E8C97A')                        # golden braid
+FLOAT, FLOAT_L = C('#F2B84A'), C('#FFE29A')                                          # gas-bladder floats
+MOSS_IN, MOSS_IN_D = C('#B8E6A6'), C('#93D08E')                                      # soft sea-moss hollow
+MOON, MOON_L = C('#B9D4FF'), C('#E4EEFF')
+def ink_outline(im, col=OUT):
+    """1 px ink around every opaque region (4-neighbour), no semi-transparency"""
+    a = np.array(im); op = a[..., 3] > 0; h, w = op.shape; p = np.pad(op, 1); nb = np.zeros_like(op)
+    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)): nb |= p[1+dy:1+dy+h, 1+dx:1+dx+w]
+    a[nb & ~op] = col; return Image.fromarray(a, 'RGBA').copy()
+def cove_night(im):
+    """the cove's night grade (L1..L5 scenery uses the same map)"""
+    a = np.array(im).astype(float); op = a[..., 3] > 0
+    a[op, :3] = np.clip(a[op, :3] * np.array([.40, .46, .70]) + np.array([12, 14, 34]), 0, 255); return Image.fromarray(a.astype(np.uint8), 'RGBA').copy()
+def frond(d, x0, y0, x1, y1, bend, wide=2):
+    """a kelp blade from its base (x0, y0) to its rounded tip (x1, y1), bowed by 'bend' px, with a light midrib"""
+    pts = []
     for i in range(9):
-        a0 = 180 + i * 20; d.pieslice([cx - R0 - 3, cy - R0 + 1, cx + R0 + 3, cy + R0 - 1], a0, a0 + 20, fill=shell if i % 2 == 0 else shell_l)
-    for i in range(10):
-        ang = math.radians(180 + i * 20); x = cx + (R0 + 3) * math.cos(ang); y = cy + (R0 - 1) * math.sin(ang)
-        d.point((round(x), round(y) - 1), fill=OUT)
-    for i in range(1, 9):
-        ang = math.radians(180 + i * 20); d.line([cx, cy, round(cx + (R0 + 2) * math.cos(ang)), round(cy + (R0 - 2) * math.sin(ang))], fill=rib)
-    d.ellipse([3, 13, w - 4, 26], fill=OUT); d.ellipse([4, 14, w - 5, 25], fill=inner); d.ellipse([9, 18, w - 10, 25], fill=inner_d)   # pearly bowl
-    save(back, 'home', 'clambed_back.png')
-    front = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(front)   # lower shell: a deep front lip from the rim (y 19) down to the base
-    d.chord([2, 6, w - 3, 31], 0, 180, fill=OUT); d.chord([3, 7, w - 4, 30], 0, 180, fill=shell)
-    for k in range(-3, 4): d.line([cx + k * 4, 22, cx + round(k * 5.2), 29 - abs(k) // 2], fill=rib)
-    d.line([3, 19, w - 4, 19], fill=OUT); d.line([4, 20, w - 5, 20], fill=shell_l); d.line([6, 21, w - 7, 21], fill=shell_l)
-    d.ellipse([w - 14, 14, w - 6, 21], fill=OUT); d.ellipse([w - 13, 15, w - 7, 20], fill=PEARL); d.point((w - 11, 16), fill=C('#FFFFFF'))   # the pearl on the lip
-    save(front, 'home', 'clambed_front.png')
+        t = i / 8; x = x0 + (x1 - x0) * t + bend * math.sin(math.pi * t) + .8 * math.sin(t * 9); y = y0 + (y1 - y0) * t; pts.append((x, y))
+    for i, (x, y) in enumerate(pts):
+        r = wide * (1 - abs(i - 4.5) / 6) + .6
+        d.ellipse([round(x - r), round(y - r), round(x + r), round(y + r)], fill=KB if i % 3 else KB_D)
+    d.line([(round(x), round(y)) for x, y in pts[1:-1]], fill=KB_L)
+    return pts
+def float_bulb(d, x, y, c=FLOAT, hi=FLOAT_L):
+    d.ellipse([x - 1, y - 1, x + 2, y + 2], fill=c); d.point((x, y), fill=hi)
+def kelpbed(write=True):
+    w, h = KELPBED['size']
+    # back: fronds standing up behind the bed + the woven cushion with its soft sea-moss hollow
+    back = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(back)
+    for x0, x1, top, bend in ((7, 3, 2, -2), (12, 11, 5, 2), (38, 39, 4, -2), (43, 47, 1, 2)):
+        frond(d, x0, 17, x1, top, bend)
+    for x, y in ((5, 8), (45, 7)): float_bulb(d, x, y)
+    d.ellipse([2, 9, w - 3, 26], fill=KB_D); d.ellipse([3, 10, w - 4, 25], fill=KB)
+    for x in range(5, w - 5, 4): d.line([(x, 11), (x + 2, 14)], fill=KB_L)                     # woven ribs on the back rim
+    d.ellipse([7, 12, w - 8, 24], fill=MOSS_IN_D); d.ellipse([9, 13, w - 10, 22], fill=MOSS_IN)  # the cozy hollow
+    for x, y in ((15, 16), (24, 15), (33, 17), (20, 19), (29, 19)): d.point((x, y), fill=KB_LL)
+    back = ink_outline(back)
+    # front: a deep braided kelp lip (top at row 12) so the sleeper's lower body tucks in behind it
+    front = Image.new('RGBA', (w, h)); d = ImageDraw.Draw(front)
+    d.chord([1, -5, w - 2, h - 2], 0, 180, fill=KB_G)
+    a = np.array(front); op = a[..., 3] > 0
+    BANDS = ((KB, KB_L), (KB_G, KB_GL), (KB_D, KB), (KB_GD, KB_G))
+    for y in range(h):                                                                        # draped kelp ribbons, wavy edges
+        for x in range(w):
+            if not op[y, x]: continue
+            v = y - 14 + 1.3 * math.sin(x / 3.1 + (y // 4) * 1.7); band = int(v // 4); col, hi = BANDS[band % 4]
+            a[y, x] = hi if v - band * 4 < 1 else col
+            if band % 2 == 1 and (x * 7 + y * 3) % 11 == 0: a[y, x] = hi                     # a few glints in the golden strands
+    front = Image.fromarray(a, 'RGBA').copy(); d = ImageDraw.Draw(front)
+    d.rounded_rectangle([1, 11, w - 2, 14], 2, fill=KB); d.line([(3, 12), (w - 4, 12)], fill=KB_L)       # rolled kelp rope rim
+    for x in range(4, w - 4, 3): d.point((x, 13), fill=KB_D)                                 # its twist
+    for x0, len_, bend in ((8, 6, 2), (19, 5, -2), (31, 6, 2), (41, 5, -1)):                   # frond tips curling over the rim
+        frond(d, x0, 12, x0 + bend, 12 + len_, bend, 1)
+    for x in (13, 26, 37): float_bulb(d, x, 11)                                             # golden floats on the rim
+    sx, sy = 23, 21                                                                           # a little pink sea star tucked in the weave
+    for dx, dy in ((0, -2), (-2, 0), (2, 0), (-1, 2), (1, 2), (0, 0), (0, -1), (-1, 0), (1, 0), (-1, 1), (1, 1)): d.point((sx + dx, sy + dy), fill=CORAL)
+    d.point((sx, sy), fill=CORAL_L)
+    front = ink_outline(front)
+    if not write: return back, front
+    save(back, 'home', 'kelpbed_back.png'); save(front, 'home', 'kelpbed_front.png')
+    # night: the cove's night grade + a moonlit rim + bioluminescent glints on frond tips and floats
+    nb, nf = cove_night(back), cove_night(front)
+    for im, pts in ((nb, ((3, 2), (11, 5), (39, 4), (47, 1), (5, 8), (45, 7))), (nf, ((13, 11), (26, 11), (37, 11), (10, 17), (17, 16), (33, 17), (40, 16)))):
+        p = im.load()
+        for x, y in pts:
+            if 0 <= x < w and 0 <= y < h and p[x, y][3]: p[x, y] = BIO
+    p = nf.load(); fa = np.array(front)
+    for x in range(w):                                                                        # moonlight catches the top of the rim
+        ys = [y for y in range(9, 14) if fa[y, x, 3] and tuple(fa[y, x, :3]) != OUT[:3]]
+        if ys and p[x, ys[0]][:3] != BIO[:3]: p[x, ys[0]] = MOON_L if x % 5 == 0 else MOON
+    p = nb.load(); ba = np.array(back)
+    for x in range(w):
+        ys = [y for y in range(0, h) if ba[y, x, 3] and tuple(ba[y, x, :3]) != OUT[:3]]
+        if ys and p[x, ys[0]][:3] != BIO[:3]: p[x, ys[0]] = MOON
+    save(nb, 'home', 'kelpbed_back_night.png'); save(nf, 'home', 'kelpbed_front_night.png')
     for g in ('glow_in', 'glow_out'):
-        rgba(P('home', f'basket_{g}.png')).resize((w, h), Image.NEAREST).save(P('home', f'clambed_{g}.png'), optimize=True)
-    hj = json.load(open(P('home', 'homes.json'))); hj['clambed'] = CLAM; json.dump(hj, open(P('home', 'homes.json'), 'w'), indent=1)
+        rgba(P('home', f'basket_{g}.png')).resize((w, h), Image.NEAREST).save(P('home', f'kelpbed_{g}.png'), optimize=True)
+    hj = json.load(open(P('home', 'homes.json'))); hj.pop('clambed', None); hj['kelpbed'] = KELPBED
+    json.dump(hj, open(P('home', 'homes.json'), 'w'), indent=1)
 
 # ---------------------------------------------------------------- home scenery: Glowing Tidepool Cove (196x336 plane)
 # plane coords; #sc px = plane - 8. Walking band #sc y 236..290 -> plane 244..298 lies in the lagoon (plane 230..308).
@@ -372,9 +432,6 @@ def scenery():
     L['L5_details'] = f5
     day = {'L0_sky': sky_d, **L}
     night = {'L0_sky': sky_n}
-    def cove_night(im):
-        a = np.array(im).astype(float); op = a[..., 3] > 0
-        a[op, :3] = np.clip(a[op, :3] * np.array([.40, .46, .70]) + np.array([12, 14, 34]), 0, 255); return Image.fromarray(a.astype(np.uint8), 'RGBA').copy()
     for k, im in L.items(): night[k] = cove_night(im)
     # the meadow's own clouds (above the horizon) keep their own day / night art, so the tappable stars stay clear
     for when, D in (('day', L), ('night', night)):
@@ -472,6 +529,7 @@ def food_icons():
     return sorted(I)
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['kelpbed']: kelpbed(); print('kelpbed'); sys.exit(0)
     r = {}
-    r['cards'] = card_set(); stack_set(); small_set(); run_set(); r['scenes_sun_fixed'] = scenes(); clambed(); r['stars'] = scenery(); aura(); r['postcards'] = postcards(); r['food_icons'] = food_icons()
+    r['cards'] = card_set(); stack_set(); small_set(); run_set(); r['scenes_sun_fixed'] = scenes(); kelpbed(); r['stars'] = scenery(); aura(); r['postcards'] = postcards(); r['food_icons'] = food_icons()
     print(json.dumps(r))

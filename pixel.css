@@ -347,8 +347,8 @@ canvas.aura{position:absolute;left:-13px;top:-13px;width:74px;height:65px;pointe
 .home-log{width:84px;height:46px}.home-log>i,.home-log>canvas{width:84px;height:46px}.home-hollow{width:64px;height:112px}.home-hollow>i,.home-hollow>canvas{width:64px;height:112px}
 .home-haynest{width:45px;height:25px}.home-haynest.nestled .hf,.home-haynest.nestled .hgo{z-index:3}#sc .home-haynest.nestled~#cr{z-index:2!important} .home-haynest>i,.home-haynest>canvas{width:45px;height:25px}
 .scene>.home-haynest.nestled{z-index:auto}   /* .scene>:not(.bg) gives #home z 1, which trapped the front lip under the sleeper (#cr z 2): let back (z 1) < sleeper < front lip (z 3) */
-.home-clambed{width:52px;height:32px}.home-clambed.nestled .hf,.home-clambed.nestled .hgo{z-index:3}#sc .home-clambed.nestled~#cr{z-index:2!important} .home-clambed>i,.home-clambed>canvas{width:52px;height:32px}
-.scene>.home-clambed.nestled{z-index:auto}   /* Tidelings clam bed: same open-bed layering as the hay nest (back z 1 < sleeper z 2 < front lip z 3) */
+.home-kelpbed{width:50px;height:30px}.home-kelpbed.nestled .hf,.home-kelpbed.nestled .hgo{z-index:3}#sc .home-kelpbed.nestled~#cr{z-index:2!important} .home-kelpbed>i,.home-kelpbed>canvas{width:50px;height:30px}
+.scene>.home-kelpbed.nestled{z-index:auto}   /* Tidelings kelp bed: same open-bed layering as the hay nest (back z 1 < sleeper z 2 < front lip z 3) */
 .home-basket{width:72px;height:40px}.home-basket>i,.home-basket>canvas{width:72px;height:40px}   /* Purrlings: homes.json basket size */
 .home-basket_room{width:56px;height:30px}.home-basket_room>i,.home-basket_room>canvas{width:56px;height:30px}.home-den,.home-den_wild{width:70px;height:46px}.home-den>i,.home-den>canvas,.home-den_wild>i,.home-den_wild>canvas{width:70px;height:46px}   /* H4: homes.json sizes (Pixal homes_batchH) */
 .home .hb,.home .hgi{z-index:1}.home .hf,.home .hgo{z-index:1}.home.in .hf,.home.in .hgo,.home .htail{z-index:3}#sc .home.in~#cr,#sc #cr{z-index:2}

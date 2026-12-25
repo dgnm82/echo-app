@@ -2,7 +2,7 @@
 """Wave 6B phone test: Tidelings (Ocean), the 5th playable family. Tier 2 sheet checks (every cloverkin_* / tidelings_* home sheet is
 34 columns, 1632x48, with non-blank quirk 28..31 and dance 32..33 frames), picker + adopt a sea otter, cove Home by day and by true night
 (tappable musical stars, Graphics Pass 3 season layer + sea shimmer / bubbles / night sea-glow, no dark edge bars), nap tucked inside the
-clam bed, ocean hotspots, Feed / Hug / Rest, every game (Shell Shuffle, Reef Rows, Bubble Catch, Sponge Tower, Current Glide), Echo It
+kelp bed (day + night art, the awake Echo never stands on it), ocean hotspots, Feed / Hug / Rest, every game (Shell Shuffle, Reef Rows, Bubble Catch, Sponge Tower, Current Glide), Echo It
 Back (Sing it!), Jam Pad (Save to Song Jar), Song Jar and the ocean postcards. Zero console errors, no 404s, no "undefined", no banned
 words, no horizontal overflow at 375x667, 390x844 and 430x932.
 Own server on :8863, /usr/bin/google-chrome --headless=new, screenshots in /workspace/echo/pm/wave6b_tidelings_shots/.
@@ -127,7 +127,14 @@ async def run_one(br,w,h):
   await home_tod(pg,'day')
   a=await pg.evaluate(HOME)
   check(a['den']=='glowing_tidepool_cove' and a['cove'] and a['scenery']=='day',f'{tag}: cove den by day (sand, lagoon, cliffs, lighthouse) ({a["den"]}, set {a["set"]}, cove art {a["cove"]})')
-  check('clambed' in a['home'],f'{tag}: clam-bed home prop ({a["home"]})')
+  check('kelpbed' in a['home'],f'{tag}: kelp-bed home prop ({a["home"]})')
+  kb=await pg.evaluate("""(()=>{const h=document.getElementById('home'),L=parseFloat(h.style.left),W=h.offsetWidth,bed=FAMILIES.of(__echo.state.kind).profile.bed;
+    const sp=__echo.living.spot(bed),wps=__echo.scene.home().wp.filter(w=>w.id!==bed&&!/^edge/.test(w.id)).map(w=>[w.id,w.xy[0]]);
+    const hit=wps.filter(([id,x])=>x+22>L&&x-22<L+W).map(x=>x[0]);
+    return {art:[h.querySelector('.hb').style.backgroundImage,h.querySelector('.hf').style.backgroundImage].join(' '),L,W,spot:sp,hit,clear:!!sp&&sp[0]+22<=L}})()""")
+  check('kelpbed_back.png' in kb['art'] and 'kelpbed_front.png' in kb['art'] and '_night' not in kb['art'],f'{tag}: kelp bed day art ({kb["art"]})')
+  check(kb['W']==50 and kb['L']>=120 and kb['L']+kb['W']<=176,f'{tag}: compact kelp bed (50 px) in the right-hand shallows ({kb["L"]}..{kb["L"]+kb["W"]})')
+  check(kb['clear'] and not kb['hit'],f'{tag}: the awake Echo never stands on the kelp bed: it sniffs it from beside (spot {kb["spot"]}), no wander spot overlaps it ({kb["hit"]})')
   check(a['sea']>=10,f'{tag}: GP3 sea life by day: lagoon bubbles + water shimmer ({a["sea"]} particles)')
   check(a['season'] and a['cvPE']=='none' and a['bars']==0,f'{tag}: Graphics Pass 3 season layer mounted, no edge bars ({a["season"]}, bars {a["bars"]})')
   await screen(pg,f'{tag} home day')
@@ -151,10 +158,12 @@ async def run_one(br,w,h):
   check(a['sea']>a['seaFlies'] and a['seaFlies']==5,f'{tag}: GP3 night sea-glow: bioluminescent motes + 5 teal sea sparks ({a["sea"]} particles, {a["seaFlies"]} sparks)')
   await pg.wait_for_timeout(1200)
   check(a['bars']==0,f'{tag}: night edges bleed (no dark bars)')
+  kn=await pg.evaluate("[document.querySelector('#home .hb').style.backgroundImage,document.querySelector('#home .hf').style.backgroundImage].join(' ')")
+  check('kelpbed_back_night.png' in kn and 'kelpbed_front_night.png' in kn,f'{tag}: kelp bed night art: moonlit rim + bioluminescent glints ({kn})')
   await screen(pg,f'{tag} home night')
   await pg.screenshot(path=f'{OUT}/home_night_stars_{w}.png')
 
-  # ---------- Nap tucked inside the clam bed ----------
+  # ---------- Nap tucked inside the kelp bed ----------
   await home_tod(pg,'day')
   await pg.evaluate("CONFIG.livingSpeed=99;if(window.Alive)Alive.cueMax=0;const s=__echo.state;s.napUntil=0;s.needs.rest=20;s.scene=__echo.scene.home().id;__echo.home()"); await pg.wait_for_timeout(900); await clean(pg)
   await pg.locator('#rest').dispatch_event('click'); await pg.wait_for_timeout(300)
@@ -162,13 +171,13 @@ async def run_one(br,w,h):
   bed=await pg.evaluate("(()=>{const w=__echo.scene.home().wp.find(x=>x.id===FAMILIES.of(__echo.state.kind).profile.bed);return w?[w.xy[0],Math.max(52,w.xy[1]-57)]:null})()")
   okbed=await wait(pg,"(p=>{const q=__echo.living.pos;return q&&q[0]===p[0]&&q[1]===p[1]})(%s)"%(bed if bed else 'null'),9000) if bed else False
   nap=await pg.evaluate("(()=>{const c=document.getElementById('cr').getBoundingClientRect(),h=document.getElementById('home');const r=h&&h.getBoundingClientRect();return {asleep:__echo.state.napUntil>Date.now(),pos:__echo.living.pos,cx:Math.round(c.left+c.width/2),home:r?[Math.round(r.left),Math.round(r.right)]:null}})()")
-  check(bool(bed) and okbed and nap['asleep'],f'{tag}: nap ends on the clam_bed bed spot {bed} ({nap})')
-  check(nap['home'] and nap['home'][0]-8<=nap['cx']<=nap['home'][1]+8,f'{tag}: the sleeper lies in the clam bed, not beside it ({nap})')
+  check(bool(bed) and okbed and nap['asleep'],f'{tag}: nap ends on the kelp_bed bed spot {bed} ({nap})')
+  check(nap['home'] and nap['home'][0]-8<=nap['cx']<=nap['home'][1]+8,f'{tag}: the sleeper lies in the kelp bed, not beside it ({nap})')
   await pg.wait_for_timeout(800)
   tk=await pg.evaluate("(()=>{const h=document.getElementById('home'),cr=document.getElementById('cr'),f=h&&h.querySelector('.hf');const z=e=>+getComputedStyle(e).zIndex||0;const fr=f&&f.getBoundingClientRect(),cb=cr.querySelector('.px-echo').getBoundingClientRect();const dock=[...document.querySelectorAll('.dock .need,.dock [data-need],.dock button')].map(e=>getComputedStyle(e).filter).filter(x=>/grayscale|saturate\\(0/.test(x)).length;return {nestled:h.classList.contains('nestled'),front:f?z(f):-1,cr:z(cr),lipTop:fr&&Math.round(fr.top),echoBottom:Math.round(cb.bottom),grey:dock}})()")
-  check(tk['nestled'] and tk['front']>tk['cr'] and tk['lipTop'] is not None and tk['lipTop']<tk['echoBottom'],f'{tag}: the sleeper is tucked inside, behind the clam front rim ({tk})')
+  check(tk['nestled'] and tk['front']>tk['cr'] and tk['lipTop'] is not None and tk['lipTop']<tk['echoBottom'],f'{tag}: the sleeper is tucked inside, behind the kelp bed front lip ({tk})')
   check(tk['grey']==0,f'{tag}: the dock keeps its real need colours during the nap ({tk["grey"]} greyed)')
-  await pg.screenshot(path=f'{OUT}/sleep_clambed_{w}.png')
+  await pg.screenshot(path=f'{OUT}/sleep_kelpbed_{w}.png')
   await screen(pg,f'{tag} nap')
   await pg.evaluate("__echo.state.napUntil=0;if(__echo.wakeUp)__echo.wakeUp();__echo.home()"); await pg.wait_for_timeout(900); await clean(pg)
 

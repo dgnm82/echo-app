@@ -282,7 +282,7 @@ ok(/EB\.Songbook|Songbook,PadInput/.test(rd('echoback.js')),'H17: Songbook reach
   ok(ids.size>=8&&![...ids].some(bad2)&&!ids.has('twitchel_clearing'),'no family/look scene list names an ocean scene id directly ('+[...ids].join(',')+')');
   const ow=new Set(OCEAN.flatMap(o=>T.scenes[o].map(h=>h.wp)));ok(![...wps].some(w=>ow.has(w)),'no runtime waypoint names an ocean hotspot waypoint');
   ok(!/tidepool_cove|kelp_reef|lighthouse_pier/.test(/const SCENE_TO_DEN=\{[\s\S]*?\};/.exec(pix)[0])&&/tidelings:'glowing_tidepool_cove',otter:'glowing_tidepool_cove'/.test(/const FAM_TO_DEN=\{[^\n]*/.exec(pix)[0]),'Tidelings: FAM_TO_DEN sends the family to the cove home (no scene-id den mapping)');
-  ok(!bad2(rd('px/home/homes.json'))&&!/tidelings|finli/i.test(rd('px/home/homes.json')),'no ocean scene id or family name in homes.json (the clam bed is a home kind)');
+  ok(!bad2(rd('px/home/homes.json'))&&!/tidelings|finli/i.test(rd('px/home/homes.json')),'no ocean scene id or family name in homes.json (the kelp bed is a home kind)');
   ok(W.FAMILIES.order.join()==='slyte,whimber,twitchel,cloverkin,tidelings'&&W.FAMILIES.tidelings&&!W.FAMILIES.order.some(f=>/finli|brumlo/i.test(f)),'Tidelings: 5th family in the picker / families.js');
   ok(/otter:\['sea_otter'\]/.test(rd('camera_match.js'))&&/'hermit crab':\['hermit_crab'\]/.test(rd('camera_match.js'))&&!/finli|brumlo/i.test(rd('camera_match.js')),'Tidelings: the camera matcher maps sea animals to the ocean roster');
   ok(!/tidepool_cove|kelp_reef|lighthouse_pier/i.test(rd('dialogue_engine.js')+rd('dialogue.js'))&&fs.existsSync(path.join(R,'dialogue/tidelings.json')),'Tidelings: own dialogue file; the engine names no ocean scene id');
