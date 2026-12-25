@@ -9,6 +9,8 @@ Home sheets px/<family>[_<look>]_<pal>_f<fl>.png (28 cols) get:
       Howlings  (slyte)    28..31 tail chase: tail swings out/low, head turns toward it (twice)
       Cloverkin (Wave 6)   28..31 ear-wiggle hop: ear flick, ear flick, a little happy hop, happy landing
       Tidelings (Wave 6B)  28..31 bubble-bob: blows a bubble, bobs as it rises, fin wiggles while more bubbles float up
+      Glimmerlings (6C)    28..31 crystal-twinkle gem-bob: crystal sparkles twinkle round the head while the Echo bobs its gem
+                           (every sparkle and the bob keep >= 2 px clear of all 4 cell edges; tools/audit_glimmerlings_edges.py)
       all families         32..33 dance: paws/wings raised + happy eyes, then a swaying happy bounce
                            (Cloverkin / Tidelings: a happy bounce-sway that never leaves the 48x48 cell)
 Stage-1 light sheets (_light.png, 6 cols) get the richer eyes only.
@@ -162,9 +164,9 @@ def sway(f,dx):
       if p[3]>0 and 0<=x+dx<48: g.putpixel((x+dx,y),p)
   return g
 
-# ---- Wave 6 / 6B families: Cloverkin + Tidelings
-NEW_FAMS=('cloverkin','tidelings')
-SHINE=((255,255,255),(255,246,240))
+# ---- Wave 6 / 6B / 6C families: Cloverkin + Tidelings + Glimmerlings
+NEW_FAMS=('cloverkin','tidelings','glimmerlings')
+SHINE=((255,255,255),(255,246,240))+tuple(tuple(int(h[i:i+2],16) for i in (0,2,4)) for h in ('FFF8FF','F4FFFD','FFF6FA','F4F8FF','FFFCF0','F2FFF6','F0F0FF','FFF8F0'))   # + the Glimmerling palettes' eye shines
 def small_eyes(f):
   res=[]
   for c in comps(f,lambda p:p[3]>0 and lum(p)<260):
@@ -218,8 +220,38 @@ def bubbles(f,rise):
     if best and best[0]<20: bubble(g,best[1],best[2],big);placed+=1
     if rise==0: break
   return g
+# Glimmerlings: crystal twinkles (4-point sparkles) in the empty cave air round the head; 2 px edge margin kept
+TW_W=(255,255,255,255);TW_C=(159,240,232,255);TW_L=(216,200,255,255)
+def free_m(f,x,y,r,m=2):
+  for yy in range(y-r-1,y+r+2):
+    for xx in range(x-r-1,x+r+2):
+      if not(m<=xx<48-m and m<=yy<48-m) or f.getpixel((xx,yy))[3]>0: return False
+  return True
+def twinkle(f,x,y,big,col):
+  f.putpixel((x,y),TW_W)
+  for dx,dy in ((1,0),(-1,0),(0,1),(0,-1)): f.putpixel((x+dx,y+dy),col)
+  if big:
+    for dx,dy in ((2,0),(-2,0),(0,2),(0,-2)): f.putpixel((x+dx,y+dy),col)
+TWINKLES=(((40,8,1),(8,12,0)),((43,14,0),(34,5,1)),((6,20,1),(42,6,0)),((38,4,0),(10,8,1)))
+def twinkles(f,phase):
+  g=f.copy()
+  for (tx,ty,big) in TWINKLES[phase]:
+    r=2 if big else 1;best=None
+    for y in range(2+r,46-r):
+      for x in range(2+r,46-r):
+        if free_m(g,x,y,r):
+          d=abs(x-tx)+abs(y-ty)*1.2
+          if best is None or d<best[0]: best=(d,x,y)
+    if best and best[0]<24: twinkle(g,best[1],best[2],big,TW_C if (phase+big)%2 else TW_L)
+  return g
+def glim_dance(fr,happy):
+  h=sway(happy,-1);top=h.getbbox()[1];up=min(2,max(0,top-2))   # the bounce never comes within 2 px of the top edge
+  return [shift(h,-up),sway(happy,1)]
 def new_quirk(fam,fr,happy,f0):
   m=top_margin(fr)
+  if fam=='glimmerlings':
+    b=1 if min(f.getbbox()[1] for f in (f0,fr[10]) if f.getbbox())>=3 else 0   # the gem-bob keeps >= 2 px above the art
+    return [twinkles(f0,0),twinkles(shift(f0,-b),1),twinkles(fr[9],2),twinkles(shift(fr[10],-b),3)]
   if fam=='cloverkin':
     h=min(2,m)
     return [fr[7],shift(fr[8],-min(1,m)),shift(happy,-h),happy]
@@ -239,7 +271,7 @@ def bake_home(path):
   fam=os.path.basename(path).split('_')[0]
   if fam in NEW_FAMS:
     fr=[enrich_new(f) for f in frames(im)]
-    cols=fr+new_quirk(fam,fr,fr[11],fr[0])+new_dance(fr,fr[11])
+    cols=fr+new_quirk(fam,fr,fr[11],fr[0])+(glim_dance(fr,fr[11]) if fam=='glimmerlings' else new_dance(fr,fr[11]))
     out=Image.new('RGBA',(len(cols)*48,48),T)
     for i,c in enumerate(cols): out.paste(c,(i*48,0))
     out.save(path,optimize=True); return True

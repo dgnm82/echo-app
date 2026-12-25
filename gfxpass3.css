@@ -9,6 +9,10 @@
 #sc .g3flies.sea .g3fly::before{background:radial-gradient(circle,rgba(160,255,240,.85) 0 40%,rgba(63,242,216,.4) 58%,transparent 76%)}
 #sc .g3flies.sea .g3fly::after{background:#E6FFFB;box-shadow:0 0 3px 1px rgba(110,250,230,1),0 0 6px 2px rgba(63,220,210,.55)}
 #sc .g3flies.sea .g3fly.lit::after{background:#FFFFFF;box-shadow:0 0 4px 2px rgba(150,255,240,1)}
+/* Wave 6C: in the Glimmerlings cavern the night sparks are crystal sparks (soft violet glow), same size and tap box */
+#sc .g3flies.cave .g3fly::before{background:radial-gradient(circle,rgba(226,206,255,.85) 0 40%,rgba(180,140,255,.4) 58%,transparent 76%)}
+#sc .g3flies.cave .g3fly::after{background:#F6EEFF;box-shadow:0 0 3px 1px rgba(210,180,255,1),0 0 6px 2px rgba(160,120,255,.55)}
+#sc .g3flies.cave .g3fly.lit::after{background:#FFFFFF;box-shadow:0 0 4px 2px rgba(220,200,255,1)}
 .g3burst{position:absolute;width:18px;height:18px;border-radius:50%;z-index:31;pointer-events:none;background:radial-gradient(circle,rgba(255,248,210,.95) 0 25%,rgba(255,216,107,.6) 45%,transparent 72%);animation:g3burst .7s ease-out forwards}
 .g3burst.calm{animation:none;opacity:.8}
 @keyframes g3burst{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.6);opacity:0}}

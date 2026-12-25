@@ -66,8 +66,8 @@ const PHRASES=[
 
 // Phase 2 bonus notes, as diatonic steps (do 0, do' 7, low sol -3). Only steps with a recorded note for that family.
 const SPARKLE={need:3,label:'Sparkle Notes',
-  high:{slyte:[7,8,9],twitchel:[7,8,9],whimber:[7,8],cloverkin:[7,8,9],tidelings:[7,8,9]},
-  low:{slyte:[-1],twitchel:[-3,-2,-1],whimber:[-3,-2,-1],cloverkin:[-3,-2,-1],tidelings:[-3,-2,-1]}};
+  high:{slyte:[7,8,9],twitchel:[7,8,9],whimber:[7,8],cloverkin:[7,8,9],tidelings:[7,8,9],glimmerlings:[7,8,9]},
+  low:{slyte:[-1],twitchel:[-3,-2,-1],whimber:[-3,-2,-1],cloverkin:[-3,-2,-1],tidelings:[-3,-2,-1],glimmerlings:[-3,-2,-1]}};
 const sparkleSteps=fam=>((SPARKLE.high[fam]||[]).concat(SPARKLE.low[fam]||[])).sort((a,b)=>a-b);
 
 const MAX_MY_TUNES=12;

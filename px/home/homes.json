@@ -300,5 +300,27 @@
   ],
   "baseline": 28,
   "night": true
+ },
+ "gemnest": {
+  "size": [
+   50,
+   30
+  ],
+  "mouth": [
+   25,
+   12
+  ],
+  "lip": [
+   40,
+   14
+  ],
+  "rim": [
+   25,
+   12,
+   21,
+   4
+  ],
+  "baseline": 28,
+  "night": true
  }
 }

@@ -16,22 +16,22 @@ const L={i:0};r=P.ladderStep(L,6,1);ok(r.steps.join()==='0'&&!r.top,'ladder 1');
 ok(P.hummRate(0)===.89&&P.hummRate(1e6)===1.12&&P.hummRate(450)>.89&&P.hummRate(450)<1.12,'hum rate bounds');
 // tunes: C4..C6, pentatonic in the family key, whole beats, 2 voices max (pairs dyad), required sets
 const NM={c:0,d:2,e:4,f:5,g:7,a:9,b:11},mid=s=>{const m=/^([a-g])(#|b)?(\d)$/.exec(s);return 12*(+m[3]+1)+NM[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)};   // sharps (Howlings) or flats (bb, and the Tidelings' gb)
-const KEY={slyte:2,whimber:10,twitchel:5,cloverkin:7,tidelings:2},PEN=[0,2,4,7,9];
-const DECK={slyte:'blackberry honey_cake trinket leaf nut apple daisy pinecone mushroom ball',whimber:'star moon leaf_green comet feather dewdrop firefly lantern cloud book',twitchel:'yarn fish bell ribbon button pebble leaf daisy ball box',cloverkin:'clover carrot apple daisy bell honey_cake haybale mushroom pebble leaf',tidelings:'shell starfish pearl seaglass kelp conch bubble sanddollar seagrapes pebble'};
+const KEY={slyte:2,whimber:10,twitchel:5,cloverkin:7,tidelings:2,glimmerlings:4},PEN=[0,2,4,7,9];
+const DECK={slyte:'blackberry honey_cake trinket leaf nut apple daisy pinecone mushroom ball',whimber:'star moon leaf_green comet feather dewdrop firefly lantern cloud book',twitchel:'yarn fish bell ribbon button pebble leaf daisy ball box',cloverkin:'clover carrot apple daisy bell honey_cake haybale mushroom pebble leaf',tidelings:'shell starfish pearl seaglass kelp conch bubble sanddollar seagrapes pebble',glimmerlings:'crystal gem geode glowshroom lantern moonstone dewdrop spiral bell pebble'};
 for(const [f,F] of Object.entries(T.families)){const all=[];
   const chk=(t,lbl)=>{ok(t.notes.length===t.beats.length,lbl+' notes/beats');t.notes.forEach((s,i)=>{const m=mid(s);all.push(s);ok(m>=60&&m<=84,`${lbl} ${s} in C4-C6`);ok(PEN.includes(((m-KEY[f])%12+12)%12),`${lbl} ${s} pentatonic in key`);if(t.midi)ok(t.midi[i]===m,lbl+' midi')});t.beats.forEach(x=>ok(x>0&&x*2===Math.round(x*2),lbl+' beat grid'))};
   chk(F.catch,f+' catch');ok(F.catch.notes.length>=8,f+' catch long enough');chk(F.playoff,f+' playoff');ok(F.playoff.notes.length===4,f+' playoff = 4 steps');
   for(const [s,t] of Object.entries(F.postcards)){chk(t,`${f} pc ${s}`);ok(t.notes.length>=3&&t.notes.length<=4,'3-4 note postcard')}
-  ok(Object.keys(F.postcards).length===(f==='cloverkin'?20:f==='tidelings'?21:15),f+' 15 postcard scenes (Cloverkin: + 5 farm fronts, Tidelings: + 6 ocean fronts)');
+  ok(Object.keys(F.postcards).length===(f==='cloverkin'?20:f==='tidelings'||f==='glimmerlings'?21:15),f+' 15 postcard scenes (Cloverkin: + 5 farm fronts, Tidelings: + 6 ocean fronts, Glimmerlings: + 6 cave fronts)');
   for(const it of DECK[f].split(' ').concat('token')){const d=F.pairs[it];ok(d&&d.length===2,`${f} pair ${it}`);d.forEach(s=>{all.push(s);ok(mid(s)>=60&&mid(s)<=84,'pair range')})}
   ok(new Set(DECK[f].split(' ').map(i=>F.pairs[i].join())).size===10,f+' every pair chime differs');
   ok(F.dig_ladder.length===6&&F.dig_ladder.every((s,i,a)=>i===0||mid(s)>mid(a[i-1])),f+' ladder climbs');F.dig_ladder.forEach(s=>all.push(s));
   for(const s of new Set(all)){ok(F.samples.includes(s),`${f} sample for ${s}`);ok(fs.existsSync(path.join(R,'music/notes',`${f}_${s.replace('#','s')}.ogg`))&&fs.existsSync(path.join(R,'music/notes',`${f}_${s.replace('#','s')}.wav`)),`${f} note file ${s}`)}}
 // tempo grid for every home + game loop (incl. tiers), and the title
 for(const [k,v] of Object.entries(TP)){if(k[0]==='_')continue;ok(v.bpm>=56&&v.bpm<=132&&[3,4].includes(v.beatsPerBar)&&v.beats%v.beatsPerBar===0,'tempo '+k)}
-for(const f of ['slyte','whimber','twitchel','cloverkin','tidelings'])for(const band of ['day','twilight'])for(const t of ['','_t1','_t2','_t3'])ok(TP[`bg_${f}_${band}${t}_loop`],`tempo bg_${f}_${band}${t}`);
+for(const f of ['slyte','whimber','twitchel','cloverkin','tidelings','glimmerlings'])for(const band of ['day','twilight'])for(const t of ['','_t1','_t2','_t3'])ok(TP[`bg_${f}_${band}${t}_loop`],`tempo bg_${f}_${band}${t}`);
 ok(TP.title_welcome_loop&&TP.title_welcome_loop.bpm===72&&TP.title_welcome_loop.beatsPerBar===3,'title 72/3');
-ok(T.home_sounds.length===35&&T.home_sounds.every(a=>fs.existsSync(path.join(R,'music',`home_${a}.ogg`))),'home sounds');
+ok(T.home_sounds.length===43&&T.home_sounds.every(a=>fs.existsSync(path.join(R,'music',`home_${a}.ogg`))),'home sounds');
 // ---------------- Music School step 3: songbook hooks (Catch / Dig floor / growing song), Stack ladder, beat gates, art
 {const SB=T.songbook,FX=JSON.parse(fs.readFileSync(path.join(R,'tools/fixtures/songbook_fixture.json'))),all=['slyte','whimber','twitchel'].flatMap(f=>SB[f].map(t=>Object.assign({fam:f},t)));
  const ms=(t,n)=>n.reduce((a,x)=>a+x[2]*60000/t.echo.bpm/12,0);

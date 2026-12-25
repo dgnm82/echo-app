@@ -11,7 +11,7 @@ const STYLES=[
   {id:'rocky',     label:'Rocky',     icon:'🥁'}
 ];
 const STYLE_MAP=Object.fromEntries(STYLES.map(s=>[s.id,s]));
-const DO_MIDI={slyte:62,twitchel:65,whimber:70,cloverkin:67,tidelings:62};
+const DO_MIDI={slyte:62,twitchel:65,whimber:70,cloverkin:67,tidelings:62,glimmerlings:64};
 const SCALE=[0,2,4,5,7,9,11]; // major scale semitones from do
 
 // Diatonic step (0 = do, 7 = high do, -1 = low ti) -> MIDI note number for a family.

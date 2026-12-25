@@ -2434,6 +2434,571 @@
     "gb5",
     "a5"
    ]
+  },
+  "glimmerlings": {
+   "key": "E Lydian",
+   "pentatonic": [
+    "b",
+    "db",
+    "e",
+    "gb",
+    "ab"
+   ],
+   "catch": {
+    "name": "Gem Catch",
+    "bpm": 108,
+    "notes": [
+     "ab5",
+     "b5",
+     "ab5",
+     "e5",
+     "b4",
+     "e5",
+     "db5",
+     "e5",
+     "gb5",
+     "ab5",
+     "gb5",
+     "e5"
+    ],
+    "beats": [
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     1.0,
+     2.0
+    ],
+    "midi": [
+     80,
+     83,
+     80,
+     76,
+     71,
+     76,
+     73,
+     76,
+     78,
+     80,
+     78,
+     76
+    ]
+   },
+   "pairs": {
+    "crystal": [
+     "e4",
+     "ab4"
+    ],
+    "gem": [
+     "gb4",
+     "b4"
+    ],
+    "geode": [
+     "ab4",
+     "db5"
+    ],
+    "glowshroom": [
+     "bb4",
+     "e5"
+    ],
+    "lantern": [
+     "b4",
+     "gb5"
+    ],
+    "moonstone": [
+     "e4",
+     "b4"
+    ],
+    "dewdrop": [
+     "gb4",
+     "db5"
+    ],
+    "spiral": [
+     "ab4",
+     "e5"
+    ],
+    "bell": [
+     "bb4",
+     "gb5"
+    ],
+    "pebble": [
+     "db5",
+     "ab5"
+    ],
+    "token": [
+     "e4",
+     "e5"
+    ]
+   },
+   "dig_ladder": [
+    "e4",
+    "gb4",
+    "ab4",
+    "b4",
+    "db5",
+    "e5"
+   ],
+   "playoff": {
+    "notes": [
+     "ab4",
+     "gb4",
+     "e4",
+     "b4"
+    ],
+    "beats": [
+     1.0,
+     1.0,
+     1.0,
+     2.0
+    ],
+    "midi": [
+     68,
+     66,
+     64,
+     71
+    ],
+    "autoplay_after_s": 1.6
+   },
+   "postcards": {
+    "grass": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "db5",
+      "b4",
+      "ab4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      71,
+      73,
+      71,
+      68
+     ]
+    },
+    "sunbeam": {
+     "bpm": 96,
+     "notes": [
+      "e4",
+      "ab4",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      64,
+      68,
+      71
+     ]
+    },
+    "pond": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "e4",
+      "gb4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      68,
+      64,
+      66,
+      64
+     ]
+    },
+    "pile": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "ab4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      71,
+      68,
+      64
+     ]
+    },
+    "autumn": {
+     "bpm": 96,
+     "notes": [
+      "db5",
+      "b4",
+      "ab4",
+      "gb4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      73,
+      71,
+      68,
+      66
+     ]
+    },
+    "autumnnight": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "gb4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      68,
+      66,
+      64
+     ]
+    },
+    "bramble": {
+     "bpm": 96,
+     "notes": [
+      "gb4",
+      "ab4",
+      "gb4",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      66,
+      68,
+      66,
+      71
+     ]
+    },
+    "field": {
+     "bpm": 96,
+     "notes": [
+      "e4",
+      "gb4",
+      "ab4",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      64,
+      66,
+      68,
+      71
+     ]
+    },
+    "frost": {
+     "bpm": 96,
+     "notes": [
+      "e5",
+      "db5",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      76,
+      73,
+      71
+     ]
+    },
+    "library": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "b4",
+      "ab4",
+      "gb4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      68,
+      71,
+      68,
+      66
+     ]
+    },
+    "log": {
+     "bpm": 96,
+     "notes": [
+      "e5",
+      "b4",
+      "e5"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      76,
+      71,
+      76
+     ]
+    },
+    "meadow": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "b4",
+      "db5",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      68,
+      71,
+      73,
+      71
+     ]
+    },
+    "night": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "ab4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      71,
+      68,
+      64
+     ]
+    },
+    "stars": {
+     "bpm": 96,
+     "notes": [
+      "e5",
+      "b4",
+      "db5",
+      "ab4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      76,
+      71,
+      73,
+      68
+     ]
+    },
+    "sunset": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "ab4",
+      "gb4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      71,
+      68,
+      66,
+      64
+     ]
+    },
+    "cavern": {
+     "bpm": 96,
+     "notes": [
+      "e4",
+      "gb4",
+      "ab4",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      64,
+      66,
+      68,
+      71
+     ]
+    },
+    "tunnel": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "b4",
+      "db5",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      68,
+      71,
+      73,
+      71
+     ]
+    },
+    "lake": {
+     "bpm": 96,
+     "notes": [
+      "ab4",
+      "b4",
+      "db5",
+      "b4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      68,
+      71,
+      73,
+      71
+     ]
+    },
+    "grotto": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "ab4",
+      "gb4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      71,
+      68,
+      66,
+      64
+     ]
+    },
+    "lakenight": {
+     "bpm": 96,
+     "notes": [
+      "e5",
+      "b4",
+      "db5",
+      "ab4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "midi": [
+      76,
+      71,
+      73,
+      68
+     ]
+    },
+    "cavernnight": {
+     "bpm": 96,
+     "notes": [
+      "b4",
+      "ab4",
+      "e4"
+     ],
+     "beats": [
+      1.0,
+      1.0,
+      2.0
+     ],
+     "midi": [
+      71,
+      68,
+      64
+     ]
+    }
+   },
+   "samples": [
+    "e4",
+    "gb4",
+    "ab4",
+    "bb4",
+    "b4",
+    "db5",
+    "e5",
+    "gb5",
+    "ab5",
+    "b5"
+   ]
   }
  },
  "home_sounds": [
@@ -2444,6 +3009,8 @@
   "chicken",
   "coyote",
   "crow",
+  "crystal_bat",
+  "crystal_hedgehog",
   "dog",
   "dolphin",
   "donkey",
@@ -2451,6 +3018,9 @@
   "duck",
   "eagle",
   "fox",
+  "gem_gecko",
+  "glow_axolotl",
+  "glow_beetle",
   "goat",
   "gull",
   "hermit_crab",
@@ -2458,13 +3028,16 @@
   "lamb",
   "leopard",
   "lion",
+  "lumen_moth",
   "lynx",
   "octopus",
+  "opal_snail",
   "owl",
   "penguin",
   "pigeon",
   "piglet",
   "pony",
+  "quartz_mole",
   "sea_otter",
   "sea_turtle",
   "seahorse",
@@ -2482,7 +3055,8 @@
    "whimber": 70,
    "twitchel": 65,
    "cloverkin": 67,
-   "tidelings": 62
+   "tidelings": 62,
+   "glimmerlings": 64
   },
   "range": [
    60,
@@ -8005,6 +8579,674 @@
         "gb5",
         "e5",
         "d5"
+       ]
+      }
+     ]
+    }
+   },
+   "glimmerlings": {
+    "pads": [
+     "e4",
+     "gb4",
+     "ab4",
+     "b4",
+     "db5",
+     "e5",
+     "gb5",
+     "ab5"
+    ],
+    "tiers": {
+     "1": [
+      {
+       "id": "t1_sol_mi",
+       "notes": [
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_mi_sol",
+       "notes": [
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_do",
+       "notes": [
+        "b4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_do_sol",
+       "notes": [
+        "e4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_mi_do",
+       "notes": [
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_do_mi_sol",
+       "notes": [
+        "e4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_do",
+       "notes": [
+        "b4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_mi_sol_mi",
+       "notes": [
+        "ab4",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_sol",
+       "notes": [
+        "b4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_do_mi_do",
+       "notes": [
+        "e4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_mi_do_mi",
+       "notes": [
+        "ab4",
+        "e4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_sol_sol_mi",
+       "notes": [
+        "b4",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_mi_mi_do",
+       "notes": [
+        "ab4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_do_do_sol",
+       "notes": [
+        "e4",
+        "e4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_do_sol_mi",
+       "notes": [
+        "e4",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_mi_sol_sol",
+       "notes": [
+        "ab4",
+        "b4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_mi",
+       "notes": [
+        "b4",
+        "ab4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_do_sol_sol",
+       "notes": [
+        "e4",
+        "b4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_do_mi_sol_mi",
+       "notes": [
+        "e4",
+        "ab4",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_do_mi",
+       "notes": [
+        "b4",
+        "ab4",
+        "e4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_do_mi_sol_sol",
+       "notes": [
+        "e4",
+        "ab4",
+        "b4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_sol_mi_do",
+       "notes": [
+        "b4",
+        "b4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_mi_sol_mi_do",
+       "notes": [
+        "ab4",
+        "b4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_do_do_mi_sol",
+       "notes": [
+        "e4",
+        "e4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_sol_mi",
+       "notes": [
+        "b4",
+        "ab4",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_mi_mi_sol_sol",
+       "notes": [
+        "ab4",
+        "ab4",
+        "b4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_mi_do",
+       "notes": [
+        "b4",
+        "ab4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_do_mi_do_sol",
+       "notes": [
+        "e4",
+        "ab4",
+        "e4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_mi_do_mi_sol",
+       "notes": [
+        "ab4",
+        "e4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t1_sol_sol_mi_mi",
+       "notes": [
+        "b4",
+        "b4",
+        "ab4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t1_do_sol_mi_do",
+       "notes": [
+        "e4",
+        "b4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t1_sol_mi_do_do",
+       "notes": [
+        "b4",
+        "ab4",
+        "e4",
+        "e4"
+       ]
+      }
+     ],
+     "2": [
+      {
+       "id": "t2_sol_mi_la",
+       "notes": [
+        "b4",
+        "ab4",
+        "db5"
+       ]
+      },
+      {
+       "id": "t2_la_sol_mi",
+       "notes": [
+        "db5",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_do_re_mi",
+       "notes": [
+        "e4",
+        "gb4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_mi_re_do",
+       "notes": [
+        "ab4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_sol_la_sol",
+       "notes": [
+        "b4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_mi_sol_la",
+       "notes": [
+        "ab4",
+        "b4",
+        "db5"
+       ]
+      },
+      {
+       "id": "t2_mi_re_mi",
+       "notes": [
+        "ab4",
+        "gb4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_do_re_do",
+       "notes": [
+        "e4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_la_sol_la",
+       "notes": [
+        "db5",
+        "b4",
+        "db5"
+       ]
+      },
+      {
+       "id": "t2_re_mi_sol",
+       "notes": [
+        "gb4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_sol_mi_re",
+       "notes": [
+        "b4",
+        "ab4",
+        "gb4"
+       ]
+      },
+      {
+       "id": "t2_re_do_re",
+       "notes": [
+        "gb4",
+        "e4",
+        "gb4"
+       ]
+      },
+      {
+       "id": "t2_la_la_sol",
+       "notes": [
+        "db5",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_re_re_do",
+       "notes": [
+        "gb4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_re_mi_do",
+       "notes": [
+        "gb4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_do_la_sol",
+       "notes": [
+        "e4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_sol_la_mi",
+       "notes": [
+        "b4",
+        "db5",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_mi_la_sol",
+       "notes": [
+        "ab4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_do_re_mi_re",
+       "notes": [
+        "e4",
+        "gb4",
+        "ab4",
+        "gb4"
+       ]
+      },
+      {
+       "id": "t2_mi_re_do_re",
+       "notes": [
+        "ab4",
+        "gb4",
+        "e4",
+        "gb4"
+       ]
+      },
+      {
+       "id": "t2_do_re_mi_do",
+       "notes": [
+        "e4",
+        "gb4",
+        "ab4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_mi_sol_la_sol",
+       "notes": [
+        "ab4",
+        "b4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_la_sol_mi_sol",
+       "notes": [
+        "db5",
+        "b4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_re_mi_re_do",
+       "notes": [
+        "gb4",
+        "ab4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_sol_mi_re_mi",
+       "notes": [
+        "b4",
+        "ab4",
+        "gb4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_do_mi_re_do",
+       "notes": [
+        "e4",
+        "ab4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t2_la_sol_la_sol",
+       "notes": [
+        "db5",
+        "b4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_mi_re_mi_sol",
+       "notes": [
+        "ab4",
+        "gb4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t2_re_mi_sol_la",
+       "notes": [
+        "gb4",
+        "ab4",
+        "b4",
+        "db5"
+       ]
+      },
+      {
+       "id": "t2_sol_mi_do_re",
+       "notes": [
+        "b4",
+        "ab4",
+        "e4",
+        "gb4"
+       ]
+      },
+      {
+       "id": "t2_do_do_re_mi",
+       "notes": [
+        "e4",
+        "e4",
+        "gb4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t2_sol_sol_la_sol",
+       "notes": [
+        "b4",
+        "b4",
+        "db5",
+        "b4"
+       ]
+      }
+     ],
+     "3": [
+      {
+       "id": "t3_do_re_mi_sol",
+       "notes": [
+        "e4",
+        "gb4",
+        "ab4",
+        "b4"
+       ]
+      },
+      {
+       "id": "t3_sol_mi_re_do",
+       "notes": [
+        "b4",
+        "ab4",
+        "gb4",
+        "e4"
+       ]
+      },
+      {
+       "id": "t3_mi_sol_la_do",
+       "notes": [
+        "ab4",
+        "b4",
+        "db5",
+        "e5"
+       ]
+      },
+      {
+       "id": "t3_do_la_sol_mi",
+       "notes": [
+        "e5",
+        "db5",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t3_sol_la_sol_mi",
+       "notes": [
+        "b4",
+        "db5",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t3_la_sol_mi_re",
+       "notes": [
+        "db5",
+        "b4",
+        "ab4",
+        "gb4"
+       ]
+      }
+     ],
+     "4": [
+      {
+       "id": "t4_sol_mi_sol_la_sol",
+       "notes": [
+        "b4",
+        "ab4",
+        "b4",
+        "db5",
+        "b4"
+       ]
+      },
+      {
+       "id": "t4_do_mi_sol_do",
+       "notes": [
+        "e4",
+        "ab4",
+        "b4",
+        "e5"
+       ]
+      },
+      {
+       "id": "t4_mi_re_do_re_mi",
+       "notes": [
+        "ab4",
+        "gb4",
+        "e4",
+        "gb4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t4_la_la_sol_mi",
+       "notes": [
+        "db5",
+        "db5",
+        "b4",
+        "ab4"
+       ]
+      },
+      {
+       "id": "t4_mi_hi_re_hi_do_hi_la",
+       "notes": [
+        "ab5",
+        "gb5",
+        "e5",
+        "db5"
+       ]
+      },
+      {
+       "id": "t4_do_re_mi_hi",
+       "notes": [
+        "e5",
+        "gb5",
+        "ab5",
+        "gb5",
+        "e5"
        ]
       }
      ]

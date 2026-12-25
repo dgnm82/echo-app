@@ -1,0 +1,923 @@
+{
+  "id": "glimmerlings",
+  "label": "Glimmerlings",
+  "plural": "Glimmerlings",
+  "status": "shipping",
+  "default_name": "Lumi",
+  "look_base": "glow_axolotl",
+  "look_default": "glow_axolotl",
+  "sprite": "glimmerlings",
+  "dialogue": "glimmerlings",
+  "kind": "axolotl",
+  "animals": {
+    "glow_axolotl": {
+      "label": "Glow Axolotl",
+      "word": "axolotl",
+      "member": "glow_axolotl",
+      "default_name": "Lumi",
+      "look": "glow_axolotl"
+    },
+    "crystal_bat": {
+      "label": "Crystal Bat",
+      "word": "bat",
+      "member": "crystal_bat",
+      "default_name": "Twinkle",
+      "look": "crystal_bat"
+    },
+    "gem_gecko": {
+      "label": "Gem Gecko",
+      "word": "gecko",
+      "member": "gem_gecko",
+      "default_name": "Jasper",
+      "look": "gem_gecko"
+    },
+    "crystal_hedgehog": {
+      "label": "Crystal Hedgehog",
+      "word": "hedgehog",
+      "member": "crystal_hedgehog",
+      "default_name": "Prickle",
+      "look": "crystal_hedgehog"
+    },
+    "quartz_mole": {
+      "label": "Quartz Mole",
+      "word": "mole",
+      "member": "quartz_mole",
+      "default_name": "Digby",
+      "look": "quartz_mole"
+    },
+    "glow_beetle": {
+      "label": "Glow Beetle",
+      "word": "beetle",
+      "member": "glow_beetle",
+      "default_name": "Glint",
+      "look": "glow_beetle"
+    },
+    "opal_snail": {
+      "label": "Opal Snail",
+      "word": "snail",
+      "member": "opal_snail",
+      "default_name": "Shelby",
+      "look": "opal_snail"
+    },
+    "lumen_moth": {
+      "label": "Lumen Moth",
+      "word": "moth",
+      "member": "lumen_moth",
+      "default_name": "Luna",
+      "look": "lumen_moth"
+    }
+  },
+  "animalOrder": [
+    "glow_axolotl",
+    "crystal_bat",
+    "gem_gecko",
+    "crystal_hedgehog",
+    "quartz_mole",
+    "glow_beetle",
+    "opal_snail",
+    "lumen_moth"
+  ],
+  "members": {
+    "generic": {
+      "preset": {}
+    },
+    "glow_axolotl": {
+      "preset": {}
+    },
+    "crystal_bat": {
+      "preset": {}
+    },
+    "gem_gecko": {
+      "preset": {}
+    },
+    "crystal_hedgehog": {
+      "preset": {}
+    },
+    "quartz_mole": {
+      "preset": {}
+    },
+    "glow_beetle": {
+      "preset": {}
+    },
+    "opal_snail": {
+      "preset": {}
+    },
+    "lumen_moth": {
+      "preset": {}
+    }
+  },
+  "colours": [
+    {
+      "word": "purple",
+      "label": "Amethyst",
+      "id": "amethyst",
+      "hex": "#B89AF0",
+      "real": true,
+      "ramp": {
+        "fur": "#B89AF0",
+        "fur2": "#9478D4",
+        "tailmid": "#EADCFF",
+        "tip": "#FFF8FF",
+        "inner": "#6E58B0",
+        "gem": "#7FF0E0",
+        "glow": "#D8B8FF",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#6E5C90"
+      }
+    },
+    {
+      "word": "teal",
+      "label": "Aquamarine",
+      "id": "aquamarine",
+      "hex": "#8FE0D8",
+      "real": true,
+      "ramp": {
+        "fur": "#8FE0D8",
+        "fur2": "#62C2BC",
+        "tailmid": "#E4FFF8",
+        "tip": "#F4FFFD",
+        "inner": "#3E8E9A",
+        "gem": "#FFB8E0",
+        "glow": "#9FF0E8",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#568682"
+      }
+    },
+    {
+      "word": "silver",
+      "label": "Moonstone",
+      "id": "moonstone",
+      "hex": "#D4DAEE",
+      "real": true,
+      "ramp": {
+        "fur": "#D4DAEE",
+        "fur2": "#B0B8D6",
+        "tailmid": "#F6F8FF",
+        "tip": "#FFFFFF",
+        "inner": "#8088AA",
+        "gem": "#B8E0FF",
+        "glow": "#DCE4FF",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#7F838F"
+      }
+    },
+    {
+      "word": "pink",
+      "label": "Rose Quartz",
+      "id": "rose-quartz",
+      "hex": "#FFB8D4",
+      "real": true,
+      "ramp": {
+        "fur": "#FFB8D4",
+        "fur2": "#F090B4",
+        "tailmid": "#FFE6F0",
+        "tip": "#FFF6FA",
+        "inner": "#C8608A",
+        "gem": "#A8E8FF",
+        "glow": "#FFC8E4",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#996E7F"
+      }
+    },
+    {
+      "word": "blue",
+      "label": "Sapphire",
+      "id": "sapphire",
+      "hex": "#8AAEF4",
+      "real": true,
+      "ramp": {
+        "fur": "#8AAEF4",
+        "fur2": "#6688D8",
+        "tailmid": "#DDE8FF",
+        "tip": "#F4F8FF",
+        "inner": "#3E5AA8",
+        "gem": "#FFD86A",
+        "glow": "#A8C8FF",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#536892"
+      }
+    },
+    {
+      "word": "yellow",
+      "label": "Citrine",
+      "id": "citrine",
+      "hex": "#FFE08A",
+      "real": true,
+      "ramp": {
+        "fur": "#FFE08A",
+        "fur2": "#F2C058",
+        "tailmid": "#FFF6D8",
+        "tip": "#FFFCF0",
+        "inner": "#C08A3A",
+        "gem": "#C8A0F4",
+        "glow": "#FFE08A",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#998653"
+      }
+    },
+    {
+      "word": "green",
+      "label": "Emerald",
+      "id": "emerald",
+      "hex": "#86DCA4",
+      "real": true,
+      "ramp": {
+        "fur": "#86DCA4",
+        "fur2": "#58BC80",
+        "tailmid": "#DCF8E4",
+        "tip": "#F2FFF6",
+        "inner": "#2E8A5E",
+        "gem": "#FFB8D4",
+        "glow": "#9BE8B8",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#508462"
+      }
+    },
+    {
+      "word": "midnight",
+      "label": "Obsidian Glow",
+      "id": "obsidian-glow",
+      "hex": "#5A5488",
+      "real": true,
+      "ramp": {
+        "fur": "#5A5488",
+        "fur2": "#443E6E",
+        "tailmid": "#C8C0F0",
+        "tip": "#F0F0FF",
+        "inner": "#9CE8FF",
+        "gem": "#9CF0E8",
+        "glow": "#C9AEFF",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#363252"
+      }
+    },
+    {
+      "word": "white",
+      "label": "Opal",
+      "id": "opal",
+      "hex": "#F2F0FA",
+      "real": true,
+      "ramp": {
+        "fur": "#F2F0FA",
+        "fur2": "#D6D2EA",
+        "tailmid": "#FFFFFF",
+        "tip": "#FFFFFF",
+        "inner": "#A8A0D0",
+        "gem": "#8FE8D8",
+        "glow": "#F0E0FF",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#919096"
+      }
+    },
+    {
+      "word": "peach",
+      "label": "Peach Topaz",
+      "id": "peach-topaz",
+      "hex": "#FFC8A8",
+      "real": true,
+      "ramp": {
+        "fur": "#FFC8A8",
+        "fur2": "#F2A07E",
+        "tailmid": "#FFE8D8",
+        "tip": "#FFF8F0",
+        "inner": "#D87A5A",
+        "gem": "#9FD8F0",
+        "glow": "#FFD0B0",
+        "iris": "#4F98D8",
+        "ink": "#24162C",
+        "shade": "#997865"
+      }
+    }
+  ],
+  "profile": {
+    "locomotion": "ground",
+    "home": "gemnest",
+    "bed": "gem_nest",
+    "farewellRoute": "walk",
+    "foods": [
+      "crystal_candy",
+      "glowshroom_caps",
+      "dewdrop_berries",
+      "moss_cakes",
+      "stardust_sprinkles",
+      "moonbeam_pudding",
+      "glowmelon",
+      "gem_gumdrops",
+      "honey_rock_crackers",
+      "prism_chips",
+      "watermelon",
+      "blueberries",
+      "spring_water",
+      "mango_slices",
+      "rice_ball",
+      "peas",
+      "banana",
+      "fruit_salad",
+      "pancakes",
+      "cucumber",
+      "melon",
+      "plum_slices",
+      "rice_bowl",
+      "orange_segments",
+      "noodle_soup",
+      "granola_bar",
+      "lemon",
+      "hot_sauce",
+      "pickle",
+      "olives",
+      "brussels_sprouts"
+    ],
+    "place": "cozy crystal-moss nest",
+    "talents": [
+      "Master of Disguise",
+      "Crystal Glow",
+      "Gem Finder",
+      "Cavern Song"
+    ],
+    "quirks": [
+      "twinkles when happy",
+      "collects shiny gems",
+      "naps in a crystal-moss nest",
+      "hums with the crystal drips"
+    ],
+    "game": "Crystal Pairs",
+    "talentArt": [
+      "Master of Disguise"
+    ]
+  },
+  "names": [
+    "Lumi",
+    "Twinkle",
+    "Jasper",
+    "Prickle",
+    "Digby",
+    "Glint",
+    "Shelby",
+    "Luna",
+    "Gemma",
+    "Sparkle",
+    "Opal",
+    "Quartz",
+    "Crystal",
+    "Pip",
+    "Glimmer",
+    "Nova",
+    "Beryl",
+    "Mica",
+    "Ruby",
+    "Dewdrop"
+  ],
+  "sound": {
+    "register": "E Lydian",
+    "octave": 4,
+    "timbre": "celesta and glass bells with a soft harp, crystal-tap percussion and a Lydian sparkle (the bat and moth add an airy glass shimmer, the mole and beetle a soft stone-tap)",
+    "key_shift": 0,
+    "voice": "glimmerlings_<mood>_<1-3>",
+    "signature": {
+      "twinkle": "sfx/glimmerlings_twinkle",
+      "drip": "sfx/glimmerlings_drip",
+      "crystaltap": "sfx/glimmerlings_crystaltap"
+    },
+    "lookChirps": {
+      "glow_axolotl": {
+        "sample": "glimmerlings_twinkle",
+        "moods": [
+          "happy",
+          "silly"
+        ],
+        "chance": 0.25
+      },
+      "crystal_bat": {
+        "sample": "glimmerlings_twinkle",
+        "moods": [
+          "happy",
+          "excited"
+        ],
+        "chance": 0.25
+      },
+      "gem_gecko": {
+        "sample": "glimmerlings_crystaltap",
+        "moods": [
+          "excited",
+          "silly"
+        ],
+        "chance": 0.25
+      },
+      "crystal_hedgehog": {
+        "sample": "glimmerlings_crystaltap",
+        "moods": [
+          "happy",
+          "shy"
+        ],
+        "chance": 0.2
+      },
+      "quartz_mole": {
+        "sample": "glimmerlings_crystaltap",
+        "moods": [
+          "happy",
+          "curious"
+        ],
+        "chance": 0.25
+      },
+      "glow_beetle": {
+        "sample": "glimmerlings_twinkle",
+        "moods": [
+          "happy",
+          "excited"
+        ],
+        "chance": 0.25
+      },
+      "opal_snail": {
+        "sample": "glimmerlings_drip",
+        "moods": [
+          "happy",
+          "sleepy"
+        ],
+        "chance": 0.2
+      },
+      "lumen_moth": {
+        "sample": "glimmerlings_twinkle",
+        "moods": [
+          "happy",
+          "curious"
+        ],
+        "chance": 0.25
+      }
+    }
+  },
+  "music": {
+    "home": "bg_glimmerlings_<band>_loop",
+    "arrival": "glimmerlings_arrival",
+    "release": "glimmerlings_release",
+    "pet_motif": "glimmerlings_pet_motif",
+    "bondup_sting": "bondup_sting_glimmerlings",
+    "goodbye": {
+      "glow_axolotl": "goodbye_glow_axolotl",
+      "crystal_bat": "goodbye_crystal_bat",
+      "gem_gecko": "goodbye_gem_gecko",
+      "crystal_hedgehog": "goodbye_crystal_hedgehog",
+      "quartz_mole": "goodbye_quartz_mole",
+      "glow_beetle": "goodbye_glow_beetle",
+      "opal_snail": "goodbye_opal_snail",
+      "lumen_moth": "goodbye_lumen_moth"
+    },
+    "games": {
+      "pairs": "crystal_pairs",
+      "dig": "gem_rows",
+      "catch": "gem_catch",
+      "stack": "geode_tower",
+      "run": "crystal_rail_glimmerlings"
+    }
+  },
+  "aura": {
+    "source": "px/aura.json roles[<ramp id>]",
+    "ramps": [
+      "amethyst",
+      "aquamarine",
+      "moonstone",
+      "rose-quartz",
+      "sapphire",
+      "citrine",
+      "emerald",
+      "obsidian-glow",
+      "opal",
+      "peach-topaz"
+    ],
+    "new_roles": "px/aura.json (Wave 6C: the 10 Glimmerlings gem palettes)",
+    "notes": {
+      "sheet": "px/fx/notes_glimmerlings.png",
+      "tints": [
+        "#7FF0E0",
+        "#C9AEFF",
+        "#FFE08A",
+        "#FFA8DC"
+      ],
+      "row0": [
+        "#7FF0E0",
+        "#9274E0"
+      ]
+    }
+  },
+  "sprites": {
+    "home": "px/glimmerlings_<look>_<pal>_f<0-3>.png (34 cols after tools/bake_tier2.py)",
+    "light": "..._light.png",
+    "events": "..._ev.png",
+    "walk": "..._walk.png",
+    "sleep": "px/glimmerlings_<look>_<pal>_sleep.png",
+    "family_base": "px/glimmerlings_<pal>_f<0-3>*.png (= glow axolotl)",
+    "icons": "px/origin/<animal>.png",
+    "source": "tools/glimmerlings_rig.py via tools/make_glimmerlings_sprites.py"
+  },
+  "words": {
+    "body": [
+      "gills",
+      "gill",
+      "wing",
+      "wings",
+      "spine",
+      "spines",
+      "antenna",
+      "antennae",
+      "paw",
+      "paws",
+      "tail",
+      "tails",
+      "quills",
+      "fuzz",
+      "fuzzy",
+      "sniff",
+      "sniffs",
+      "sniffing"
+    ],
+    "home": [
+      "crystal-moss nest",
+      "crystal nest",
+      "gem nest",
+      "nest",
+      "nests"
+    ]
+  },
+  "scene": {
+    "homeProp": "gemnest",
+    "idleSpots": [
+      "crystal",
+      "rock"
+    ],
+    "home": {
+      "k": "gemnest",
+      "x": 123,
+      "y": 220,
+      "night": true
+    },
+    "tail": false,
+    "napSink": [
+      5,
+      3
+    ],
+    "borrow": {
+      "from": "slyte",
+      "rename": {
+        "log_mouth": "gem_nest"
+      },
+      "wpXY": {
+        "gem_nest": [
+          148,
+          248
+        ]
+      },
+      "titles": {
+        "clearing": "The crystal grotto",
+        "grove": "The glow-mushroom tunnel",
+        "meadow": "The underground lake"
+      },
+      "dropActs": [],
+      "art": "glimmerlings_",
+      "dropWps": [
+        "lantern"
+      ]
+    }
+  },
+  "games": {
+    "memoryDeck": [
+      "crystal",
+      "gem",
+      "geode",
+      "glowshroom",
+      "lantern",
+      "moonstone",
+      "dewdrop",
+      "spiral",
+      "bell",
+      "pebble"
+    ],
+    "runnerKind": "jump",
+    "runnerMode": "glimmerlings",
+    "builder": "garden",
+    "builderGame": "Gem Rows",
+    "cards": "px/mem/glimmerlings_<item>{,_glow,_flip}.png",
+    "runner": "px/run/[<look>/]<pal>/glimmerlings_<k>.png",
+    "home": "px/home/gemnest_*.png (+ _night back/front) + homes.json gemnest",
+    "pairNames": {
+      "crystal": "crystals",
+      "gem": "gems",
+      "geode": "geodes",
+      "glowshroom": "glow-mushrooms",
+      "lantern": "gem lanterns",
+      "moonstone": "moonstones",
+      "dewdrop": "dewdrops",
+      "spiral": "spiral stones",
+      "bell": "crystal bells",
+      "pebble": "pebbles",
+      "glimmerlings_token": "Glimmerlings"
+    },
+    "token": "glimmerlings_token",
+    "style": "ground",
+    "builderMode": "dig",
+    "titles": {
+      "pairs": "Crystal Pairs",
+      "dig": "Gem Rows",
+      "run": "Crystal-Rail Dash",
+      "catch": "Gem Catch",
+      "stack": "Geode Tower"
+    },
+    "icons": {
+      "pairs": "💎",
+      "dig": "⛏️",
+      "catch": "✨",
+      "run": "🔮",
+      "stack": "🪨"
+    },
+    "units": {
+      "catch": "treats",
+      "stack": "geodes"
+    },
+    "catchBanner": "SPARKLE TIME!",
+    "stackItem": "geode",
+    "digLabel": "Best gem wall",
+    "digWords": {
+      "board": "Gem wall",
+      "meter": "sparklier",
+      "big": "Big gem wall!",
+      "done": "found",
+      "memory": "We dug a gem wall, {n} rows"
+    },
+    "stackBase": "px/stack/ledge_base.png",
+    "catchArt": {
+      "bg": "px/scenes/glimmerlings_grove_day.png",
+      "canopy": "px/catch/cavern_roof.png"
+    },
+    "runArt": "cavern",
+    "builderBg": [
+      [
+        "#CFC6EA",
+        "#D8D0EE"
+      ],
+      [
+        "#B8ACE0",
+        "#C2B8E6"
+      ],
+      [
+        "#A496D4",
+        "#AEA2DA"
+      ]
+    ],
+    "builderArt": "gems"
+  },
+  "icon_fallback": "glow_axolotl",
+  "creature": {
+    "title": "The Sparkly Crystal Cave Friend",
+    "badge": "💎",
+    "bg": "fox-bg",
+    "foods": [
+      "💎 crunchy crystal candy",
+      "🍄 glow-mushroom caps",
+      "🫐 dewdrop berries"
+    ],
+    "neutral": [
+      "🍈 glowmelon slice"
+    ],
+    "place": "cozy crystal-moss nest",
+    "release": "the deep crystal caves",
+    "treasure": "shiny gem",
+    "token": "gem",
+    "pathIcon": "💎",
+    "sign": "💎 a little crystal wind chime by the nest",
+    "talents": [
+      "Master of Disguise",
+      "Crystal Glow",
+      "Gem Finder",
+      "Cavern Song"
+    ],
+    "trust": "snuggles down into the crystal-moss nest with a happy sigh",
+    "quirks": [
+      "twinkles when happy",
+      "collects shiny gems",
+      "naps in a crystal-moss nest",
+      "hums with the crystal drips"
+    ],
+    "game": "Crystal Pairs"
+  },
+  "coats": [
+    "#B89AF0",
+    "#8FE0D8",
+    "#D4DAEE",
+    "#FFB8D4",
+    "#8AAEF4"
+  ],
+  "ui": {
+    "homeTitle": "crystal-moss nest",
+    "awayTreasure": "I found you a shiny gem in the crystal cave",
+    "postcardScene": "cavern",
+    "pathIndex": 5,
+    "conversations": {
+      "where_from": "glimmerlings_where_from_v2",
+      "almost_ready": "glimmerlings_almost_ready"
+    },
+    "keepsake": {
+      "type": "songcrystal",
+      "art": "px/fw/songcrystal.png",
+      "hint": "song crystal",
+      "emoji": "💎",
+      "index": 5
+    },
+    "tokenEmoji": "💎",
+    "afterTitle": "The crystal grotto",
+    "moonCall": "Ting-a-ling-glow!",
+    "homeLabel": "Our crystal nest",
+    "gift": {
+      "emoji": "💎",
+      "name": "a shiny gem"
+    },
+    "echoOf": "I'm the Echo of a cave animal, small and sparkly!"
+  },
+  "looks": [
+    "glow_axolotl",
+    "crystal_bat",
+    "gem_gecko",
+    "crystal_hedgehog",
+    "quartz_mole",
+    "glow_beetle",
+    "opal_snail",
+    "lumen_moth"
+  ],
+  "look": "crystal cave animals (axolotl-like)",
+  "palettes": [
+    "amethyst",
+    "aquamarine",
+    "moonstone",
+    "rose-quartz",
+    "sapphire",
+    "citrine",
+    "emerald",
+    "obsidian-glow",
+    "opal",
+    "peach-topaz"
+  ],
+  "foods": {
+    "tiers": {
+      "crystal_candy": "favorite_pool",
+      "glowshroom_caps": "favorite_pool",
+      "dewdrop_berries": "favorite_pool",
+      "moss_cakes": "love",
+      "stardust_sprinkles": "love",
+      "moonbeam_pudding": "love",
+      "glowmelon": "love",
+      "gem_gumdrops": "love",
+      "honey_rock_crackers": "love",
+      "prism_chips": "love",
+      "watermelon": "love",
+      "blueberries": "like",
+      "spring_water": "like",
+      "mango_slices": "like",
+      "rice_ball": "like",
+      "peas": "like",
+      "banana": "like",
+      "fruit_salad": "like",
+      "pancakes": "like",
+      "cucumber": "like",
+      "melon": "love",
+      "plum_slices": "okay",
+      "rice_bowl": "okay",
+      "orange_segments": "okay",
+      "noodle_soup": "okay",
+      "granola_bar": "okay",
+      "lemon": "not_for_me",
+      "hot_sauce": "not_for_me",
+      "pickle": "not_for_me",
+      "olives": "not_for_me",
+      "brussels_sprouts": "not_for_me"
+    },
+    "new": [
+      {
+        "id": "crystal_candy",
+        "name": "crystal candy",
+        "emoji": "💎",
+        "group": "treat",
+        "taste": "favorite_pool",
+        "eat_style": "crunch",
+        "delivery": "float",
+        "icon": "i_crystal_candy"
+      },
+      {
+        "id": "glowshroom_caps",
+        "name": "glow-mushroom caps",
+        "emoji": "🍄",
+        "group": "veg",
+        "taste": "favorite_pool",
+        "eat_style": "nibble",
+        "delivery": "plate",
+        "icon": "i_glowshroom_caps"
+      },
+      {
+        "id": "dewdrop_berries",
+        "name": "dewdrop berries",
+        "emoji": "🫐",
+        "group": "fruit",
+        "taste": "favorite_pool",
+        "eat_style": "nibble",
+        "delivery": "drop",
+        "icon": "i_dewdrop_berries"
+      },
+      {
+        "id": "moss_cakes",
+        "name": "moss cakes",
+        "emoji": "🧁",
+        "group": "kid",
+        "taste": "love",
+        "eat_style": "nibble",
+        "delivery": "plate",
+        "icon": "i_moss_cakes"
+      },
+      {
+        "id": "stardust_sprinkles",
+        "name": "stardust sprinkles",
+        "emoji": "✨",
+        "group": "kid",
+        "taste": "love",
+        "eat_style": "lick",
+        "delivery": "plate",
+        "icon": "i_stardust_sprinkles"
+      },
+      {
+        "id": "moonbeam_pudding",
+        "name": "moonbeam pudding",
+        "emoji": "🍮",
+        "group": "treat",
+        "taste": "love",
+        "eat_style": "lick",
+        "delivery": "plate",
+        "icon": "i_moonbeam_pudding"
+      },
+      {
+        "id": "glowmelon",
+        "name": "glowmelon slices",
+        "emoji": "🍈",
+        "group": "fruit",
+        "taste": "love",
+        "eat_style": "slurp",
+        "delivery": "drop",
+        "icon": "i_glowmelon"
+      },
+      {
+        "id": "gem_gumdrops",
+        "name": "gem gumdrops",
+        "emoji": "🍬",
+        "group": "treat",
+        "taste": "love",
+        "eat_style": "nibble",
+        "delivery": "float",
+        "icon": "i_gem_gumdrops"
+      },
+      {
+        "id": "honey_rock_crackers",
+        "name": "honey rock crackers",
+        "emoji": "🍪",
+        "group": "kid",
+        "taste": "love",
+        "eat_style": "crunch",
+        "delivery": "plate",
+        "icon": "i_honey_rock_crackers"
+      },
+      {
+        "id": "prism_chips",
+        "name": "rainbow prism chips",
+        "emoji": "🌈",
+        "group": "kid",
+        "taste": "love",
+        "eat_style": "crunch",
+        "delivery": "plate",
+        "icon": "i_prism_chips"
+      },
+      {
+        "id": "mango_slices",
+        "name": "mango slices",
+        "emoji": "🥭",
+        "group": "fruit",
+        "taste": "like",
+        "eat_style": "nibble",
+        "delivery": "drop",
+        "icon": "i_mango"
+      },
+      {
+        "id": "plum_slices",
+        "name": "plum slices",
+        "emoji": "🟣",
+        "group": "fruit",
+        "taste": "okay",
+        "eat_style": "nibble",
+        "delivery": "drop",
+        "icon": "i_plum"
+      }
+    ],
+    "_note": "Wave 6C Glimmerlings: fantasy cave foods (all plant-based) plus a few kid foods borrowed by id."
+  }
+}

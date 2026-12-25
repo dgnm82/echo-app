@@ -484,7 +484,7 @@ function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];i
     if(box&&!lowFx())for(let i=0;i<24;i++){const n=document.createElement('i');n.className='orcamnote';n.textContent=i%2?'♫':'♪';n.style.left=(8+(i*37)%84)+'%';n.style.top=(10+(i*53)%80)+'%';n.style.animationDelay=Math.round(i*450/24)+'ms';box.appendChild(n)}
     if(window.MusicFX){try{MusicFX.homeSound(m.animal)}catch(e){}}
     setTimeout(()=>{orCamera.sess=null;orInvite()},lowFx()?300:900)},120)}
-function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin','tidelings']).filter(k=>F[k]);let sel=null;
+function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin','tidelings','glimmerlings']).filter(k=>F[k]);let sel=null;
   const icon=fid=>{const a=(F.animalOrder||[]).find(k=>F.animals[k].family===fid);return a?(F.animals[a].icon||a):fid};
   obScene('orseen orfamstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
    <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}"><i style="background-image:url(px/origin/${icon(fid)}.png)"></i><span>${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
@@ -807,9 +807,9 @@ const LV_IMPL={leaf_pounce:'leaf_pounce',leaf_toss:'leaf_pounce',sniff:'sniff',s
   head_tilt:'tilt',listen:'tilt',stargaze:'stargaze',stargaze_lie_back:'stargaze',moon_watch:'stargaze',lantern_share:'lantern',story_hum:'lullaby',lullaby_hum:'lullaby',sit_and_sway:'warm',cloud_shapes:'think',silent_flight_loop:'hop'};
 const LV_BAND={moon_yip:['night'],stargaze:['evening','night'],stargaze_lie_back:['evening','night'],moon_watch:['evening','night'],sunrise_greet:['morning'],good_morning_sun:['morning'],curl_nap:['evening'],midday_nap:['day'],nap_inside:['evening','night'],butterfly_chase:['morning','day'],sunbathe:['morning','day']};
 const LV_FOUND={leaf_pounce:'found_leaves',trinket:'found_trinket',moon_yip:'found_moon',sunrise:'found_sunrise',curl_nap:'found_curl',lullaby:'found_lullaby',stargaze:'found_stars',read:'found_book',nap:'found_nap',lantern:'found_lantern'};
-const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','hay_nest:sniff':'found_haynest','kelp_bed:sniff':'found_kelpbed','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
+const SC_FOUND={clearing:{'log_mouth:sniff':'found_log','hay_nest:sniff':'found_haynest','kelp_bed:sniff':'found_kelpbed','gem_nest:sniff':'found_gemnest','basket_door:sniff':'found_basket','moon_rock:moon_yip':'found_clearing_moon'},grove:{log_peek:'found_grove_log',leaf_pile:'found_grove_pile'},meadow:{sun_rock:'found_meadow_rock',flowers:'found_meadow_butterfly'},
   branch:{hollow_sill:'found_branch_door',branch_tip:'found_branch_tip'},library:{reading_nook:'found_library_nook',window_sill:'found_library_sill'},hilltop:{tree_branch:'found_hilltop_branch',blanket:'found_hilltop_blanket'}};
-const SC_FOUND_FAM={cloverkin:{found_basket:'found_haynest'},tidelings:{found_basket:'found_kelpbed'}};   // Wave 6/6B: per-family found lines (the Cloverkin bed is a hay nest, the Tidelings bed a kelp bed)
+const SC_FOUND_FAM={cloverkin:{found_basket:'found_haynest'},tidelings:{found_basket:'found_kelpbed'},glimmerlings:{found_basket:'found_gemnest'}};   // Wave 6/6B/6C: per-family found lines (the Cloverkin bed is a hay nest, the Tidelings bed a kelp bed)
 function lvDef(){const sc=curScene(),wp={};sc.wp.forEach(w=>{wp[w.id]=scWp(w.id)});return {wp,scene:sc}}
 // H10/H11: a prop waypoint (lantern / bell / chime, or a lantern_share act) is only picked when its hotspot exists in this scene
 const wpNeedsProp=w=>/lantern|bell|chime/.test(w.id)||(w.acts||[]).includes('lantern_share');
@@ -1592,7 +1592,7 @@ function homeGlow(on){const h=$('#home');if(!h)return;h.classList.toggle('glow',
   h.querySelectorAll('canvas.hgl').forEach(cv=>homeMask(cv.dataset.m,pal,lv,m=>{cv.width=m.width;cv.height=m.height;cv.getContext('2d').drawImage(m,0,0)}))}
 // nap end beat: walk/fly to the mouth/sill, sink in behind the front layer, then tail on the lip + Zzz + glow (reduced motion: already inside)
 // Cloverkin / Tidelings: the hay nest and the kelp bed are open beds, so the sleeper stays visible, curled up asleep (closed eyes) between the bed's back and its front lip
-const OPEN_BED={haynest:1,kelpbed:1};
+const OPEN_BED={haynest:1,kelpbed:1,gemnest:1};   // Wave 6C: the Glimmerlings crystal-moss nest is an open bed too
 // an awake Echo never stands or curls up ON its open bed: a wander to the bed spot stops just beside it (left, facing it) to sniff it; a nap still goes into it
 function lvSpot(wp){const p=scWp(wp);if(!p||!OPEN_BED[homeKind()]||wp!==FAMD().profile.bed||S.napUntil>now())return p;return [Math.max(LV_EDGE,HOMEPOS().x-26),p[1]]}
 function hayNestNap(){const h=$('#home'),cr=$('#cr');if(!h||!cr||S.napUntil<=now())return;LIVE.st='present';
@@ -1945,7 +1945,7 @@ function runGame(){
   const t0=now(),best0=bestGet('run',level),firstEver=!rs.runs&&!best0;let cheered=false,ended=false,lastLine=-9,lastFlap=-9,treN=0,bumpN=0,lastTre=0,crumbs=[];
   gameShell(TITLE);const gs=$('#gs');gs.classList.add('rungame');
   const tre=fox?'trinket':'star';
-  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':g.clover?'tap = hop, tap again = double hop!':g.tide?'hold = swim up, let go = drift down!':fox?'tap = jump':'hold = rise, let go = glide');
+  const hintCopy=rs.runs?'':(g.wings?'hold = dive hills, let go = soar!':g.howl?'hold = dig down, let go = burst up!':g.clover?'tap = hop, tap again = double hop!':g.tide?'hold = swim up, let go = drift down!':g.glim?'tap = bounce, hold = glide!':fox?'tap = jump':'hold = rise, let go = glide');
   gs.insertAdjacentHTML('beforeend',`<canvas id="rc" width="360" height="640" aria-label="${TITLE}"></canvas>
     <div class="runhint" id="rhint">${hintCopy}</div><div class="runcue" id="rcue" style="background-image:url(px/${fox?'i_stamp_paw':'i_star'}.png)"></div>`);
   const tb=$('.top b');
@@ -1967,7 +1967,7 @@ function runGame(){
   const IM={};const ld=(k,s)=>{const im=IM[k]=new Image();im.onerror=()=>{const q=s.split('/'),f='px/run/'+q.pop()+'.png',g2=q.length>2?'px/run/'+q[q.length-1]+'/'+s.split('/').pop()+'.png':f;if(!im.src.endsWith(g2))im.src=g2;else if(!im.src.endsWith(f))im.src=f};im.src='px/'+s+'.png'};
   const RF=PIXEL.runFrames(SP,S.g),pal=RF.pal,lk=RF.look,pd=RF.pd,GL=glowNow();
   window.__runHome=null;if(S.badges.includes('place')){IM.homeRest=new Image();IM.homeRest.src=`px/home/${homeKind()}_front.png`;window.__runHome=IM.homeRest.src}
-  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));if(g.clover)ld('haybale','run/haybale');if(g.tide)['coral','kelp','clamvent'].forEach(k=>ld(k,'run/'+k));
+  if(fox){const RA=GG().runArt||'meadow';[['meadow_sky',RA+'_sky'],['meadow_far',RA+'_far'],['meadow_gnd',RA+'_gnd']].forEach(([k,f])=>ld(k,'run/'+f));['log','rock','puddle','sign','sunrock','cloud_day'].forEach(k=>ld(k,'run/'+k));if(g.clover)ld('haybale','run/haybale');if(g.tide)['coral','kelp','clamvent'].forEach(k=>ld(k,'run/'+k));if(g.glim)['crystals','ledge','gemspring'].forEach(k=>ld(k,'run/'+k));
     ['run0','run1','run2','run3','run4','run5','jump','fall','tumble','run_happy','disguise0','disguise1','reveal'].concat(['best_flag0','best_flag1'].map(k=>(ld(k,'run/'+k),null))).filter(Boolean).forEach(k=>ld(k,pd+SPR()+'_'+k))}
   else{['hill_sky','hill_stars0','hill_stars1','hill_gnd','cloud','sign_twi','bench','moss','branch120','branch160','branch200','branch240','branch280','branch320','branch360','branch400','cloud_far',...[60,80,100,120,160,200,240,280,320,360].map(v=>'cloudbank'+v),...[120,160,200,240,280,320,360,400].map(v=>'tree'+v),...RUN_BUSH.map(v=>'bush'+v)].forEach(k=>ld(k,'run/'+k));['flap0','flap1','flap2','flap3','glide','tumble','glide_happy'].forEach(k=>ld(k,pd+SPR()+'_'+k))}
   if(fox){ld('tre','items/'+tre);ld('gold','run/'+tre+'_gold')}else{ld('tre','i_star');ld('gold','i_moon');['best_star0','best_star1'].forEach(k=>ld(k,'run/'+k))}
@@ -2044,8 +2044,18 @@ function runGame(){
       for(let i=0;i<10;i++){const sp=1+i%3,x=((i*47+20-d*.06*sp)%420+420)%420-30,y=440-((t*20*sp+i*61)%400),r=1.6+(i%3)*.9;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.stroke()}
       cx.restore()}
     cx.drawImage(IM.meadow_far,-Math.round(d*.3%960),416);cx.drawImage(IM.meadow_gnd,-Math.round(d%960),448)}
+  // Glimmerlings Crystal-Rail Dash: the cave art (px/run/cavern_*) with twinkling crystal glints and slow glow motes instead of clouds
+  function drawCavernBg(){const d=g.dist,t=g.t;
+    cx.drawImage(IM.meadow_sky,0,0);if(window.MusicFX&&MusicFX.drawSkyPulse)MusicFX.drawSkyPulse(cx,IM.meadow_sky);
+    if(!lowFx()){cx.save();
+      for(let i=0;i<12;i++){const x=((i*73+30-d*.05*(1+i%2))%420+420)%420-30,y=70+(i*97)%300,a=.35+.35*Math.sin(t*2.2+i*1.9);if(a<=0)continue;   // crystal glints on the far wall
+        cx.globalAlpha=a;cx.fillStyle=i%3===0?'#FFD6F4':i%3===1?'#C9F6FF':'#E6D8FF';cx.fillRect(x,y-3,1,7);cx.fillRect(x-3,y,7,1);cx.fillRect(x-1,y-1,3,3)}
+      for(let i=0;i<8;i++){const x=((i*53+10-d*.08)%400+400)%400-20,y=430-((t*8*(1+i%3)+i*57)%360);cx.globalAlpha=.55;cx.fillStyle=i%2?'#9FF0E8':'#D8B8FF';cx.beginPath();cx.arc(x,y,1.6,0,6.283);cx.fill()}   // glow motes rising
+      cx.restore()}
+    cx.drawImage(IM.meadow_far,-Math.round(d*.3%960),416);cx.drawImage(IM.meadow_gnd,-Math.round(d%960),448)}
   function bg(){const d=g.dist;
     if(g.tide)return drawTideBg();
+    if(g.glim)return drawCavernBg();
     if(g.wings)return drawWingsBg();
     if(g.howl)return drawHowlBg();
     if(fox){cx.drawImage(IM.meadow_sky,0,0);if(window.MusicFX&&MusicFX.drawSkyPulse)MusicFX.drawSkyPulse(cx,IM.meadow_sky);const c=IM.cloud_day;[[30,150],[200,220],[300,120]].forEach(([x,y],i)=>cx.drawImage(c,Math.round(((x-d*.05*(i+1))%420+420)%420-40),y));
@@ -2063,6 +2073,12 @@ function runGame(){
         if(!lowFx()){cx.save();cx.strokeStyle='rgba(255,255,255,'+(.5+.4*k).toFixed(2)+')';cx.lineWidth=1.3;
           for(let b=0;b<8;b++){const by=o.y-((g.t*(60+40*k)+b*12.5)%98),bx=x+15+Math.sin(g.t*4+b*1.7)*4;cx.beginPath();cx.arc(bx,by,1.5+(b%3),0,6.283);cx.stroke()}cx.restore()}
         if(IM.clamvent&&IM.clamvent.naturalWidth)cx.drawImage(IM.clamvent,x,o.y);else{cx.fillStyle='#C9A2D8';cx.fillRect(x,o.y,30,o.h)}
+      }else if(o.type==='ledge'){const k=o.ringT!=null&&g.t-o.ringT<.5?1-(g.t-o.ringT)/.5:0;   // a crystal rail: it rings (glows) when Echo lands on it
+        if(k>0&&!lowFx()){cx.save();cx.globalAlpha=.55*k;cx.fillStyle='#E6FFFB';cx.fillRect(x-3,o.y-4,o.w+6,o.h+8);cx.restore()}
+        if(IM.ledge&&IM.ledge.naturalWidth)cx.drawImage(IM.ledge,x,o.y);else{cx.fillStyle='#9FE8F0';cx.fillRect(x,o.y,o.w,o.h)}
+      }else if(o.type==='gemspring'){const k=o.boingT!=null&&g.t-o.boingT<.3?Math.sin((g.t-o.boingT)/.3*Math.PI):0,q=Math.round(4*k);   // squashes when Echo boings off it
+        if(IM.gemspring&&IM.gemspring.naturalWidth)cx.drawImage(IM.gemspring,x,o.y+q,30,o.h-q);else{cx.fillStyle='#FF9FD8';cx.fillRect(x,o.y+q,30,o.h-q)}
+      }else if(o.type==='crystals'){if(IM.crystals&&IM.crystals.naturalWidth)cx.drawImage(IM.crystals,x+wob,o.y);else{cx.fillStyle='#B48CFF';cx.fillRect(x+wob,o.y,o.w,o.h)}
       }else if(o.type==='coral'){if(IM.coral&&IM.coral.naturalWidth)cx.drawImage(IM.coral,x+wob,o.y);else{cx.fillStyle='#FF8A80';cx.fillRect(x+wob,o.y,o.w,o.h)}
       }else if(o.type==='kelp'){if(IM.kelp&&IM.kelp.naturalWidth)cx.drawImage(IM.kelp,x+wob,o.y);else{cx.fillStyle='#3FA66B';cx.fillRect(x+6+wob,o.y,6,o.h)}
       }else if(o.type==='jelly'){const bob=Math.round(Math.sin(g.t*3+o.x*.01)*3),jx=x+11+wob,jy=o.y+9+bob;   // a sleepy drifting jellyfish
@@ -2138,7 +2154,7 @@ function runGame(){
       handle()}
     if(g.musical){
       if(PX.fit)PX.fit();cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z));
-      if(g.purr||g.clover||g.tide){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=g.tide?[[0,186,244,250],[.21875,120,214,230],[.46875,71,180,212],[1,44,132,180]]:[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
+      if(g.purr||g.clover||g.tide||g.glim){cx.setTransform(1,0,0,1,0,0);const br=gs.querySelector('.bg').getBoundingClientRect(),cr=cv.getBoundingClientRect(),k=cr.height/cv.height,S0=g.tide?[[0,186,244,250],[.21875,120,214,230],[.46875,71,180,212],[1,44,132,180]]:g.glim?[[0,50,40,96],[.21875,100,84,171],[.46875,127,111,195],[1,120,104,190]]:[[0,122,85,146],[.21875,182,118,166],[.46875,231,150,166],[1,236,170,176]];
         for(let y=0;y<cv.height;y++){const f=Math.max(0,Math.min(1,(cr.top+(y+.5)*k-br.top)/(br.height||1)));let i=1;while(i<3&&f>S0[i][0])i++;const a=S0[i-1],b=S0[i],u=(f-a[0])/(b[0]-a[0]);
           cx.fillStyle='rgb('+Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+','+Math.round(a[3]+(b[3]-a[3])*u)+')';cx.fillRect(0,y,cv.width,1)}
         cx.setTransform(PURR_Z,0,0,PURR_Z,PX.l,PX.t+PURR_B*(1-PURR_Z))}
@@ -2177,9 +2193,11 @@ function runGame(){
         if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:'Meadow Dash'});
           if(d.phrase){if(d.isNew)runPhrase=d.phrase;btxt=d.isNew?`✨ Found tune: ${d.phrase.title}!`:`✨ 10-note burst: ${d.phrase.title}!`}}
         burstBannerTxt=btxt;burstBannerT=2.6;pops.push({s:'✨10!',x:62,y:g.y-64,t:1.3,c:'#7BE0A8'})}
-      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover?'oops!':g.tide?'bloop!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
+      if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover||g.glim?'oops!':g.tide?'bloop!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
       if(e.type==='stroke'){SFX('tidelings_stroke',{vol:.32,gap:160});if(e.step!=null&&window.EchoBack)EchoBack.playNote(FID(),e.step,{vol:.45})}
-      if(e.type==='boing'){SFX(g.tide?'tidelings_bubble':'run_hop_2',{vol:.45,gap:90});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:2,{vol:.6});happy=.3;
+      if(e.type==='ring'){SFX('glimmerlings_ring',{vol:.4,gap:120});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:3,{vol:.55});happy=.25;   // Crystal-Rail Dash: a rail rings like a bell
+        pops.push({s:e.combo>1?'ting ×'+e.combo+'!':'ting!',x:56,y:g.y-48,t:.8,c:e.combo>2?'#C9F6FF':'#FFF4C8'})}
+      if(e.type==='boing'){SFX(g.tide?'tidelings_bubble':g.glim?'glimmerlings_twinkle':'run_hop_2',{vol:.45,gap:90});if(window.EchoBack)EchoBack.playNote(FID(),e.step!=null?e.step:2,{vol:.6});happy=.3;
         pops.push({s:g.tide?(e.combo>1?'whoosh ×'+e.combo+'!':'whoosh!'):e.combo>1?'boing ×'+e.combo+'!':'boing!',x:56,y:g.y-48,t:.8,c:e.combo>2?'#7BE0A8':'#FFF4C8'});if(e.combo===3)line('run_boing',1600)}
       if(e.type==='flap'&&g.t-lastFlap>=.25){lastFlap=g.t;SFX('run_flap_'+(1+Math.floor(Math.random()*3)),{vol:.5})}
       if(e.type==='treasure'||e.type==='gold'){treN++;happy=.3;pops.push({s:e.type==='gold'?'+3':'+1',x:60,y:g.y-50,t:1,c:'#FFD27A'});

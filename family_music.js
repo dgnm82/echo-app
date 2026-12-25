@@ -6,11 +6,12 @@
 //   Howlings  (slyte)     D Dorian      cozy folk twilight (minor 3rd, natural 6th)
 //   Cloverkin (cloverkin) G Mixolydian  sunny barn-dance folk (flat 7th)
 //   Tidelings (tidelings) D Dorian      shimmering, flowing tide colour (minor 3rd, natural 6th)
+//   Glimmerlings (glimmerlings) E Lydian  crystal sparkle: celesta + glass bells (raised 4th)
 // Echo's recorded notes: when the modal pitch has no recording, the nearest recorded note is played a semitone away with playbackRate
 // (never more than 1 semitone for any pad), so the family timbre stays. Synth voices (Music Box, Marimba, Flute...) play the exact pitch.
 (function(W){'use strict';
 const MAJ=[0,2,4,5,7,9,11];
-const DO={slyte:62,whimber:70,twitchel:65,cloverkin:67,tidelings:62};
+const DO={slyte:62,whimber:70,twitchel:65,cloverkin:67,tidelings:62,glimmerlings:64};
 const F={
   twitchel:{family:'Purrlings',mode:'Lydian',deg:[0,2,4,6,7,9,11],harm:[2,-2],colour:6,voice:'flute',
     motif:[0,2,4,6,4],phrase:'soft purr-plucks'},
@@ -21,7 +22,9 @@ const F={
   cloverkin:{family:'Cloverkin',mode:'Mixolydian',deg:[0,2,4,5,7,9,10],harm:[2,-2],colour:10,voice:'marimba',
     motif:[0,2,4,2,0,4],phrase:'bouncy barn-dance calls'},
   tidelings:{family:'Tidelings',mode:'Dorian',deg:[0,2,3,5,7,9,10],harm:[4,-3],colour:3,voice:'musicbox',
-    motif:[0,2,4,5,4,2],phrase:'tide-swell waves'}
+    motif:[0,2,4,5,4,2],phrase:'tide-swell waves'},
+  glimmerlings:{family:'Glimmerlings',mode:'Lydian',deg:[0,2,4,6,7,9,11],harm:[2,-2],colour:6,voice:'musicbox',
+    motif:[0,4,6,7,4],phrase:'crystal-bell sparkles'}
 };
 // recorded Echo notes (music/notes/<fam>_<name>.ogg), midi -> file stem
 const S={
@@ -29,7 +32,8 @@ const S={
  whimber:{62:'d4',63:'eb4',64:'e4',65:'f4',66:'gb4',67:'g4',68:'ab4',69:'a4',70:'bb4',71:'b4',72:'c5',73:'db5',74:'d5',75:'eb5',76:'e5',77:'f5',78:'gb5',79:'g5',81:'a5',82:'bb5',83:'b5',84:'c6',86:'d6'},
  slyte:{61:'cs4',62:'d4',64:'e4',66:'fs4',67:'g4',68:'gs4',69:'a4',70:'as4',71:'b4',72:'c5',73:'cs5',74:'d5',76:'e5',77:'f5',78:'fs5',79:'g5',80:'gs5',81:'a5',83:'b5'},
  cloverkin:{62:'d4',63:'eb4',64:'e4',65:'f4',66:'gb4',67:'g4',68:'ab4',69:'a4',70:'bb4',71:'b4',72:'c5',73:'db5',74:'d5',75:'eb5',76:'e5',77:'f5',78:'gb5',79:'g5',80:'ab5',81:'a5',82:'bb5',83:'b5',84:'c6',85:'db6',86:'d6',87:'eb6',88:'e6'},
- tidelings:{62:'d4',63:'eb4',64:'e4',65:'f4',66:'gb4',67:'g4',68:'ab4',69:'a4',70:'bb4',71:'b4',72:'c5',73:'db5',74:'d5',75:'eb5',76:'e5',77:'f5',78:'gb5',79:'g5',80:'ab5',81:'a5',82:'bb5',83:'b5',84:'c6',85:'db6',86:'d6',87:'eb6',88:'e6'}
+ tidelings:{62:'d4',63:'eb4',64:'e4',65:'f4',66:'gb4',67:'g4',68:'ab4',69:'a4',70:'bb4',71:'b4',72:'c5',73:'db5',74:'d5',75:'eb5',76:'e5',77:'f5',78:'gb5',79:'g5',80:'ab5',81:'a5',82:'bb5',83:'b5',84:'c6',85:'db6',86:'d6',87:'eb6',88:'e6'},
+ glimmerlings:{64:'e4',65:'f4',66:'gb4',67:'g4',68:'ab4',69:'a4',70:'bb4',71:'b4',72:'c5',73:'db5',74:'d5',75:'eb5',76:'e5',77:'f5',78:'gb5',79:'g5',80:'ab5',81:'a5',82:'bb5',83:'b5',84:'c6',85:'db6',86:'d6',87:'eb6',88:'e6',89:'f6',90:'gb6'}
 };
 const prof=fam=>F[fam]||null;
 const doOf=fam=>DO[fam]==null?65:DO[fam];

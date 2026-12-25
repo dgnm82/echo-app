@@ -49,6 +49,15 @@
       "a4",
       "b4",
       "d5"
+    ],
+    "glimmerlings": [
+      "e4",
+      "f#4",
+      "g#4",
+      "a#4",
+      "b4",
+      "c#5",
+      "e5"
     ]
   },
   "fx_particle_sheet": {
@@ -5656,6 +5665,726 @@
         "degrees": [
           2,
           6
+        ]
+      }
+    ],
+    "crystal_grotto": [
+      {
+        "id": "grotto_chime",
+        "label": "Singing Crystal Chime",
+        "kind": "bell",
+        "wp": null,
+        "x": 16,
+        "y": 180,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 16,
+          "y": 180,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 5,
+          "y": 45,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 11,
+          "y": 90,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "e4",
+          "b4"
+        ],
+        "scientific_pitches": [
+          "E4",
+          "B4"
+        ],
+        "midi": [
+          64,
+          71
+        ],
+        "hz": [
+          329.63,
+          493.88
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          1,
+          5
+        ]
+      },
+      {
+        "id": "grotto_lantern",
+        "label": "Little Gem Lantern",
+        "kind": "lantern",
+        "wp": null,
+        "x": 140,
+        "y": 190,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 140,
+          "y": 190,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 47,
+          "y": 48,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 93,
+          "y": 95,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "g#4",
+          "c#5"
+        ],
+        "scientific_pitches": [
+          "G#4",
+          "C#5"
+        ],
+        "midi": [
+          68,
+          73
+        ],
+        "hz": [
+          415.3,
+          554.37
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          3,
+          6
+        ]
+      },
+      {
+        "id": "grotto_shroom",
+        "label": "Glow-Mushroom Bell",
+        "kind": "mushroom",
+        "wp": null,
+        "x": 24,
+        "y": 300,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 24,
+          "y": 300,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 8,
+          "y": 75,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 16,
+          "y": 150,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "f#4",
+          "a#4"
+        ],
+        "scientific_pitches": [
+          "F#4",
+          "A#4"
+        ],
+        "midi": [
+          66,
+          70
+        ],
+        "hz": [
+          369.99,
+          466.16
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          2,
+          4
+        ]
+      },
+      {
+        "id": "grotto_pool",
+        "label": "Rippling Crystal Pool",
+        "kind": "flower",
+        "wp": null,
+        "x": 84,
+        "y": 300,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 84,
+          "y": 300,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 28,
+          "y": 75,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 56,
+          "y": 150,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "b4",
+          "e5"
+        ],
+        "scientific_pitches": [
+          "B4",
+          "E5"
+        ],
+        "midi": [
+          71,
+          76
+        ],
+        "hz": [
+          493.88,
+          659.26
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          5,
+          8
+        ]
+      }
+    ],
+    "glowshroom_tunnel": [
+      {
+        "id": "tunnel_shroom_l",
+        "label": "Giant Glow-Mushroom",
+        "kind": "lantern",
+        "wp": null,
+        "x": 40,
+        "y": 190,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 40,
+          "y": 190,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 13,
+          "y": 48,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 27,
+          "y": 95,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "e4",
+          "g#4"
+        ],
+        "scientific_pitches": [
+          "E4",
+          "G#4"
+        ],
+        "midi": [
+          64,
+          68
+        ],
+        "hz": [
+          329.63,
+          415.3
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          1,
+          3
+        ]
+      },
+      {
+        "id": "tunnel_lantern",
+        "label": "Tunnel Gem Lantern",
+        "kind": "lantern",
+        "wp": null,
+        "x": 120,
+        "y": 186,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 120,
+          "y": 186,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 40,
+          "y": 46,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 80,
+          "y": 93,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "b4",
+          "c#5"
+        ],
+        "scientific_pitches": [
+          "B4",
+          "C#5"
+        ],
+        "midi": [
+          71,
+          73
+        ],
+        "hz": [
+          493.88,
+          554.37
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          5,
+          6
+        ]
+      },
+      {
+        "id": "tunnel_chime",
+        "label": "Crystal Wind Chime",
+        "kind": "bell",
+        "wp": null,
+        "x": 150,
+        "y": 298,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 150,
+          "y": 298,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 50,
+          "y": 74,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 100,
+          "y": 149,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "f#4",
+          "c#5"
+        ],
+        "scientific_pitches": [
+          "F#4",
+          "C#5"
+        ],
+        "midi": [
+          66,
+          73
+        ],
+        "hz": [
+          369.99,
+          554.37
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          2,
+          6
+        ]
+      },
+      {
+        "id": "tunnel_pool",
+        "label": "Drip-Drop Puddle",
+        "kind": "flower",
+        "wp": null,
+        "x": 30,
+        "y": 296,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 30,
+          "y": 296,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 10,
+          "y": 74,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 20,
+          "y": 148,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "a#4",
+          "e5"
+        ],
+        "scientific_pitches": [
+          "A#4",
+          "E5"
+        ],
+        "midi": [
+          70,
+          76
+        ],
+        "hz": [
+          466.16,
+          659.26
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          4,
+          8
+        ]
+      }
+    ],
+    "underground_lake": [
+      {
+        "id": "lake_island",
+        "label": "Crystal Island Spire",
+        "kind": "bell",
+        "wp": null,
+        "x": 96,
+        "y": 214,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 96,
+          "y": 214,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 32,
+          "y": 54,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 64,
+          "y": 107,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "e4",
+          "b4"
+        ],
+        "scientific_pitches": [
+          "E4",
+          "B4"
+        ],
+        "midi": [
+          64,
+          71
+        ],
+        "hz": [
+          329.63,
+          493.88
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          1,
+          5
+        ]
+      },
+      {
+        "id": "lake_lantern",
+        "label": "Shore Gem Lantern",
+        "kind": "lantern",
+        "wp": null,
+        "x": 20,
+        "y": 186,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 20,
+          "y": 186,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 7,
+          "y": 46,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 13,
+          "y": 93,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "g#4",
+          "e5"
+        ],
+        "scientific_pitches": [
+          "G#4",
+          "E5"
+        ],
+        "midi": [
+          68,
+          76
+        ],
+        "hz": [
+          415.3,
+          659.26
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "overlay": false,
+        "degrees": [
+          3,
+          8
+        ]
+      },
+      {
+        "id": "lake_shroom",
+        "label": "Lakeside Glow-Mushroom",
+        "kind": "mushroom",
+        "wp": null,
+        "x": 150,
+        "y": 298,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 150,
+          "y": 298,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 50,
+          "y": 74,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 100,
+          "y": 149,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "f#4",
+          "b4"
+        ],
+        "scientific_pitches": [
+          "F#4",
+          "B4"
+        ],
+        "midi": [
+          66,
+          71
+        ],
+        "hz": [
+          369.99,
+          493.88
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          2,
+          5
+        ]
+      },
+      {
+        "id": "lake_ripple",
+        "label": "Moon-Ripple Pool",
+        "kind": "flower",
+        "wp": null,
+        "x": 40,
+        "y": 300,
+        "w": 16,
+        "h": 16,
+        "phone": {
+          "x": 40,
+          "y": 300,
+          "w": 16,
+          "h": 16
+        },
+        "hh": {
+          "x": 13,
+          "y": 75,
+          "w": 8,
+          "h": 8
+        },
+        "hh_120x160": {
+          "x": 27,
+          "y": 150,
+          "w": 14,
+          "h": 14
+        },
+        "notes": [
+          "c#5",
+          "e5"
+        ],
+        "scientific_pitches": [
+          "C#5",
+          "E5"
+        ],
+        "midi": [
+          73,
+          76
+        ],
+        "hz": [
+          554.37,
+          659.26
+        ],
+        "key": "E Lydian",
+        "instrument": "celesta_glass",
+        "sprite": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+        "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+        "frame_wh": [
+          16,
+          16
+        ],
+        "frames": 3,
+        "degrees": [
+          6,
+          8
         ]
       }
     ],
@@ -11676,6 +12405,726 @@
       "degrees": [
         2,
         6
+      ]
+    }
+  ],
+  "crystal_grotto": [
+    {
+      "id": "grotto_chime",
+      "label": "Singing Crystal Chime",
+      "kind": "bell",
+      "wp": null,
+      "x": 16,
+      "y": 180,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 16,
+        "y": 180,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 5,
+        "y": 45,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 11,
+        "y": 90,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "e4",
+        "b4"
+      ],
+      "scientific_pitches": [
+        "E4",
+        "B4"
+      ],
+      "midi": [
+        64,
+        71
+      ],
+      "hz": [
+        329.63,
+        493.88
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "grotto_lantern",
+      "label": "Little Gem Lantern",
+      "kind": "lantern",
+      "wp": null,
+      "x": 140,
+      "y": 190,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 140,
+        "y": 190,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 47,
+        "y": 48,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 93,
+        "y": 95,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "g#4",
+        "c#5"
+      ],
+      "scientific_pitches": [
+        "G#4",
+        "C#5"
+      ],
+      "midi": [
+        68,
+        73
+      ],
+      "hz": [
+        415.3,
+        554.37
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        3,
+        6
+      ]
+    },
+    {
+      "id": "grotto_shroom",
+      "label": "Glow-Mushroom Bell",
+      "kind": "mushroom",
+      "wp": null,
+      "x": 24,
+      "y": 300,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 24,
+        "y": 300,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 8,
+        "y": 75,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 16,
+        "y": 150,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "f#4",
+        "a#4"
+      ],
+      "scientific_pitches": [
+        "F#4",
+        "A#4"
+      ],
+      "midi": [
+        66,
+        70
+      ],
+      "hz": [
+        369.99,
+        466.16
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        2,
+        4
+      ]
+    },
+    {
+      "id": "grotto_pool",
+      "label": "Rippling Crystal Pool",
+      "kind": "flower",
+      "wp": null,
+      "x": 84,
+      "y": 300,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 84,
+        "y": 300,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 28,
+        "y": 75,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 56,
+        "y": 150,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "b4",
+        "e5"
+      ],
+      "scientific_pitches": [
+        "B4",
+        "E5"
+      ],
+      "midi": [
+        71,
+        76
+      ],
+      "hz": [
+        493.88,
+        659.26
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        5,
+        8
+      ]
+    }
+  ],
+  "glowshroom_tunnel": [
+    {
+      "id": "tunnel_shroom_l",
+      "label": "Giant Glow-Mushroom",
+      "kind": "lantern",
+      "wp": null,
+      "x": 40,
+      "y": 190,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 40,
+        "y": 190,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 13,
+        "y": 48,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 27,
+        "y": 95,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "e4",
+        "g#4"
+      ],
+      "scientific_pitches": [
+        "E4",
+        "G#4"
+      ],
+      "midi": [
+        64,
+        68
+      ],
+      "hz": [
+        329.63,
+        415.3
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        1,
+        3
+      ]
+    },
+    {
+      "id": "tunnel_lantern",
+      "label": "Tunnel Gem Lantern",
+      "kind": "lantern",
+      "wp": null,
+      "x": 120,
+      "y": 186,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 120,
+        "y": 186,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 40,
+        "y": 46,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 80,
+        "y": 93,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "b4",
+        "c#5"
+      ],
+      "scientific_pitches": [
+        "B4",
+        "C#5"
+      ],
+      "midi": [
+        71,
+        73
+      ],
+      "hz": [
+        493.88,
+        554.37
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        5,
+        6
+      ]
+    },
+    {
+      "id": "tunnel_chime",
+      "label": "Crystal Wind Chime",
+      "kind": "bell",
+      "wp": null,
+      "x": 150,
+      "y": 298,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 150,
+        "y": 298,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 50,
+        "y": 74,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 100,
+        "y": 149,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "f#4",
+        "c#5"
+      ],
+      "scientific_pitches": [
+        "F#4",
+        "C#5"
+      ],
+      "midi": [
+        66,
+        73
+      ],
+      "hz": [
+        369.99,
+        554.37
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        2,
+        6
+      ]
+    },
+    {
+      "id": "tunnel_pool",
+      "label": "Drip-Drop Puddle",
+      "kind": "flower",
+      "wp": null,
+      "x": 30,
+      "y": 296,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 30,
+        "y": 296,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 10,
+        "y": 74,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 20,
+        "y": 148,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "a#4",
+        "e5"
+      ],
+      "scientific_pitches": [
+        "A#4",
+        "E5"
+      ],
+      "midi": [
+        70,
+        76
+      ],
+      "hz": [
+        466.16,
+        659.26
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        4,
+        8
+      ]
+    }
+  ],
+  "underground_lake": [
+    {
+      "id": "lake_island",
+      "label": "Crystal Island Spire",
+      "kind": "bell",
+      "wp": null,
+      "x": 96,
+      "y": 214,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 96,
+        "y": 214,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 32,
+        "y": 54,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 64,
+        "y": 107,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "e4",
+        "b4"
+      ],
+      "scientific_pitches": [
+        "E4",
+        "B4"
+      ],
+      "midi": [
+        64,
+        71
+      ],
+      "hz": [
+        329.63,
+        493.88
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_chime_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_chime_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "lake_lantern",
+      "label": "Shore Gem Lantern",
+      "kind": "lantern",
+      "wp": null,
+      "x": 20,
+      "y": 186,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 20,
+        "y": 186,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 7,
+        "y": 46,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 13,
+        "y": 93,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "g#4",
+        "e5"
+      ],
+      "scientific_pitches": [
+        "G#4",
+        "E5"
+      ],
+      "midi": [
+        68,
+        76
+      ],
+      "hz": [
+        415.3,
+        659.26
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_lantern_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_lantern_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "overlay": false,
+      "degrees": [
+        3,
+        8
+      ]
+    },
+    {
+      "id": "lake_shroom",
+      "label": "Lakeside Glow-Mushroom",
+      "kind": "mushroom",
+      "wp": null,
+      "x": 150,
+      "y": 298,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 150,
+        "y": 298,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 50,
+        "y": 74,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 100,
+        "y": 149,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "f#4",
+        "b4"
+      ],
+      "scientific_pitches": [
+        "F#4",
+        "B4"
+      ],
+      "midi": [
+        66,
+        71
+      ],
+      "hz": [
+        369.99,
+        493.88
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_shroom_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_shroom_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        2,
+        5
+      ]
+    },
+    {
+      "id": "lake_ripple",
+      "label": "Moon-Ripple Pool",
+      "kind": "flower",
+      "wp": null,
+      "x": 40,
+      "y": 300,
+      "w": 16,
+      "h": 16,
+      "phone": {
+        "x": 40,
+        "y": 300,
+        "w": 16,
+        "h": 16
+      },
+      "hh": {
+        "x": 13,
+        "y": 75,
+        "w": 8,
+        "h": 8
+      },
+      "hh_120x160": {
+        "x": 27,
+        "y": 150,
+        "w": 14,
+        "h": 14
+      },
+      "notes": [
+        "c#5",
+        "e5"
+      ],
+      "scientific_pitches": [
+        "C#5",
+        "E5"
+      ],
+      "midi": [
+        73,
+        76
+      ],
+      "hz": [
+        554.37,
+        659.26
+      ],
+      "key": "E Lydian",
+      "instrument": "celesta_glass",
+      "sprite": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_day": "px/scenes/fx/cavern_pool_day.png",
+      "fx_strip_twi": "px/scenes/fx/cavern_pool_twi.png",
+      "frame_wh": [
+        16,
+        16
+      ],
+      "frames": 3,
+      "degrees": [
+        6,
+        8
       ]
     }
   ],

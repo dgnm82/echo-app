@@ -90,9 +90,9 @@ async def adopt(pg,w,big):
   await pg.wait_for_selector('.orfamcard,#orcamctl:not([hidden]) #orpick',timeout=15000)
   if await pg.locator('#orcamctl:not([hidden]) #orpick').count(): await T(pg,'#orpick')
   fams=await pg.evaluate("[...document.querySelectorAll('.orfamcard')].map(e=>e.dataset.f)")
-  check('tidelings' in fams and len(fams)==5,f'{w}: picker shows 5 family cards incl. Tidelings {fams}')
+  check('tidelings' in fams and len(fams)==6,f'{w}: picker shows 6 family cards incl. Tidelings (Wave 6C: + Glimmerlings) {fams}')
   fl=await pg.evaluate("(()=>{const c=[...document.querySelectorAll('.orfamcard')].map(e=>e.getBoundingClientRect()),n=document.getElementById('ornext');const nb=n&&n.getBoundingClientRect();return {last:Math.round(Math.max(...c.map(r=>r.bottom))),next:nb?Math.round(nb.top):null}})()")
-  check(fl['next'] is None or fl['last']<=fl['next'],f'{w}: the 5 family cards end above the Next button ({fl})')
+  check(fl['next'] is None or fl['last']<=fl['next'],f'{w}: the 6 family cards end above the Next button ({fl})')
   await screen(pg,f'{w} family picker')
   await pg.screenshot(path=f'{OUT}/family_picker_{w}.png')
   await to_family(pg,'tidelings')
@@ -296,7 +296,8 @@ async def main():
   httpd=RS(('127.0.0.1',PORT),H); threading.Thread(target=httpd.serve_forever,daemon=True).start()
   async with async_playwright() as p:
     br=await p.chromium.launch(executable_path='/usr/bin/google-chrome',headless=True,args=['--headless=new','--no-sandbox','--autoplay-policy=no-user-gesture-required'])
-    for (w,h) in SIZES:
+    only=[s for s in SIZES if len(sys.argv)<2 or f'{s[0]}x{s[1]}' in sys.argv[1:]]
+    for (w,h) in only:
       print(f'== {w}x{h}'); await run_one(br,w,h)
     await br.close()
   httpd.shutdown()

@@ -88,7 +88,7 @@ const TAXONOMY={
   raccoon:['fox'],squirrel:['fox'],'fox squirrel':['fox'],'lesser panda':['fox'],'red panda':['fox'],
   deer:['fox'],marmot:['fox'],beaver:['fox'],badger:['fox'],otter:['sea_otter'],skunk:['fox'],weasel:['fox'],mink:['fox'],'black-footed ferret':['fox'],
   rabbit:['bunny'],'wood rabbit':['bunny'],hare:['bunny'],angora:['bunny'],bunny:['bunny'],hamster:['cat'],'guinea pig':['cat'],
-  bat:['owl'],butterfly:['bird'],monarch:['bird'],'cabbage butterfly':['bird'],'sulphur butterfly':['bird'],
+  bat:['crystal_bat'],butterfly:['bird'],monarch:['bird'],'cabbage butterfly':['bird'],'sulphur butterfly':['bird'],
   // Wave 6 farm animals -> the Cloverkin roster (lamb, piglet, highland_cow, pony, goat, bunny, donkey)
   horse:['pony'],sorrel:['pony'],pony:['pony'],foal:['pony'],cow:['highland_cow'],ox:['highland_cow'],calf:['highland_cow'],cattle:['highland_cow'],'water buffalo':['highland_cow'],
   sheep:['lamb'],lamb:['lamb'],ram:['lamb'],bighorn:['lamb'],pig:['piglet'],piglet:['piglet'],hog:['piglet'],'wild boar':['piglet'],
@@ -99,6 +99,12 @@ const TAXONOMY={
   'sea turtle':['sea_turtle'],'loggerhead':['sea_turtle'],'leatherback turtle':['sea_turtle'],'mud turtle':['sea_turtle'],terrapin:['sea_turtle'],turtle:['sea_turtle'],tortoise:['sea_turtle'],
   octopus:['octopus'],devilfish:['octopus'],squid:['octopus'],'sea horse':['seahorse'],seahorse:['seahorse'],
   'hermit crab':['hermit_crab'],crab:['hermit_crab'],'rock crab':['hermit_crab'],'fiddler crab':['hermit_crab'],'dungeness crab':['hermit_crab'],'king crab':['hermit_crab'],
+  // Wave 6C cave animals -> the Glimmerlings roster (glow_axolotl, crystal_bat, gem_gecko, crystal_hedgehog, quartz_mole, glow_beetle, opal_snail, lumen_moth)
+  axolotl:['glow_axolotl'],'common newt':['glow_axolotl'],newt:['glow_axolotl'],eft:['glow_axolotl'],salamander:['glow_axolotl'],'spotted salamander':['glow_axolotl'],'european fire salamander':['glow_axolotl'],
+  'fruit bat':['crystal_bat'],'flying fox':['crystal_bat'],gecko:['gem_gecko'],'banded gecko':['gem_gecko'],lizard:['gem_gecko'],'alligator lizard':['gem_gecko'],'green lizard':['gem_gecko'],'whiptail lizard':['gem_gecko'],anole:['gem_gecko'],'american chameleon':['gem_gecko'],
+  hedgehog:['crystal_hedgehog'],porcupine:['crystal_hedgehog'],echidna:['crystal_hedgehog'],mole:['quartz_mole'],shrew:['quartz_mole'],'star-nosed mole':['quartz_mole'],
+  beetle:['glow_beetle'],'ground beetle':['glow_beetle'],'leaf beetle':['glow_beetle'],'dung beetle':['glow_beetle'],'rhinoceros beetle':['glow_beetle'],'long-horned beetle':['glow_beetle'],ladybug:['glow_beetle'],ladybird:['glow_beetle'],firefly:['glow_beetle'],
+  snail:['opal_snail'],slug:['opal_snail'],'sea slug':['opal_snail'],moth:['lumen_moth'],'luna moth':['lumen_moth'],'atlas moth':['lumen_moth'],
   'stuffed animal':[],plush:[],toy:[]};
 // Non-animal labels that contain animal words as substrings/compounds — never match these.
 const NON_ANIMAL_BLOCK=new Set([
@@ -138,6 +144,15 @@ const KEYWORD_RULES=[
   [/\b(?:turtle|tortoise|terrapin)\b/,'sea_turtle'],
   [/\b(?:octopus|squid)\b/,'octopus'],
   [/\b(?:crab)\b/,'hermit_crab'],
+  [/\b(?:axolotl|newt|eft|salamander)\b/,'glow_axolotl'],
+  [/\b(?:bat|fruit bat|flying fox)\b/,'crystal_bat'],
+  [/\b(?:gecko|lizard|anole|chameleon|skink)\b/,'gem_gecko'],
+  [/\b(?:hedgehog|porcupine|echidna)\b/,'crystal_hedgehog'],
+  [/\b(?:mole|shrew)\b/,'quartz_mole'],
+  [/\b(?:beetle|ladybug|ladybird|firefly|lightning bug)\b/,'glow_beetle'],
+  [/\b(?:snail|slug)\b/,'opal_snail'],
+  [/\b(?:moth)\b/,'lumen_moth'],
+  [/\b(?:cave|cavern|crystal|crystals|gem|gems|geode|quartz|amethyst|stalactite|stalagmite)\b/,'glow_axolotl'],
   [/\b(?:squirrel|raccoon|deer|badger|beaver)\b/,'fox'],
   [/\b(?:rabbit|hare|bunny)\b/,'bunny'],
   [/\b(?:hamster|guinea pig)\b/,'cat'],

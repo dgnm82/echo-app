@@ -88,7 +88,7 @@ async def adopt(pg,w,big):
   await pg.wait_for_selector('.orfamcard,#orcamctl:not([hidden]) #orpick',timeout=15000)
   if await pg.locator('#orcamctl:not([hidden]) #orpick').count(): await T(pg,'#orpick')
   fams=await pg.evaluate("[...document.querySelectorAll('.orfamcard')].map(e=>e.dataset.f)")
-  check('cloverkin' in fams and len(fams)==5 and 'tidelings' in fams,f'{w}: picker shows 5 family cards incl. Cloverkin + Tidelings {fams}')
+  check('cloverkin' in fams and len(fams)==6 and 'tidelings' in fams and 'glimmerlings' in fams,f'{w}: picker shows 6 family cards incl. Cloverkin + Tidelings + Glimmerlings {fams}')
   await screen(pg,f'{w} family picker')
   await to_family(pg,'cloverkin')
   an=await pg.evaluate("[...document.querySelectorAll('.orcard[data-a]')].map(e=>e.dataset.a)")

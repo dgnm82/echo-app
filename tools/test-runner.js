@@ -48,4 +48,27 @@ const pilot=(g)=>{const c=R.core(g);for(const o of g.obs){const sx=o.x-g.dist;if
  ok(same,'beat-lock off (switch off or no loop) = identical spawns');
  {B.on=true;const a=sim('standard',3,{spb,off:0},60),b=sim('standard',3,{spb,off:0},60);ok(pos(a)===pos(b),'beat-lock seeded replay')}
  {const g=R.create({kind:'glide',seed:2,beat:{spb,off:0}}),h=R.create({kind:'glide',seed:2});for(let i=0;i<1800;i++){R.step(g,1/60);R.step(h,1/60)}ok(g.obs.map(o=>o.x).join()===h.obs.map(o=>o.x).join(),'Moonlight Glide is not beat-locked')}}
+// ---------------- Wave 6C: Glimmerlings Crystal-Rail Dash (tap = bounce, hold = glide, one-way crystal rails, gem springs, crystal bumps)
+{ok(R.modeFor({family:'glimmerlings'})==='glimmerlings'&&R.FAMILY_MODES.glimmerlings==='glimmerlings','glim: family -> Crystal-Rail Dash mode');
+ ok(R.create({family:'glimmerlings',ageBand:'5-6'}).maxHits===5&&R.create({family:'glimmerlings',ageBand:'7-8'}).maxHits===3&&R.create({family:'glimmerlings',ageBand:'9-10'}).maxHits===3,'glim: 5 hits for 5-6, 3 hits for older kids');
+ const apex=(lv,hold)=>{const g=R.create({family:'glimmerlings',level:lv,seed:1});g.nextObs=1e9;R.press(g);if(!hold)R.release(g);let m=0;for(let i=0;i<180;i++){R.step(g,1/60);m=Math.max(m,R.G.FEET-g.y)}return m};
+ for(const lv of ['easy','standard','bigkid']){const t=apex(lv,false),h=apex(lv,true);ok(t>56&&t<70&&h>84&&h<100,'glim '+lv+': tap bounce '+t.toFixed(0)+' px clears the low rail (48), hold '+h.toFixed(0)+' px clears the high rail (76)')}
+ {const fall=hold=>{const g=R.create({family:'glimmerlings',seed:1});g.nextObs=1e9;R.press(g);if(!hold)R.release(g);let t=0;for(let i=0;i<600&&(t===0||g.air);i++){R.step(g,1/60);t=i}return t};ok(fall(true)>fall(false)*1.6,'glim: holding = a slow glimmer glide (longer air time)')}
+ const rail=(h,hold,lv)=>{const g=R.create({family:'glimmerlings',seed:9,level:lv||'standard'});g.nextObs=1e9;g.nextTre=1e9;g.obs=[{type:'ledge',plat:1,w:96,h:10,x:R.RX+60,y:R.G.FEET-h}];const ev=[];let p=false,onRail=0;
+   for(let i=0;i<300;i++){const o=g.obs[0];if(!p&&o&&o.x-g.dist-R.RX<g.speed*.35){R.press(g);p=true;if(!hold)R.release(g)}if(hold&&g.held&&g.ledge)R.release(g);R.step(g,1/60);if(g.ledge)onRail++;ev.push(...R.take(g))}return {g,ev,onRail}};
+ for(const lv of ['easy','standard','bigkid']){const a=rail(48,false,lv),b=rail(76,true,lv);const ta=a.ev.map(e=>e.type),tb=b.ev.map(e=>e.type);
+   ok(ta.includes('ring')&&ta.indexOf('ring')<ta.lastIndexOf('land')&&a.onRail>10&&a.g.y===R.G.FEET&&!ta.includes('hit'),lv+' glim: tap onto the low rail rings, rides it, runs off the end and lands');
+   ok(tb.includes('ring')&&b.onRail>10&&!tb.includes('hit'),lv+' glim: hold up onto the high rail rings')}
+ {const g=R.create({family:'glimmerlings',seed:9});g.nextObs=1e9;g.obs=[{type:'ledge',plat:1,w:96,h:10,x:R.RX-20,y:R.G.FEET-48}];const ev=[];for(let i=0;i<120;i++){R.step(g,1/60);ev.push(...R.take(g))}
+  ok(!ev.some(e=>e.type==='hit'||e.type==='ring'||e.type==='bump')&&g.hitsLeft===g.maxHits&&g.cleared===0,'glim: running under a rail is never a bump (one-way platform, not counted as an obstacle)')}
+ {const g=R.create({family:'glimmerlings',seed:9});g.nextObs=1e9;g.obs=[{type:'gemspring',w:30,h:16,spring:1,x:R.RX+30,y:R.G.FEET-16}];const ev=[];for(let i=0;i<90;i++){R.step(g,1/60);ev.push(...R.take(g))}
+  ok(ev.some(e=>e.type==='boing')&&!ev.some(e=>e.type==='hit')&&g.hitsLeft===g.maxHits,'glim: a gem spring is a free boing')}
+ {const g=R.create({family:'glimmerlings',seed:9,ageBand:'7-8'});g.nextObs=1e9;g.obs=[{type:'crystals',w:24,h:24,x:R.RX+30,y:R.G.FEET-24}];const ev=[];for(let i=0;i<90;i++){R.step(g,1/60);ev.push(...R.take(g))}
+  ok(ev.some(e=>e.type==='hit')&&g.hitsLeft===2,'glim: crystals on the cave floor are a bump')}
+ {const [g,ev]=run({family:'glimmerlings',ageBand:'7-8',seed:4},240);const T=ev.map(e=>e.type);ok(g.phase==='done'&&T.filter(t=>t==='hit').length===2&&T.includes('bump')&&T.includes('end'),'glim: an idle run ends after 3 bumps')}
+ {let burst=false,rings=0,notes=0;for(let s=1;s<=6;s++){const [g,ev]=run({family:'glimmerlings',ageBand:'5-6',seed:s},90,(g)=>{const c=R.core(g);for(const o of g.obs){if(o.pushed||o.plat)continue;const sx=o.x-g.dist;if(sx>c.x+c.w&&sx-(c.x+c.w)<g.speed*.16&&!g.air)R.press(g)}if(g.held&&!g.air)R.release(g);const L=g.obs.find(o=>o.plat&&o.x-g.dist-R.RX>0&&o.x-g.dist-R.RX<g.speed*.35);if(L&&!g.air&&!g.held){R.press(g);if(L.y>R.G.FEET-60)R.release(g)}});
+   burst=burst||ev.some(e=>e.type==='burst');rings+=ev.filter(e=>e.type==='ring').length;notes+=ev.filter(e=>e.type==='note').length}
+  ok(burst&&rings>=3&&notes>=30,'glim autopilot: rails ring ('+rings+'), notes ('+notes+'), a 10-note burst')}
+ {const sp=[];const gl=R.create({family:'glimmerlings',seed:2});for(let i=0;i<60*120;i++){R.step(gl,1/60);for(const o of gl.obs)if(!sp.includes(o))sp.push(o)}
+  ok(sp.some(o=>o.type==='ledge')&&sp.some(o=>o.type==='gemspring')&&sp.some(o=>o.type==='crystals')&&sp.filter(o=>o.plat).every(o=>o.y===R.G.FEET-48||o.y===R.G.FEET-76),'glim: the cave spawns rails (48 / 76 px), gem springs and crystal clusters')}}
 console.log(`${pass}/${pass+fail} runner tests passed`);if(fail)process.exit(1)

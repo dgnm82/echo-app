@@ -960,6 +960,78 @@
    "key": "D major",
    "bpm": 88,
    "character": "steel pan + marimba farewell, glass sparkle for octopus / seahorse (tools/synth_tidelings_audio.py)"
+  },
+  {
+   "animal": "glow_axolotl",
+   "file": "goodbye_glow_axolotl",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "crystal_bat",
+   "file": "goodbye_crystal_bat",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "gem_gecko",
+   "file": "goodbye_gem_gecko",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "crystal_hedgehog",
+   "file": "goodbye_crystal_hedgehog",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "quartz_mole",
+   "file": "goodbye_quartz_mole",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "glow_beetle",
+   "file": "goodbye_glow_beetle",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "opal_snail",
+   "file": "goodbye_opal_snail",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
+  },
+  {
+   "animal": "lumen_moth",
+   "file": "goodbye_lumen_moth",
+   "family": "Glimmerlings",
+   "palette": "glimmerlings",
+   "key": "E Lydian",
+   "bpm": 88,
+   "character": "celesta + harp farewell, glass shimmer for the bat / moth (tools/synth_glimmerlings_audio.py)"
   }
  ]
 }

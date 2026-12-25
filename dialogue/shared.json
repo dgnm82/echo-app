@@ -272,6 +272,10 @@
       {
         "text": "Swim to the tide pool together",
         "expr": "happy"
+      },
+      {
+        "text": "Walk to the crystal cave together",
+        "expr": "happy"
       }
     ],
     "ui_choice_ask": [
@@ -389,6 +393,10 @@
       },
       {
         "text": "Song shell from {name}",
+        "expr": "happy"
+      },
+      {
+        "text": "Song crystal from {name}",
         "expr": "happy"
       }
     ],

@@ -40,9 +40,25 @@ function drawSea(dt,night){const low=lowFx();
     else if(p.k==='g'){const a=Math.max(0,Math.sin(p.ph));if(a<.15)continue;cx.globalAlpha=(night?.35:.85)*a;cx.fillStyle=night?'#CFE6FF':'#FFFFFF';cx.fillRect(x,y,p.w,1)}   // water shimmer glint
     else{const a=.45+.55*(.5+.5*Math.sin(p.ph));cx.globalAlpha=a*.5;cx.fillStyle='#3FF2D8';cx.fillRect(x-1,y-1,4,4);cx.globalAlpha=a;cx.fillStyle='#C8FFF6';cx.fillRect(x,y,2,2)}}   // bioluminescence
   cx.globalAlpha=1}
+// Wave 6C: the Glimmerlings cavern (den data-set 'cavern') is indoors, so the season's weather stays outside: instead, soft glow
+// motes drift up through the cave, prism glints twinkle on the crystal walls (#sc y 40..150) and light shimmers on the reflecting
+// pool (#sc y 155..175); at night the motes glow brighter and the night sparks become crystal sparks
+const POOL_TOP=155,POOL_BOT=175,CAVE_C=['#9FF0E8','#D8B8FF','#FFC8E4'],PRISM=['#FFD6F4','#C9F6FF','#FFF3B0','#D8FFE6','#E6D8FF'];let cave=[],caveOn=false;
+function seedCave(night){cave=[];if(!caveOn)return;const low=lowFx();
+  for(let i=0;i<(low?3:(night?9:7));i++)cave.push({k:'m',x:6+Math.random()*168,y:30+Math.random()*220,vy:-(2+Math.random()*3),ph:Math.random()*6.28,c:CAVE_C[i%3]});
+  for(let i=0;i<(low?2:6);i++)cave.push({k:'p',x:8+Math.random()*164,y:40+Math.random()*110,ph:Math.random()*6.28,c:PRISM[i%PRISM.length]});
+  for(let i=0;i<(low?2:7);i++)cave.push({k:'g',x:30+Math.random()*120,y:POOL_TOP+3+Math.random()*(POOL_BOT-POOL_TOP-6),ph:Math.random()*6.28,w:2+(i%2)})}
+function drawCave(dt,night){const low=lowFx();
+  for(const p of cave){if(!low){p.ph+=dt*(p.k==='p'?1.3:p.k==='g'?2.2:1.5);if(p.k==='m'){p.y+=p.vy*dt;p.x+=Math.sin(p.ph)*2.5*dt;if(p.y<24){p.y=250;p.x=6+Math.random()*168}}}
+    const x=Math.round(p.x),y=Math.round(p.y);
+    if(p.k==='m'){const a=.45+.55*(.5+.5*Math.sin(p.ph*1.4));cx.globalAlpha=a*(night?.55:.35);cx.fillStyle=p.c;cx.fillRect(x-1,y-1,4,4);cx.globalAlpha=a*(night?1:.8);cx.fillStyle=night?'#FFFFFF':p.c;cx.fillRect(x,y,2,2)}   // glow mote
+    else if(p.k==='p'){const a=Math.sin(p.ph);if(a<.2)continue;cx.globalAlpha=(night?.75:.95)*a;cx.fillStyle=p.c;   // prism glint: a little four-point twinkle
+      cx.fillRect(x,y-2,1,5);cx.fillRect(x-2,y,5,1);cx.fillStyle='#FFFFFF';cx.fillRect(x,y,1,1)}
+    else{const a=Math.max(0,Math.sin(p.ph));if(a<.15)continue;cx.globalAlpha=(night?.45:.8)*a;cx.fillStyle=night?'#CFE6FF':'#FFFFFF';cx.fillRect(x,y,p.w,1)}}   // pool shimmer
+  cx.globalAlpha=1}
 function seedParts(se,night){
-  seedSea(night);
-  parts=[];const low=lowFx();let n=COUNT[se]||0;
+  seedSea(night);seedCave(night);
+  parts=[];const low=lowFx();let n=caveOn?0:(COUNT[se]||0);   // the cavern shows cave motes instead of the season's weather
   if(se==='summer'&&night)n=0;            // summer motes are sunlit: daytime only
   if(low)n=Math.min(n,3);
   for(let i=0;i<n;i++){
@@ -73,6 +89,7 @@ function drawParts(dt,se,night){
   }
   cx.globalAlpha=1;
   if(sea.length)drawSea(dt,night);
+  if(cave.length)drawCave(dt,night);
 }
 
 // fireflies: positions in #sc px, on the grass beside the Echo.
@@ -83,7 +100,7 @@ const FLY_BANDS=[[2,64-FLY_SIZE],[116,178-FLY_SIZE]];   // [lo, hi] for the left
 function mountFlies(on){
   if(!on){if(flyWrap){flyWrap.remove();flyWrap=null}flies=[];return}
   if(flyWrap&&flyWrap.parentNode===sc)return;
-  flyWrap=D.createElement('div');flyWrap.className='g3flies'+(seaOn?' sea':'');flyWrap.setAttribute('aria-hidden','false');
+  flyWrap=D.createElement('div');flyWrap.className='g3flies'+(seaOn?' sea':caveOn?' cave':'');flyWrap.setAttribute('aria-hidden','false');
   flies=[];
   for(let i=0;i<FLY_N;i++){
     const b=D.createElement('button');b.type='button';b.className='g3fly';b.tabIndex=-1;b.setAttribute('aria-label','Firefly '+(i+1));
@@ -103,10 +120,10 @@ function stepFlies(dt){if(lowFx())return;for(const f of flies){f.ph+=dt*1.6;f.ph
   if(f.y<FLY_TOP){f.y=FLY_TOP;f.vy=Math.abs(f.vy)}if(f.y>FLY_BOT){f.y=FLY_BOT;f.vy=-Math.abs(f.vy)}
   placeFly(f)}}
 
-function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':k==='lamb'||k==='cloverkin'?'cloverkin':k==='otter'||k==='tidelings'?'tidelings':'slyte'}catch(e){return 'slyte'}}
+function fam(){try{const S=S_(),k=S&&S.kind;return k==='owl'||k==='whimber'?'whimber':k==='cat'||k==='twitchel'?'twitchel':k==='lamb'||k==='cloverkin'?'cloverkin':k==='otter'||k==='tidelings'?'tidelings':k==='axolotl'||k==='glimmerlings'?'glimmerlings':'slyte'}catch(e){return 'slyte'}}
 function chime(k){
   try{const M=W.Music;if(!M||!M.oneShot)return false;const f=fam(),H=W.ENV_HOTSPOTS;
-    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5'],cloverkin:['d5','e5','g5'],tidelings:['d5','e5','f#5']}[f];
+    const names={slyte:['e5','f#5','a5'],whimber:['f5','g5','bb5'],twitchel:['e5','g5','a5'],cloverkin:['d5','e5','g5'],tidelings:['d5','e5','f#5'],glimmerlings:['e5','f#5','b5']}[f];
     const nm=names[k%names.length];
     let sp=H&&H.closestSample?H.closestSample(f,nm):{sample:'notes/'+f+'_'+nm.replace('#','s'),rate:1};
     return !!M.oneShot(sp.sample,{vol:.3,rate:sp.rate||1})}catch(e){return false}   // oneShot returns null while music is muted
@@ -144,7 +161,7 @@ function sync(){
   const w=wrapOf(s),night=isNight(s),se=season(),key=[se,night?'n':'d',lowFx()?'l':'a',w.dataset.set||'',w.className].join('|');
   if(s!==sc||key!==mode){
     if(s!==sc){unmount();sc=s}
-    mode=key;seaOn=w.dataset.set==='cove';ensureCanvas();seedParts(se,night&&!isDusk(s));
+    mode=key;seaOn=w.dataset.set==='cove';caveOn=w.dataset.set==='cavern';ensureCanvas();seedParts(se,night&&!isDusk(s));
     cv.dataset.season=se;cv.dataset.night=night?'1':'0';
     mountFlies(night&&!w.classList.contains('room-wrap'));
     drawParts(0,se,night);
@@ -188,7 +205,7 @@ W.GFX3={SEASONS,seasonOfMonth,season,lowFx,trail,pulse,
   setSeason(s){seasonOv=SEASONS.includes(s)?s:null;mode='';sync();return season()},
   setNight(v){nightOv=v==null?null:!!v;mode='';sync();return nightOv},
   refresh(){mode='';sync()},
-  state(){return {season:season(),mounted:!!(cv&&cv.isConnected),particles:parts.length,sea:sea.length,night:!!(cv&&cv.dataset.night==='1'),
+  state(){return {season:season(),mounted:!!(cv&&cv.isConnected),particles:parts.length,sea:sea.length,cave:cave.length,night:!!(cv&&cv.dataset.night==='1'),
     fireflies:flies.filter(f=>f.el.isConnected).map(f=>({x:Math.round(f.x+11),y:Math.round(f.y+11)})),flyTaps,lastFly,trailCount,lastTrail,lowFx:lowFx()}},
   tapFirefly(i){const f=flies[i||0];if(!f)return null;tapFly(f);return lastFly}};
 })(typeof window!=='undefined'?window:globalThis);

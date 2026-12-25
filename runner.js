@@ -7,6 +7,9 @@
 //                           (land on or run into one = a free 'boing' that refreshes the double-hop and builds a combo); fences and puddles are the bumps
 //   'tidelings' (tidelings): Current Glide — hold = swim up, let go = drift down to the seabed; a clam vent's bubble column is a free
 //                           'whoosh' up (a boing); coral and kelp on the seabed and drifting jellyfish in open water are the bumps
+//   'glimmerlings' (glimmerlings): Crystal-Rail Dash — tap = a big crystal bounce, hold = glimmer glide (rise higher, fall slowly);
+//                           crystal-rail ledges are one-way platforms (land from above = a 'ring' note and a combo; run off the end = fall),
+//                           a gem spring is a free 'boing', and crystal clusters on the cave floor are the bumps
 // All 3 family modes have real run endings (5 hits for ageBand '5-6', 3 hits for '7-8'/'9-10'), brief invulnerability,
 // musical note arcs, 10-note burst, and Song Jar tune discovery. World px: 360x640, 1 m = 16 px.
 (function(W){
@@ -36,9 +39,12 @@ function lvFor(kind,level,o){const t=Object.assign({},((o&&o.T)||TUN).RUN[kind][
 function speedAt(L,m){return m<=L.dKid?L.v0+(L.vKid-L.v0)*m/L.dKid:Math.min(L.vMax,L.vKid+L.creep*(m-L.dKid)/100)}
 function two(L,m,a,b,c){const vAt=L.dKid+100*(L.vMax-L.vKid)/L.creep;if(m<=L.dKid)return L[a]+(L[b]-L[a])*m/L.dKid;const f=Math.min(1,(m-L.dKid)/(vAt-L.dKid));return L[b]+(L[c]-L[b])*f}
 const G={W:360,FEET:470,EX:40,TOP:42,HILL:528,OWL:40,CORE:[26,22]};
+// Crystal-Rail Dash (glimmerlings): a tap bounce peaks ~64 px (1.3x launch) so the low rail (48 px) is one tap; holding on the way up
+// (gravity x0.7) peaks ~90 px for the high rail (76 px); holding on the way down is the glimmer glide (gravity x0.3, fall capped)
+const GLIM_BOUNCE=1.3,GLIM_RISE=.7,GLIM_GLIDE=.3,GLIM_FALL=70,GLIM_LOW=48,GLIM_HIGH=76;
 function rng(s){let a=s>>>0||1;return()=>{a^=a<<13;a>>>=0;a^=a>>17;a^=a<<5;a>>>=0;return a/4294967296}}
 // Family runner mode dispatch: Purrling (twitchel), Wingsong (whimber = Tiny Wings), Howling (slyte = Dragon Hills)
-const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling',cloverkin:'cloverkin',tidelings:'tidelings'};
+const FAMILY_MODES={twitchel:'purrling',whimber:'wingsong',slyte:'howling',cloverkin:'cloverkin',tidelings:'tidelings',glimmerlings:'glimmerlings'};
 function modeFor(o){if(!o)return 'classic';if(o.mode)return o.mode;if(o.purr)return 'purrling';if(o.family&&FAMILY_MODES[o.family])return FAMILY_MODES[o.family];return 'classic'}
 // Rolling terrain height & slope for Wingsong (Tiny Wings) and Howling (Dragon Hills)
 function terrainY(modeOrG,wx){
@@ -59,10 +65,10 @@ function maxHitsFor(o){if(o&&o.maxHits!=null)return Math.max(1,o.maxHits|0);retu
 // Music School step 1: o.L = blended params (Difficulty.blend(RunnerEngine.table(kind), dial)); without it, lvFor(kind, level) as before
 function table(kind,o){const t={};for(const lv of ['easy','standard','bigkid'])t[lv]=lvFor(kind,lv,o);return t}
 function create(o){o=o||{};const kind=o.kind||'jump',level=o.level||'standard',L=o.L||lvFor(kind,level,o),P=((o&&o.T)||TUN).PICKUPS;
-  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',clover=mode==='cloverkin',tide=mode==='tidelings',musical=purr||wings||howl||clover||tide;
+  const family=o.family||null,mode=modeFor(o),purr=mode==='purrling',wings=mode==='wingsong',howl=mode==='howling',clover=mode==='cloverkin',tide=mode==='tidelings',glim=mode==='glimmerlings',musical=purr||wings||howl||clover||tide||glim;
   const maxHits=musical?maxHitsFor(o):1;
   const startY=wings?terrainY('wingsong',G.EX+12)-4:howl?terrainY('howling',G.EX+12):kind==='jump'?G.FEET:280;
-  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,clover,tide,combo:0,apexT:-9,
+  const g={T:(o&&o.T)||null,beat:o.beat||null,kind,level,family,mode,purr,wings,howl,clover,tide,glim,ledge:null,combo:0,apexT:-9,
     swim:tide?{up:L.launch*.78,sink:L.launch*.5,thrust:L.grav*1.4,drift:L.grav*.42}:null,boings:0,musical,ageBand:o.ageBand||'7-8',
     maxHits,hitsLeft:maxHits,L,r:rng(o.seed||1),talents:o.talents||[],evening:!!o.evening,t:0,dist:0,base:L.v0,mult:1,speed:L.v0,
     momentum:0,burstCount:0,bursts:0,notesCollected:0,phraseIdx:0,lastPhrase:null,apexSent:false,
@@ -106,6 +112,11 @@ function spawnObs(g,at){const r=g.r,L=g.L;
     o.x=at;o.y=o.float?G.FEET-110-Math.round(r()*80):G.FEET-o.h;g.obs.push(o);
     if(o.spring&&m>=60&&r()<.35)g.obs.push({type:'kelp',w:18,h:36,x:at+86,y:G.FEET-36});   // a vent-then-kelp pair: whoosh over the kelp
     return}
+  if(g.glim){const pick=r(),m=g.dist/16;let o;
+    if(pick<.3)o={type:'gemspring',w:30,h:16,spring:1};else if(pick<.58&&m>=15)o={type:'ledge',w:96,h:10,plat:1};else o={type:'crystals',w:24,h:24};
+    o.x=at;o.y=o.plat?G.FEET-(r()<.55?GLIM_LOW:GLIM_HIGH):G.FEET-o.h;g.obs.push(o);
+    if(o.plat&&m>=50&&r()<.4)g.obs.push({type:'crystals',w:24,h:24,x:at+40,y:G.FEET-24});   // crystals under a rail: ride the rail over them
+    return}
   if(g.clover){const pick=r(),m=g.dist/16;let o;
     if(pick<.46)o={type:'haybale',w:30,h:22,spring:1};else if(pick<.76||m<40)o={type:'fence',w:22,h:22};else o={type:'puddle',w:26,h:6};
     o.x=at;o.y=G.FEET-o.h;g.obs.push(o);
@@ -141,6 +152,9 @@ function spawnPhraseTrail(g,at){
     }else if(g.tide){
       const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a gentle wave of notes in open water
       ny=Math.round(G.FEET-40-s*15-arc*28);
+    }else if(g.glim){
+      const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a sparkly arc of notes, up where a bounce and a glide reach
+      ny=Math.round(G.FEET-30-s*12-arc*26);
     }else if(g.clover){
       const arc=Math.sin(Math.PI*(i+.5)/steps.length);   // a little rainbow of notes
       ny=Math.round(G.FEET-26-s*11-arc*22);
@@ -192,13 +206,13 @@ function release(g){
   }
 }
 function jump(g){
-  const boost=g.purr||g.clover?(1+.14*g.momentum):1;
-  g.vy=-g.L.launch*boost;g.air=true;g.airT=0;g.hops=1;g.apexSent=false;
-  g.ev.push(g.purr||g.clover?{type:'jump',step:pitchForY(g.y-36*boost),momentum:g.momentum}:{type:'jump'});
+  const boost=g.glim?GLIM_BOUNCE+.08*g.momentum:g.purr||g.clover?(1+.14*g.momentum):1;
+  g.vy=-g.L.launch*boost;g.air=true;g.airT=0;g.hops=1;g.apexSent=false;g.ledge=null;
+  g.ev.push(g.purr||g.clover||g.glim?{type:'jump',step:pitchForY(g.y-36*boost),momentum:g.momentum}:{type:'jump'});
 }
 // Cloverkin: landing on (or running into) a hay bale bounces Echo up again: no bump, the double-hop comes back, the combo grows
 function boing(g,o){o.boinged=1;o.boingT=g.t;g.combo++;g.boings++;g.momentum=Math.min(1,g.momentum+.1+.03*Math.min(4,g.combo));
-  g.vy=-g.L.launch*Math.min(1.32,1.06+.06*g.combo);g.air=true;g.airT=0;g.hops=1;g.apexSent=false;if(g.pending&&g.pending.o===o)g.pending=null;
+  g.vy=-g.L.launch*(g.glim?GLIM_BOUNCE+.1:1)*Math.min(1.32,1.06+.06*g.combo);g.air=true;g.ledge=null;g.airT=0;g.hops=1;g.apexSent=false;if(g.pending&&g.pending.o===o)g.pending=null;
   g.ev.push({type:'boing',combo:g.combo,step:Math.min(6,1+g.combo),momentum:g.momentum})}
 function bump(g,o){
   if(g.musical){
@@ -228,7 +242,7 @@ function step(g,dt){g.t+=dt;const L=g.L;
     if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.045);
     g.mult=1+.35*g.momentum;
     g.speed=Math.min(L.vMax*1.22,g.base*g.mult*(g.tumble>0?.78:1));
-  }else if(g.clover||g.tide){
+  }else if(g.clover||g.tide||g.glim){
     if(g.tumble<=0)g.momentum=Math.min(1,g.momentum+dt*.03);
     g.mult=1+.38*g.momentum;
     g.speed=Math.min(L.vMax*1.24,g.base*g.mult*(g.tumble>0?.78:1));
@@ -345,13 +359,19 @@ function step(g,dt){g.t+=dt;const L=g.L;
     else{if(!g.air){g.air=true;g.airT=0}g.airT+=dt}
   }else if(g.kind==='jump'){if(g.held)g.heldT+=dt;
     if(g.air){
-      const prevVy=g.vy;
-      const holdCut=g.purr||g.clover?(g.held&&g.airT<.24?.52:1):(L.hold&&g.held&&g.airT<.2?.55:1);
-      const grav=L.grav*holdCut;g.vy+=grav*dt;g.y+=g.vy*dt;g.airT+=dt;
-      if((g.purr||g.clover)&&!g.apexSent&&prevVy<0&&g.vy>=0){g.apexSent=true;g.ev.push({type:'apex',step:pitchForY(g.y),y:g.y})}
-      if(g.y>=G.FEET){g.y=G.FEET;g.air=false;g.vy=0;g.hops=0;g.lastGround=g.t;
-        if(g.purr||g.clover)g.ev.push({type:'land',step:0});if(g.clover)g.combo=0;
+      const prevVy=g.vy,prevY=g.y;
+      const holdCut=g.glim?(g.held&&g.tumble<=0?(g.vy<0?GLIM_RISE:GLIM_GLIDE):1):g.purr||g.clover?(g.held&&g.airT<.24?.52:1):(L.hold&&g.held&&g.airT<.2?.55:1);
+      const grav=L.grav*holdCut;g.vy+=grav*dt;if(g.glim&&g.held&&g.tumble<=0)g.vy=Math.min(g.vy,GLIM_FALL);g.y+=g.vy*dt;g.airT+=dt;
+      if((g.purr||g.clover||g.glim)&&!g.apexSent&&prevVy<0&&g.vy>=0){g.apexSent=true;g.ev.push({type:'apex',step:pitchForY(g.y),y:g.y})}
+      if(g.glim&&g.vy>0&&g.tumble<=0)for(const o of g.obs){if(!o.plat)continue;const sx=o.x-g.dist;   // Crystal-Rail Dash: land on a rail from above
+        if(RX>=sx+2&&RX<=sx+o.w-2&&prevY<=o.y+1&&g.y>=o.y){g.y=o.y;g.air=false;g.vy=0;g.hops=0;g.lastGround=g.t;g.ledge=o;o.rung=1;o.ringT=g.t;g.combo++;
+          g.momentum=Math.min(1,g.momentum+.06+.02*Math.min(4,g.combo));g.ev.push({type:'ring',combo:g.combo,step:Math.min(6,2+g.combo),momentum:g.momentum});
+          if(g.t-g.buffer<=L.buffer){g.buffer=-9;jump(g)}break}}
+      if(g.air&&g.y>=G.FEET){g.y=G.FEET;g.air=false;g.vy=0;g.hops=0;g.lastGround=g.t;
+        if(g.purr||g.clover||g.glim)g.ev.push({type:'land',step:0});if(g.clover||g.glim)g.combo=0;
         if(g.t-g.buffer<=L.buffer){g.buffer=-9;jump(g)}}}
+    else if(g.ledge){const o=g.ledge,sx=o.x-g.dist;   // riding a crystal rail; past its end = a gentle fall (a coyote bounce still works)
+      if(RX>sx+o.w-2||g.obs.indexOf(o)<0){g.ledge=null;g.air=true;g.airT=0;g.vy=0;g.hops=0}else{g.y=o.y;g.lastGround=g.t}}
     else g.lastGround=g.t}
   else{if(g.tumble>0)g.vy=40;else g.vy=g.held?-L.rise:L.fall*(has(g,'Silent Flight')?.75:1)*(g.float>0?.4:1);
     g.y=Math.max(G.TOP,Math.min(G.HILL-2,g.y+g.vy*dt));if(g.held)g.ev.push({type:'flap'})}
@@ -363,7 +383,7 @@ function step(g,dt){g.t+=dt;const L=g.L;
     const minSp=g.wings||g.howl?190:(g.kind==='glide'?140*dn:104);
     g.nextObs+=Math.max(sp*dn*(g.wings||g.howl?1.25:1),minSp)}
   while(g.nextTre<ahead){const span=spawnTre(g,g.nextTre)||0;g.nextTre+=span+g.base*(g.P.treasureEvery[0]+g.r()*(g.P.treasureEvery[1]-g.P.treasureEvery[0]))}
-  for(const o of g.obs)if(!o.counted&&!o.pushed&&o.x+o.w-g.dist<G.EX){o.counted=1;g.cleared++}
+  for(const o of g.obs)if(!o.counted&&!o.pushed&&!o.plat&&o.x+o.w-g.dist<G.EX){o.counted=1;g.cleared++}
   g.obs=g.obs.filter(o=>o.x-g.dist>-80);for(const t of g.tre)if(!t.got&&t.x-g.dist<=-40)g.streak=0;g.tre=g.tre.filter(t=>t.x-g.dist>-40&&!t.got);
   // talents that look ahead
   for(const t of g.tre)if(!t.cued&&t.x-g.dist<G.W+g.speed){t.cued=1;if(t.gold&&has(g,'Radar Ears'))g.ev.push({type:'radar'});if(has(g,'Super Radar Hearing'))g.ev.push({type:'chime',y:t.y})}
@@ -371,8 +391,8 @@ function step(g,dt){g.t+=dt;const L=g.L;
   // collisions
   const c=core(g);
   if(g.pending){g.pending.t-=dt;if(g.pending.t<=0){const o=g.pending.o;g.pending=null;bump(g,o);return g}}
-  if(g.clover||g.tide)for(const o of g.obs){if(!o.spring||o.boinged)continue;if(hit(c,obox(g,o))){boing(g,o);break}}
-  if(!g.pending&&!(g.grace>0))for(const o of g.obs){if(o.pushed||o.passed||o.spring)continue;if(hit(c,obox(g,o))){
+  if(g.clover||g.tide||g.glim)for(const o of g.obs){if(!o.spring||o.boinged)continue;if(hit(c,obox(g,o))){boing(g,o);break}}
+  if(!g.pending&&!(g.grace>0))for(const o of g.obs){if(o.pushed||o.passed||o.spring||o.plat)continue;if(hit(c,obox(g,o))){
       if(has(g,'Master of Disguise')&&g.dist/16-g.disguiseAt>=g.DM){g.disguiseAt=g.dist/16;o.passed=1;g.disguised=.8;g.ev.push({type:'disguise'});break}
       if(g.wings||g.howl||g.tide){bump(g,o);return g}
       g.pending={o,t:L.coyote};break}}

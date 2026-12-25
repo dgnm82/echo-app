@@ -289,5 +289,50 @@
   "bpm": 120,
   "beatsPerBar": 4,
   "beats": 64
+ },
+ "bg_glimmerlings_day_loop": {
+  "bpm": 92,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_glimmerlings_day_t1_loop": {
+  "bpm": 92,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_glimmerlings_day_t2_loop": {
+  "bpm": 92,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_glimmerlings_day_t3_loop": {
+  "bpm": 92,
+  "beatsPerBar": 4,
+  "beats": 64
+ },
+ "bg_glimmerlings_twilight_loop": {
+  "bpm": 70,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_glimmerlings_twilight_t1_loop": {
+  "bpm": 70,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_glimmerlings_twilight_t2_loop": {
+  "bpm": 70,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "bg_glimmerlings_twilight_t3_loop": {
+  "bpm": 70,
+  "beatsPerBar": 3,
+  "beats": 48
+ },
+ "game_crystal_rail_glimmerlings_loop": {
+  "bpm": 120,
+  "beatsPerBar": 4,
+  "beats": 64
  }
 }

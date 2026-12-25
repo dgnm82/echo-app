@@ -1,0 +1,8658 @@
+{
+ "version": 2,
+ "species": "glimmerlings",
+ "vars": {},
+ "barks": {
+  "hello": [
+   {
+    "text": "Hello! I tiptoed all the way over here.",
+    "expr": "excited"
+   },
+   {
+    "text": "Hi! The crystals are extra sparkly today.",
+    "expr": "happy"
+   },
+   {
+    "text": "La-la! Hello, friend!",
+    "expr": "delighted"
+   },
+   {
+    "text": "Hi! I found a bit of moss on my nose. Again.",
+    "expr": "giggling"
+   },
+   {
+    "text": "Hello! My toes are ready to play. The rest of me might need a minute.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "Morning! I need to stretch each of my legs. This may take a while.",
+    "expr": "happy",
+    "cond": {
+     "time": [
+      "morning"
+     ]
+    }
+   },
+   {
+    "text": "Look at all those stars. They look like tiny crystals.",
+    "expr": "sleepy",
+    "cond": {
+     "time": [
+      "night"
+     ]
+    }
+   },
+   {
+    "text": "You found me! I was inspecting this perfectly ordinary bit of floor.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Hi! I tried to chase a glow mote. We both went in circles.",
+    "expr": "love"
+   },
+   {
+    "text": "I was going to do something important. Then I found this pillow.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "The sun's up. I call first dibs on the warm spot.",
+    "expr": "giggling",
+    "cond": {
+     "time": [
+      "morning"
+     ]
+    }
+   },
+   {
+    "text": "The crickets have started their concert. I think I'll join in.",
+    "expr": "happy",
+    "cond": {
+     "time": [
+      "evening"
+     ]
+    }
+   }
+  ],
+  "grace_hello": [
+   {
+    "text": "Hello! Shall we find something fun to do today?",
+    "expr": "happy"
+   }
+  ],
+  "ready_hint": [
+   {
+    "text": "I wonder if there are sunny rocks in the wild. I'll find out when it's time to go home.",
+    "expr": "wistful"
+   }
+  ],
+  "ask_ready": [
+   {
+    "text": "I think I'm ready to go home. Want to walk with me?",
+    "expr": "love",
+    "cond": {
+     "var": {
+      "listDone": true
+     }
+    }
+   },
+   {
+    "text": "I'm ready for my trip home. We can finish the list along the way if you like.",
+    "expr": "love"
+   }
+  ],
+  "reveal": [
+   {
+    "text": "La-la! Hello, I'm {name}. I'm one of the Glimmerlings. Want to explore together?",
+    "expr": "excited",
+    "caption": "{name} {quirk}.",
+    "react": "excited",
+    "short": "I'm friend!"
+   }
+  ],
+  "reveal_reply": [
+   {
+    "text": "Friends! Excellent. Shall we find somewhere to play?",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "fed": [
+   {
+    "text": "Yum! That was a cave-fresh treat.",
+    "expr": "eating",
+    "react": "eat"
+   },
+   {
+    "text": "Crunch, crunch. All gone!",
+    "expr": "eating",
+    "react": "eat"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "That's gone. A very efficient use of a snack.",
+    "expr": "eating",
+    "react": "eat"
+   },
+   {
+    "text": "I think I got every crumb. Inspection complete.",
+    "expr": "eating",
+    "react": "eat"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "fed_fav": [
+   {
+    "text": "My favorite! You have excellent taste.",
+    "expr": "delighted",
+    "react": "excited"
+   },
+   {
+    "text": "I'm going to savor this. All right, I already ate it.",
+    "expr": "delighted",
+    "react": "excited"
+   }
+  ],
+  "full": [
+   {
+    "text": "I'm full. There may be a little room for a nap.",
+    "expr": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "That was plenty. Thank you!",
+    "expr": "love"
+   },
+   {
+    "text": "My tummy is officially off duty.",
+    "expr": "happy"
+   }
+  ],
+  "pet": [
+   {
+    "text": "Ooh, that's the cozy spot.",
+    "expr": "love",
+    "react": "pet"
+   },
+   {
+    "text": "So soft! Thank you.",
+    "expr": "happy",
+    "react": "pet"
+   },
+   {
+    "text": "Oh, chin rubs are lovely.",
+    "expr": "love",
+    "react": "pet"
+   },
+   {
+    "text": "",
+    "expr": "love",
+    "gesture": "slowblink",
+    "react": "pet"
+   },
+   {
+    "text": "That's nice! I might close my eyes.",
+    "expr": "love",
+    "react": "pet"
+   },
+   {
+    "text": "",
+    "expr": "love",
+    "gesture": "settle",
+    "react": "pet"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "sit": [
+   {
+    "text": "Let's sit by the glowing pool for a bit.",
+    "expr": "love"
+   },
+   {
+    "text": "We don't have to do anything for a bit.",
+    "expr": "happy"
+   },
+   {
+    "text": "I like watching the world from down here.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "nap": [
+   {
+    "text": "Tiptoe, flop, and snuggle into my crystal nest. Perfect.",
+    "expr": "sleepy",
+    "react": "sleepy"
+   },
+   {
+    "text": "My crystal nest smells like soft moss. Time for a nap.",
+    "expr": "sleepy",
+    "react": "sleepy",
+    "gesture": "spin"
+   },
+   {
+    "text": "A cozy crystal nest, a full tummy and a sleepy song.",
+    "expr": "sleepy",
+    "react": "sleepy"
+   },
+   {
+    "text": "Turn, turn, turn, and curl. Perfect.",
+    "expr": "sleepy",
+    "react": "sleepy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "not_sleepy": [
+   {
+    "text": "A nap? Not yet. My toes want to twinkle!",
+    "expr": "giggling"
+   },
+   {
+    "text": "I'm wide awake. Even my sparkles are dancing.",
+    "expr": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "game_tired": [
+   {
+    "text": "I think I've earned a stretch.",
+    "expr": "sleepy"
+   },
+   {
+    "text": "Time for a short nap after all that excitement.",
+    "expr": "giggling"
+   }
+  ],
+  "game_end": [
+   {
+    "text": "Good game! My toes are still cheering.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "That was fun. I'm doing a victory stretch.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "trust": [
+   {
+    "text": "I feel cozy and safe with you. La-la.",
+    "expr": "love"
+   }
+  ],
+  "time_morning": [
+   {
+    "text": "Good morning! The cave drips beat me to hello.",
+    "expr": "happy"
+   },
+   {
+    "text": "Morning! The crystals are shiny with sunlight.",
+    "expr": "delighted"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Good morning! My sparkles are doing something very silly today.",
+    "expr": "proud",
+    "cond": {
+     "time": [
+      "morning"
+     ]
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "time_day": [
+   {
+    "text": "The sunshine moved, so I moved too. Very busy afternoon.",
+    "expr": "happy",
+    "cond": {
+     "time": [
+      "day"
+     ]
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Is it time for a game or a nap? What a difficult choice.",
+    "expr": "excited",
+    "cond": {
+     "time": [
+      "day"
+     ]
+    }
+   },
+   {
+    "text": "I've checked the whole clearing for good nap spots. It's important work.",
+    "expr": "curious",
+    "cond": {
+     "time": [
+      "day"
+     ]
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "time_evening": [
+   {
+    "text": "The skylight is turning pink.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "The sun's going down. I'm ready for a long stretch and a short song.",
+    "expr": "love",
+    "cond": {
+     "time": [
+      "evening"
+     ]
+    }
+   },
+   {
+    "text": "I can hear the evening bugs tuning up. They're quite good, you know.",
+    "expr": "happy",
+    "cond": {
+     "time": [
+      "evening"
+     ]
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "time_night": [
+   {
+    "text": "The stars are out over the skylight. They twinkle like tiny crystals.",
+    "expr": "sleepy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "It's a lovely quiet night. I might hum myself a lullaby.",
+    "expr": "curious",
+    "cond": {
+     "time": [
+      "night"
+     ]
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "ambient": [
+   {
+    "text": "The cave drips go plink, plink. I like to count them.",
+    "expr": "curious"
+   },
+   {
+    "text": "A bumblebee said hello to my nose.",
+    "expr": "giggling"
+   },
+   {
+    "text": "I found a shiny piece of quartz. I'm saving it for later.",
+    "expr": "happy"
+   },
+   {
+    "text": "Geodes are great for sitting on and also for stacking.",
+    "expr": "happy"
+   },
+   {
+    "text": "The crystals glow like a friendly old song.",
+    "expr": "giggling"
+   },
+   {
+    "text": "The cave air smells cool and fresh.",
+    "expr": "love"
+   },
+   {
+    "text": "That shadow moved. I saw it. Don't worry, I've got it under control.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I tried to sit on a glow mote. The glow mote had other plans.",
+    "expr": "neutral",
+    "gesture": "wave"
+   },
+   {
+    "text": "I'm trying to sneak past a butterfly. It's not going well.",
+    "expr": "neutral",
+    "gesture": "lookup"
+   },
+   {
+    "text": "I was perfectly still until my nose decided to sneeze.",
+    "expr": "neutral",
+    "gesture": "slowblink"
+   },
+   {
+    "text": "I have a talent for finding the soft side of a rock.",
+    "expr": "neutral"
+   },
+   {
+    "text": "I found a pebble that rolls. That's a toy now.",
+    "expr": "neutral",
+    "gesture": "tap"
+   },
+   {
+    "text": "I thought I heard a snack. It was just a drip.",
+    "expr": "neutral",
+    "gesture": "groom"
+   },
+   {
+    "text": "I wonder what the world looks like to an ant. Very tall, probably.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I'm practicing my most serious face. Is it working?",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "A tiny glowworm waved at me! I waved back with my whole self.",
+    "expr": "neutral",
+    "gesture": "tap"
+   },
+   {
+    "text": "I've decided this crystal nook is my office.",
+    "expr": "neutral",
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "expr": "neutral",
+    "gesture": "yawn"
+   },
+   {
+    "text": "I can hear a cricket. I wonder if it knows any other songs.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I tried to catch my shadow. It has excellent reflexes.",
+    "expr": "neutral",
+    "gesture": "stretch"
+   },
+   {
+    "text": "If I curl up any tighter, I'll be a cinnamon roll.",
+    "expr": "neutral",
+    "gesture": "groom"
+   },
+   {
+    "text": "I was staring at nothing. Nothing was staring back.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I'm on top of this rock. The view is excellent if you're my height.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I'm listening to the crystal drips. My tummy is listening for lunch.",
+    "expr": "neutral",
+    "gesture": "tap"
+   },
+   {
+    "text": "I wonder how many naps fit into one afternoon.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "I found a little gem. It tickled me first.",
+    "expr": "neutral",
+    "gesture": "settle"
+   },
+   {
+    "text": "I'm working on a new trick: looking busy while lying down.",
+    "expr": "neutral",
+    "gesture": "curious"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "expr": "neutral",
+    "gesture": "slowblink"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "I'm glad we get to explore together.",
+    "expr": "neutral",
+    "gesture": "hum",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I'd like to make up another tune together sometime.",
+    "expr": "neutral",
+    "gesture": "curious",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "You're good company for a quiet afternoon.",
+    "expr": "neutral",
+    "gesture": "hum",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "Playing with you is fun. I like my solo naps too.",
+    "expr": "neutral",
+    "gesture": "lookup",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I wonder what we'll discover next time we go out.",
+    "expr": "neutral",
+    "gesture": "settle",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I like making up songs together.",
+    "expr": "neutral",
+    "gesture": "hum",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I've learned a lot since we met. Especially about snacks.",
+    "expr": "neutral",
+    "gesture": "tap",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I'm glad you're here for a little visit.",
+    "expr": "neutral",
+    "gesture": "slowblink",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "I like sharing my finds with you.",
+    "expr": "neutral",
+    "gesture": "curious",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "That was a nice way to spend the day.",
+    "expr": "neutral",
+    "gesture": "curious",
+    "cond": {
+     "bondMin": 70
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "tangent": [
+   {
+    "text": "Wait, a gem! I nearly missed a very important gem.",
+    "expr": "surprised"
+   },
+   {
+    "text": "Did that move? I think it's just a glow mote.",
+    "expr": "giggling",
+    "gesture": "wait"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "carry_on": [
+   {
+    "text": "No rush. I've perfected the art of waiting.",
+    "expr": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "fallback_silly": [
+   {
+    "text": "Ha! I nearly tumbled into the crystal pool.",
+    "expr": "giggling"
+   }
+  ],
+  "fallback_unsure": [
+   {
+    "text": "That's okay. I'm not sure either.",
+    "expr": "curious"
+   }
+  ],
+  "fallback_yes": [
+   {
+    "text": "Okay! My toes are ready.",
+    "expr": "happy"
+   },
+   {
+    "text": "Yes! Let's go, go, go!",
+    "expr": "excited"
+   }
+  ],
+  "fallback_no": [
+   {
+    "text": "Fair enough. Something else, then?",
+    "expr": "happy"
+   }
+  ],
+  "fallback_listen": [
+   {
+    "text": "We can just listen.",
+    "expr": "love"
+   }
+  ],
+  "fallback_any": [
+   {
+    "text": "Oh! That's new to me.",
+    "expr": "surprised"
+   },
+   {
+    "text": "Interesting. I'll give that some thought.",
+    "expr": "curious"
+   }
+  ],
+  "drift_bridge": [
+   {
+    "text": "Speaking of things that roll, I have an idea!",
+    "expr": "curious"
+   },
+   {
+    "text": "Oh, I remembered something!",
+    "expr": "thinking"
+   },
+   {
+    "text": "Wait, I have one more thing to tell you.",
+    "expr": "excited"
+   }
+  ],
+  "lost_thought": [
+   {
+    "text": "What was I saying? Something about lunch, probably.",
+    "expr": "giggling"
+   },
+   {
+    "text": "I lost my train of thought. I hope it stops for snacks.",
+    "expr": "happy"
+   }
+  ],
+  "pairs_start": [
+   {
+    "text": "Flip two cards. Can you find a match?",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "Let's see which cards go together.",
+    "expr": "happy"
+   }
+  ],
+  "pairs_pair": [
+   {
+    "text": "A match! I knew those two were friends.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "Nicely spotted!",
+    "expr": "happy"
+   },
+   {
+    "text": "Two the same. Very satisfying.",
+    "expr": "delighted"
+   }
+  ],
+  "pairs_miss": [
+   {
+    "text": "Not twins after all. We'll remember them.",
+    "expr": "curious"
+   },
+   {
+    "text": "Different cards! We've learned where they live.",
+    "expr": "happy"
+   }
+  ],
+  "pairs_hint": [
+   {
+    "text": "Here's a clue. Try this one.",
+    "expr": "curious"
+   }
+  ],
+  "pairs_disguise": [
+   {
+    "text": "Surprise! That was me in disguise. Very sneaky.",
+    "expr": "delighted",
+    "react": "excited"
+   }
+  ],
+  "pairs_done": [
+   {
+    "text": "Every pair! I'm awarding us a victory stretch.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "bond_up_2": [
+   {
+    "text": "My song has some new notes! Listen.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "bond_up_3": [
+   {
+    "text": "I'm growing, and my song is getting longer!",
+    "expr": "delighted"
+   }
+  ],
+  "bond_up_4": [
+   {
+    "text": "Look how much I've grown! I've learned so many things.",
+    "expr": "proud"
+   }
+  ],
+  "bond_up_5": [
+   {
+    "text": "My song is ready to share with the wild. Thanks for helping me learn.",
+    "expr": "love"
+   }
+  ],
+  "found_leaves": [
+   {
+    "text": "I was batting this glow mote around. It makes a surprisingly good toy.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "found_trinket": [
+   {
+    "text": "I found my little crystal chime! It was hiding in the moss.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "I found my ribbon! It had a very good hiding place.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "found_moon": [
+   {
+    "text": "I was saying hello to the moon. It looks like a round pancake.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "found_sunrise": [
+   {
+    "text": "Good morning! The sunbeam feels lovely on my nose.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "found_curl": [
+   {
+    "text": "I found a soft mossy spot. Want to sit for a bit?",
+    "expr": "love",
+    "react": "happy"
+   },
+   {
+    "text": "I found a comfortable spot by the rocks. Want to sit for a bit?",
+    "expr": "love",
+    "react": "happy"
+   }
+  ],
+  "found_log": [
+   {
+    "text": "A hiding log! I think I've found my new office.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "This log is the perfect size for a quiet break.",
+    "expr": "happy",
+    "react": "happy"
+   }
+  ],
+  "routine_sunset": [
+   {
+    "text": "The sun is going down. I'll snuggle into my crystal nest soon.",
+    "expr": "sleepy"
+   },
+   {
+    "text": "The sun is going down. I'll find a spot to rest.",
+    "expr": "sleepy"
+   }
+  ],
+  "found_clearing_moon": [
+   {
+    "text": "The moon came out. I gave it a little hello.",
+    "expr": "happy"
+   }
+  ],
+  "found_grove_first": [
+   {
+    "text": "Look at all these crystals! They shine like a rainbow.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "found_grove_log": [
+   {
+    "text": "You found me! I was pretending to be a geode.",
+    "expr": "giggling",
+    "react": "happy"
+   },
+   {
+    "text": "You found me! I was pretending to be part of the rock. A very sparkly part.",
+    "expr": "giggling",
+    "react": "happy"
+   }
+  ],
+  "found_grove_pile": [
+   {
+    "text": "This pile of moss is surprisingly good for jumping into.",
+    "expr": "delighted"
+   }
+  ],
+  "found_meadow_first": [
+   {
+    "text": "So many gems! I don't know which one to look at first.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "found_meadow_rock": [
+   {
+    "text": "I found a warm rock. I'm giving it a thorough nap test.",
+    "expr": "love"
+   }
+  ],
+  "found_meadow_butterfly": [
+   {
+    "text": "A butterfly landed on my nose! I was trying very hard not to sneeze.",
+    "expr": "delighted",
+    "react": "happy"
+   }
+  ],
+  "wild_glance": [
+   {
+    "text": "I wonder what the wild is like today.",
+    "expr": "curious",
+    "cond": {
+     "bondMin": 140
+    },
+    "gesture": "nose up toward the deep caves"
+   },
+   {
+    "text": "I can hear a song out beyond the clearing.",
+    "expr": "curious",
+    "cond": {
+     "bondMin": 140
+    },
+    "gesture": "turns to look at the far tunnels"
+   },
+   {
+    "text": "Someday I'll go exploring out there.",
+    "expr": "wistful",
+    "cond": {
+     "bondMin": 210
+    },
+    "gesture": "looks toward the deep caves"
+   },
+   {
+    "text": "I'm learning new songs here before I go home.",
+    "expr": "curious",
+    "cond": {
+     "bondMin": 210
+    },
+    "gesture": "glances at the tunnels and back"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "bondup_after_3": [
+   {
+    "text": "I heard a tune from far away. I wonder who sang it.",
+    "expr": "wistful",
+    "gesture": "looks toward the deep caves"
+   }
+  ],
+  "bondup_after_4": [
+   {
+    "text": "I can play more notes than I could before.",
+    "expr": "love",
+    "gesture": "taps a toe on the cave floor"
+   }
+  ],
+  "bondup_after_5": [
+   {
+    "text": "I've got a whole song to take home with me.",
+    "expr": "love",
+    "gesture": "looks at the far tunnels, then back at you"
+   }
+  ],
+  "restless": [
+   {
+    "text": "The deep caves look very inviting. Someday I'll explore what lies beyond them.",
+    "expr": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "almost_hello": [
+   {
+    "text": "I've made plans for today. Some of them involve napping.",
+    "expr": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "list_nudge": [
+   {
+    "text": "Want to pick something from the list? We can do it later, too.",
+    "expr": "happy"
+   }
+  ],
+  "list_play_done": [
+   {
+    "text": "We played {var:listGame}! That's one checked off the list.",
+    "expr": "happy"
+   }
+  ],
+  "list_food_done": [
+   {
+    "text": "That was a good snack. One more thing checked off!",
+    "expr": "happy"
+   }
+  ],
+  "list_place_done": [
+   {
+    "text": "We finished that part of our list!",
+    "expr": "proud"
+   }
+  ],
+  "list_trail_done": [
+   {
+    "text": "That was a fun trip. Let's check it off the list.",
+    "expr": "proud"
+   }
+  ],
+  "list_memory_done": [
+   {
+    "text": "I'm glad we looked back at that memory.",
+    "expr": "love"
+   }
+  ],
+  "list_cozy_done": [
+   {
+    "text": "That was a nice quiet break together.",
+    "expr": "love"
+   }
+  ],
+  "list_complete": [
+   {
+    "text": "We finished the list! I'm glad we got to do those things.",
+    "expr": "delighted",
+    "react": "happy"
+   }
+  ],
+  "stay_more": [
+   {
+    "text": "Of course! We can spend a few more days together.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "I'll go home in a few days. There's still time for games.",
+    "expr": "happy"
+   }
+  ],
+  "last_day": [
+   {
+    "text": "Tomorrow I'm going home to the wild. Let's enjoy today.",
+    "expr": "love"
+   }
+  ],
+  "time_to_go": [
+   {
+    "text": "Today's the day I'm going home. Would you like to come on the walk?",
+    "expr": "love",
+    "gesture": "tiptoes to the path, looks back, waits"
+   }
+  ],
+  "one_more_game": [
+   {
+    "text": "One more game sounds good. Then we can get going.",
+    "expr": "excited"
+   }
+  ],
+  "after_one_more": [
+   {
+    "text": "Good game! Shall we head out now?",
+    "expr": "happy"
+   }
+  ],
+  "hug_more": [
+   {
+    "text": "That was nice. Another hug, or a game?",
+    "expr": "love",
+    "gesture": "big squeeze"
+   }
+  ],
+  "walk_start": [
+   {
+    "text": "Here we go! Let's enjoy the walk.",
+    "expr": "excited",
+    "gesture": "tiptoes onto the path"
+   }
+  ],
+  "walk_memory": [
+   {
+    "text": "Here's a memory from our book: {memory}",
+    "expr": "love"
+   },
+   {
+    "text": "Look what we did together: {memory}",
+    "expr": "love"
+   }
+  ],
+  "walk_list": [
+   {
+    "text": "We finished the whole list!",
+    "expr": "proud",
+    "cond": {
+     "var": {
+      "listDone": true
+     }
+    }
+   },
+   {
+    "text": "We did some lovely things on our list. It was fun, even if we didn't do them all.",
+    "expr": "happy"
+   }
+  ],
+  "edge_arrive": [
+   {
+    "text": "We're at the edge of the crystal cave. Look at all those tunnels!",
+    "expr": "surprised",
+    "gesture": "stops, eyes wide"
+   }
+  ],
+  "edge_explain": [
+   {
+    "text": "I came here to learn new songs. Now I get to share them with the other Echoes.",
+    "expr": "love"
+   },
+   {
+    "text": "I think they'll like the tune we made together.",
+    "expr": "love",
+    "gesture": "chest hums three soft notes"
+   }
+  ],
+  "gift_ask": [
+   {
+    "text": "Would you like to give me a little gift to take home?",
+    "expr": "curious"
+   }
+  ],
+  "gift_got": [
+   {
+    "text": "Thank you! I'll find a good place for my gift.",
+    "expr": "delighted",
+    "react": "happy"
+   }
+  ],
+  "keepsake_give": [
+   {
+    "text": "Here's a song crystal for you. It's a keepsake from our time together.",
+    "expr": "love",
+    "gesture": "sets a little crystal down at your side"
+   },
+   {
+    "text": "When the crystal glows, you'll know a postcard has arrived.",
+    "expr": "happy"
+   },
+   {
+    "text": "Here's a crystal chime for you. It's a keepsake from our time together.",
+    "expr": "love",
+    "gesture": "sets a little chime down at your side"
+   },
+   {
+    "text": "When the chime tinkles, you'll know a postcard has arrived.",
+    "expr": "happy"
+   }
+  ],
+  "thanks": [
+   {
+    "text": "Thank you for all the songs and games, {child}.",
+    "expr": "love"
+   },
+   {
+    "text": "I'm glad we met. I hope you have lots of fun adventures, too.",
+    "expr": "love"
+   }
+  ],
+  "next_postcards": [
+   {
+    "text": "Watch me turn into musical notes. That's how I'll travel home.",
+    "expr": "happy"
+   },
+   {
+    "text": "Then I'll be back in the wild with the other Echoes.",
+    "expr": "love"
+   },
+   {
+    "text": "My first postcard will arrive tomorrow. Then I'll write now and then.",
+    "expr": "excited"
+   }
+  ],
+  "farewell": [
+   {
+    "text": "I'm looking forward to exploring, even though I'll miss our games. I'll say hi in my postcards!",
+    "expr": "love",
+    "gesture": "{trust}"
+   }
+  ],
+  "two_goodbyes": [
+   {
+    "text": "Bye again! It's nice to wave twice.",
+    "expr": "giggling"
+   }
+  ],
+  "resume_edge": [
+   {
+    "text": "Here we are, ready to carry on with our walk.",
+    "expr": "happy"
+   }
+  ],
+  "path_tap_early": [
+   {
+    "text": "We can go today if you're ready. We can do the list along the way.",
+    "expr": "excited"
+   }
+  ],
+  "look_back": [
+   {
+    "text": "Bye for now! I'll write soon.",
+    "expr": "love",
+    "gesture": "stops by the glowing pool, looks back once, gives a little wave"
+   },
+   {
+    "text": "I'm off on my next adventure. Bye for now!",
+    "expr": "love",
+    "cond": {
+     "varSet": "origin_animal"
+    },
+    "gesture": "looks back once, slow blink"
+   }
+  ],
+  "last_call": [
+   {
+    "text": "Bye, friend!",
+    "expr": "love"
+   }
+  ],
+  "thanks_hug": [
+   {
+    "text": "Thank you for that hug. It was extra cozy.",
+    "expr": "love",
+    "gesture": "leans in close"
+   },
+   {
+    "text": "Thank you for that hug.",
+    "expr": "love",
+    "gesture": "leans against you"
+   }
+  ],
+  "thanks_wave": [
+   {
+    "text": "A big wave from me, too!",
+    "expr": "happy",
+    "gesture": "twinkles and waves"
+   }
+  ],
+  "thanks_nose": [
+   {
+    "text": "Boop! Goodbye for now.",
+    "expr": "giggling"
+   }
+  ],
+  "thanks_words": [
+   {
+    "text": "Thank you, too. I'm glad we met.",
+    "expr": "love"
+   }
+  ],
+  "write_a_lot": [
+   {
+    "text": "I'll write soon, then every now and then. I need to leave time for exploring. And napping.",
+    "expr": "giggling"
+   }
+  ],
+  "run_start": [
+   {
+    "text": "Crystal-Rail Dash! Tap to bounce. Hold to glide.",
+    "expr": "excited"
+   },
+   {
+    "text": "Gem springs go boing! Let's bounce along the rail.",
+    "expr": "excited"
+   },
+   {
+    "text": "Crystal-Rail Dash! Tap to help me bounce.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "run_bump": [
+   {
+    "text": "Oops! A little tumble on the rail.",
+    "expr": "giggling"
+   },
+   {
+    "text": "Boop! I'm all right.",
+    "expr": "happy"
+   },
+   {
+    "text": "Oops! I landed on my dignity.",
+    "expr": "giggling"
+   },
+   {
+    "text": "A tumble! I'm all right.",
+    "expr": "giggling"
+   },
+   {
+    "text": "That was a very surprising obstacle.",
+    "expr": "giggling"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "run_treasure": [
+   {
+    "text": "Found a treasure!",
+    "expr": "happy"
+   },
+   {
+    "text": "Got it!",
+    "expr": "happy"
+   },
+   {
+    "text": "Nice find!",
+    "expr": "happy"
+   }
+  ],
+  "run_gold": [
+   {
+    "text": "A golden crystal! Lucky us!",
+    "expr": "delighted",
+    "react": "excited"
+   },
+   {
+    "text": "Look, a shiny gold crystal.",
+    "expr": "delighted"
+   },
+   {
+    "text": "A gold gem! Sparkle!",
+    "expr": "delighted",
+    "react": "excited"
+   },
+   {
+    "text": "Look, a golden gem.",
+    "expr": "delighted"
+   }
+  ],
+  "run_saved": [
+   {
+    "text": "The crystal helped us past that bump!",
+    "expr": "happy"
+   },
+   {
+    "text": "A little bump, but the crystal helped. We're still going!",
+    "expr": "happy"
+   },
+   {
+    "text": "The gem helped us past that bump!",
+    "expr": "happy"
+   },
+   {
+    "text": "A little bump, but the gem helped. We’re still going.",
+    "expr": "happy"
+   }
+  ],
+  "run_stretch": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Past another marker!",
+    "expr": "happy"
+   }
+  ],
+  "run_best": [
+   {
+    "text": "A new record!",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "That's our best yet!",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "run_done": [
+   {
+    "text": "Phew! I'm going to need a nap about that long.",
+    "expr": "happy",
+    "react": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "run_start_hh": [
+   {
+    "text": "Ready? Jump when you need to!",
+    "expr": "happy"
+   },
+   {
+    "text": "Here we go!",
+    "expr": "happy"
+   }
+  ],
+  "run_best_hh": [
+   {
+    "text": "New record!",
+    "expr": "excited"
+   }
+  ],
+  "run_done_hh": [
+   {
+    "text": "Nice run!",
+    "expr": "happy"
+   },
+   {
+    "text": "Time for a rest.",
+    "expr": "happy"
+   }
+  ],
+  "run_end": [
+   {
+    "text": "We traveled {dist} meters!",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "That was a fun {dist}-meter trip.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "run_end_best": [
+   {
+    "text": "{dist} meters! That's our longest run yet.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "New record: {dist} meters!",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "run_glow": [
+   {
+    "text": "A glowing crystal!",
+    "expr": "delighted"
+   },
+   {
+    "text": "Boing! A gold crystal.",
+    "expr": "delighted"
+   },
+   {
+    "text": "A glowing gem!",
+    "expr": "delighted"
+   },
+   {
+    "text": "Sparkle! A gold gem.",
+    "expr": "delighted"
+   }
+  ],
+  "need_hungry": [
+   {
+    "text": "My tummy is making a very small rumble.",
+    "expr": "curious"
+   },
+   {
+    "text": "I could eat a snack about now.",
+    "expr": "curious",
+    "gesture": "curious"
+   },
+   {
+    "text": "Is it snack time? My tummy says yes, very loudly.",
+    "expr": "giggling"
+   },
+   {
+    "text": "I'm thinking about lunch. It's a lovely thought.",
+    "expr": "thinking",
+    "gesture": "tap"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "need_cuddly": [
+   {
+    "text": "Is your lap free? I'll only take up all of it.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "A little pat would be nice, if you're in the mood.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "need_playful": [
+   {
+    "text": "Uh-oh, zoomies are coming! I'll be back in three laps.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "need_sleepy": [
+   {
+    "text": "I have a very important nap planned. I'm already late for it.",
+    "expr": "sleepy",
+    "gesture": "yawn"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "I think my eyelids are getting heavier.",
+    "expr": "sleepy",
+    "gesture": "slowblink"
+   },
+   {
+    "text": "This spot looks just right for a nap.",
+    "expr": "sleepy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "need_content": [
+   {
+    "text": "I have a cozy crystal nest, a full tummy and no plans. Lovely.",
+    "expr": "happy"
+   },
+   {
+    "text": "I'm as happy as a sunny day in a sparkly cave.",
+    "expr": "happy"
+   },
+   {
+    "text": "Everything feels just right today. La-la.",
+    "expr": "love"
+   },
+   {
+    "text": "I have a good spot, a full tummy and no plans. Lovely.",
+    "expr": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "It's a fine day to be a Glimmerling.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "after_hug": [
+   {
+    "text": "Thank you! I think you fluffed me up a little.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "after_play": [
+   {
+    "text": "I had fun. My toes are still in game mode.",
+    "expr": "happy"
+   },
+   {
+    "text": "That was a good game. I'm taking a victory stretch.",
+    "expr": "happy",
+    "gesture": "settle"
+   }
+  ],
+  "wake_up": [
+   {
+    "text": "I'm awake! I have moss on my nose.",
+    "expr": "giggling"
+   },
+   {
+    "text": "What a nap! I dreamed of crystal candy.",
+    "expr": "happy"
+   },
+   {
+    "text": "What a nap! Time to rejoin the world.",
+    "expr": "happy"
+   }
+  ],
+  "look_tap": [
+   {
+    "text": "Did you find something interesting?",
+    "expr": "curious"
+   },
+   {
+    "text": "What are we looking at?",
+    "expr": "curious"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_snow": [
+   {
+    "text": "Look at those snowflakes! One landed on my nose.",
+    "expr": "surprised",
+    "cond": {
+     "weather": [
+      "snow"
+     ]
+    },
+    "context": {
+     "weather": "snow"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Snowflakes are drifting past the skylight. Is it snowing where you are?",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "snow"
+     ]
+    },
+    "context": {
+     "weather": "snow",
+     "age_band": "7-8",
+     "kind": "ask_child"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "food_rice_bowl": [
+   {
+    "text": "So many tiny grains of rice. I won't even try counting them.",
+    "expr": "eating"
+   }
+  ],
+  "food_mango_slices": [
+   {
+    "text": "That mango is so juicy. I might need a little wash after this.",
+    "expr": "happy"
+   }
+  ],
+  "food_blueberries": [
+   {
+    "text": "I nearly batted that blueberry away. It's a very tempting shape.",
+    "expr": "happy"
+   }
+  ],
+  "food_watermelon": [
+   {
+    "text": "Juicy watermelon! Whoops, a little drip.",
+    "expr": "giggling"
+   }
+  ],
+  "food_banana": [
+   {
+    "text": "A banana! No crunching required.",
+    "expr": "eating"
+   }
+  ],
+  "food_melon": [
+   {
+    "text": "Cool, juicy melon. Lovely!",
+    "expr": "eating"
+   }
+  ],
+  "food_peas": [
+   {
+    "text": "Little round peas. I nearly lost one!",
+    "expr": "giggling"
+   }
+  ],
+  "food_cucumber": [
+   {
+    "text": "Cool and crunchy. A very refreshing snack!",
+    "expr": "eating"
+   }
+  ],
+  "food_plum_slices": [
+   {
+    "text": "Purple on the outside, juicy on the inside. Yum!",
+    "expr": "eating"
+   }
+  ],
+  "food_pancakes": [
+   {
+    "text": "A pancake tower! A delicious bit of building work.",
+    "expr": "happy"
+   }
+  ],
+  "food_rice_ball": [
+   {
+    "text": "Look at this round little rice ball! Very neat.",
+    "expr": "happy"
+   }
+  ],
+  "food_spring_water": [
+   {
+    "text": "Ah, cool cave water. Just what I needed.",
+    "expr": "happy"
+   }
+  ],
+  "food_lemon": [
+   {
+    "text": "Ooh, that's sour! No thanks.",
+    "expr": "surprised"
+   }
+  ],
+  "food_hot_sauce": [
+   {
+    "text": "That smells far too spicy for me. No thanks!",
+    "expr": "surprised"
+   }
+  ],
+  "food_pickle": [
+   {
+    "text": "Pickles aren't quite my thing, thank you.",
+    "expr": "thinking"
+   }
+  ],
+  "food_olives": [
+   {
+    "text": "An olive? I'm not much of an olive fan.",
+    "expr": "thinking"
+   }
+  ],
+  "food_brussels_sprouts": [
+   {
+    "text": "Little cabbages! I think I'll pass on those, thanks.",
+    "expr": "thinking"
+   }
+  ],
+  "food_granola_bar": [
+   {
+    "text": "Crunch! This snack has a lot of crumbs.",
+    "expr": "giggling"
+   }
+  ],
+  "food_orange_segments": [
+   {
+    "text": "A little too sour for me, thank you.",
+    "expr": "thinking"
+   }
+  ],
+  "food_fruit_salad": [
+   {
+    "text": "A different fruit in every nibble. A little snack party!",
+    "expr": "happy"
+   }
+  ],
+  "name_call": [
+   {
+    "text": "Hi, {child}!",
+    "expr": "excited",
+    "cond": {
+     "varSet": "child_named"
+    },
+    "gesture": "eyes bright, little twinkle"
+   },
+   {
+    "text": "Over here, {child}!",
+    "expr": "happy",
+    "cond": {
+     "varSet": "child_named"
+    },
+    "gesture": "gives a happy twinkle"
+   },
+   {
+    "text": "Hello, {child}! I'm so glad you're here.",
+    "expr": "delighted",
+    "cond": {
+     "varSet": "child_named"
+    },
+    "gesture": "little twinkle"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Good morning, {child}!",
+    "expr": "happy",
+    "cond": {
+     "varSet": "child_named",
+     "time": [
+      "morning"
+     ]
+    },
+    "gesture": "long stretch"
+   },
+   {
+    "text": "Hello, {child}! I'm so glad you're here this evening.",
+    "expr": "love",
+    "cond": {
+     "varSet": "child_named",
+     "time": [
+      "evening",
+      "night"
+     ]
+    },
+    "gesture": "slow blink"
+   },
+   {
+    "text": "Hi there!",
+    "expr": "happy",
+    "cond": {
+     "varUnset": "child_named"
+    },
+    "gesture": "eyes bright, little twinkle"
+   },
+   {
+    "text": "You found me!",
+    "expr": "excited",
+    "cond": {
+     "varUnset": "child_named"
+    },
+    "gesture": "gives a happy twinkle"
+   },
+   {
+    "text": "Good morning!",
+    "expr": "happy",
+    "cond": {
+     "varUnset": "child_named",
+     "time": [
+      "morning"
+     ]
+    },
+    "gesture": "stretch"
+   }
+  ],
+  "name_changed": [
+   {
+    "text": "Hi, {child}! Thanks for telling me your new name.",
+    "expr": "happy",
+    "cond": {
+     "varSet": "child_named"
+    }
+   }
+  ],
+  "invite_hum": [
+   {
+    "text": "Hello! I came from the song of the animal you found.",
+    "expr": "excited",
+    "gesture": "note-form, eyes bright, two happy notes"
+   },
+   {
+    "text": "You heard an Echo's song, and here I am!",
+    "expr": "happy",
+    "gesture": "note-form, soft humming"
+   }
+  ],
+  "invite_yes": [
+   {
+    "text": "I'd love to come along!",
+    "expr": "excited",
+    "gesture": "arrival event, colour motes sink in",
+    "react": "happy"
+   },
+   {
+    "text": "Yes! Let's go exploring.",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "Thanks for inviting me. Let's go!",
+    "expr": "delighted",
+    "react": "happy"
+   }
+  ],
+  "invite_not_today": [
+   {
+    "text": "Thanks for asking! I'd like to stay here for now.",
+    "expr": "happy",
+    "gesture": "little bow, happy eyes, notes drift back"
+   },
+   {
+    "text": "Not today, but it was nice meeting you.",
+    "expr": "happy",
+    "gesture": "little twinkle, then drifts off"
+   },
+   {
+    "text": "I'll keep exploring here. Maybe another Echo would like to come.",
+    "expr": "happy",
+    "gesture": "a twinkle toward the deep caves"
+   }
+  ],
+  "named_reply": [
+   {
+    "text": "{name}! What a nice name. Hello, {child}!",
+    "expr": "delighted",
+    "cond": {
+     "varSet": "child_named"
+    },
+    "react": "happy"
+   },
+   {
+    "text": "I like my new name, {child}!",
+    "expr": "happy",
+    "cond": {
+     "varSet": "child_named"
+    }
+   },
+   {
+    "text": "{name}! I like it.",
+    "expr": "delighted",
+    "cond": {
+     "varUnset": "child_named"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "named_kept": [
+   {
+    "text": "{name} it is! I like my name.",
+    "expr": "happy"
+   }
+  ],
+  "catch_start": [
+   {
+    "text": "Help me catch the falling treats. Move me under them!",
+    "expr": "excited"
+   },
+   {
+    "text": "Treats are sinking slowly. Let's catch them!",
+    "expr": "happy"
+   },
+   {
+    "text": "Help me catch the falling snacks. Move me under them!",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "catch_gold": [
+   {
+    "text": "A gold one! That's worth five.",
+    "expr": "delighted"
+   },
+   {
+    "text": "Five points for that one!",
+    "expr": "delighted"
+   }
+  ],
+  "catch_streak": [
+   {
+    "text": "Look at that streak! I hardly have time to count.",
+    "expr": "excited"
+   }
+  ],
+  "catch_end": [
+   {
+    "text": "We caught {n} snacks! Nice work.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "catch_best": [
+   {
+    "text": "{n} snacks! Our best catch yet.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "tower_start": [
+   {
+    "text": "Tap when the geodes line up. Let's build a tower!",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "We're stacking geodes. Up, up, up!",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "tower_perfect": [
+   {
+    "text": "Right on top. Very neat!",
+    "expr": "delighted"
+   }
+  ],
+  "tower_end": [
+   {
+    "text": "Our geode tower is {n} geodes tall!",
+    "expr": "excited",
+    "react": "excited"
+   },
+   {
+    "text": "Look at that tower! Nice building.",
+    "expr": "delighted",
+    "react": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "tower_best": [
+   {
+    "text": "{n} geodes! Our tallest tower yet.",
+    "expr": "excited",
+    "react": "excited"
+   }
+  ],
+  "food_decline": [
+   {
+    "text": "No thank you, I'm full right now.",
+    "expr": "happy"
+   },
+   {
+    "text": "That looks tasty. Can we save it for later?",
+    "expr": "curious"
+   }
+  ],
+  "hug_full": [
+   {
+    "text": "Snuggle received! I'm curled up all cozy now.",
+    "expr": "love"
+   },
+   {
+    "text": "Hug logged in my heart! Shall we make music on the Jam Pad?",
+    "expr": "love"
+   },
+   {
+    "text": "Best squeeze ever! Want to play Echo It Back?",
+    "expr": "love"
+   },
+   {
+    "text": "Cozy meter: all the way full! Let's have a Duet.",
+    "expr": "love"
+   },
+   {
+    "text": "Warm hug delivered! Want to play Patchwork Pairs?",
+    "expr": "love"
+   }
+  ],
+  "play_full": [
+   {
+    "text": "Phew. Even my zoomies need a nap.",
+    "expr": "happy"
+   },
+   {
+    "text": "That was lots of fun! Want to make some music on the Jam Pad?",
+    "expr": "happy"
+   },
+   {
+    "text": "Playtime complete! Shall we play Echo It Back?",
+    "expr": "happy"
+   },
+   {
+    "text": "What a fun time! Shall we have a Duet?",
+    "expr": "happy"
+   },
+   {
+    "text": "Great playing! Let's make a little music together.",
+    "expr": "happy"
+   }
+  ],
+  "away_note": [
+   {
+    "text": "Dear {child}, a little glowworm sat on my nose today. I stayed very still. Well, almost. — {name}",
+    "expr": "happy"
+   },
+   {
+    "text": "Dear {child}, a crystal sang a tiny note today. I sang one back for as long as I could, which was a very long time. — {name}",
+    "expr": "happy"
+   }
+  ],
+  "leave_postcard": [
+   {
+    "text": "Dear {child}, I'm home in the wild! I'm meeting other Echoes and exploring. Thanks for all our adventures. — {name}",
+    "expr": "love"
+   }
+  ],
+  "holiday_start": [
+   {
+    "text": "Have a good trip! I'm going to try out new glowing spots.",
+    "expr": "happy"
+   },
+   {
+    "text": "Have a good trip! I'm going to try out some new nap spots.",
+    "expr": "happy"
+   }
+  ],
+  "holiday_end": [
+   {
+    "text": "Welcome home! I found a geode with tiny crystals inside. Lucky!",
+    "expr": "excited"
+   }
+  ],
+  "away_postcard_day7": [
+   {
+    "text": "Dear {child}, I found a warm rock and gave it a thorough nap test. Excellent rock. — {name}",
+    "expr": "happy"
+   }
+  ],
+  "aff_amazing": [
+   {
+    "text": "Why, thank you! I'm trying to look modest.",
+    "expr": "delighted",
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_smile": [
+   {
+    "text": "Excellent. My work here is done. Well, until my next joke.",
+    "expr": "happy",
+    "gesture": "giggle"
+   },
+   {
+    "text": "Here's a smile back!",
+    "expr": "delighted",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_hum": [
+   {
+    "text": "I'll add a little la-la to that tune.",
+    "expr": "happy",
+    "gesture": "hum"
+   },
+   {
+    "text": "You've got the tune. I've got the happy humming part.",
+    "expr": "happy",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "hum"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_wave": [
+   {
+    "text": "Hello, hello! Here's a wave for you.",
+    "expr": "happy",
+    "gesture": "wave"
+   },
+   {
+    "text": "A wave and a little twinkle. That's my hello.",
+    "expr": "happy",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "wave"
+   },
+   {
+    "text": "My toes say hello too.",
+    "expr": "happy",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "wave"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_friend": [
+   {
+    "text": "Thanks, friend! Let's make another good memory.",
+    "expr": "love",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_groom": [
+   {
+    "text": "Ah, right on top of my head. That's the spot.",
+    "expr": "love",
+    "gesture": "slowblink"
+   },
+   {
+    "text": "Thank you. I look rather fancy now.",
+    "expr": "love",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "slowblink"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "aff_five": [
+   {
+    "text": "Happy five! That was a good one.",
+    "expr": "happy",
+    "gesture": "tap"
+   },
+   {
+    "text": "Twinkle-twinkle, happy five! Very nicely done.",
+    "expr": "giggling",
+    "cond": {
+     "bondMin": 70
+    },
+    "gesture": "tap"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "dig_start": [
+   {
+    "text": "Garden Rows! Fill a row to clear it.",
+    "expr": "excited",
+    "gesture": "hop"
+   },
+   {
+    "text": "Time to plant the garden. Full rows clear away.",
+    "expr": "happy",
+    "gesture": "tap"
+   }
+  ],
+  "dig_row": [
+   {
+    "text": "One more row cleared.",
+    "expr": "happy",
+    "gesture": "tap"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "dig_big": [
+   {
+    "text": "That's a lot of veggies!",
+    "expr": "excited",
+    "gesture": "spin"
+   },
+   {
+    "text": "Look at all those rows disappear!",
+    "expr": "excited",
+    "gesture": "hop"
+   }
+  ],
+  "dig_level": [
+   {
+    "text": "It's getting faster now.",
+    "expr": "excited",
+    "gesture": "wait"
+   },
+   {
+    "text": "Here comes the next level!",
+    "expr": "excited",
+    "gesture": "tap"
+   }
+  ],
+  "dig_end": [
+   {
+    "text": "We cleared {rows} garden rows!",
+    "expr": "love",
+    "gesture": "settle"
+   },
+   {
+    "text": "That's {rows} rows for our garden.",
+    "expr": "happy",
+    "gesture": "settle"
+   },
+   {
+    "text": "Look what we grew! Nice work.",
+    "expr": "delighted",
+    "react": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "dig_end_best": [
+   {
+    "text": "{rows} rows! Our best Garden Rows yet.",
+    "expr": "delighted",
+    "gesture": "spin"
+   }
+  ],
+  "dig_disguise": [
+   {
+    "text": "That crystal clump was me! I was very convincing.",
+    "expr": "giggling",
+    "gesture": "giggle"
+   }
+  ],
+  "bond_up_title": [
+   {
+    "text": "New notes!",
+    "expr": "happy",
+    "gesture": "spin"
+   },
+   {
+    "text": "Look how far we've come!",
+    "expr": "delighted",
+    "gesture": "hum"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "expr": "delighted",
+    "gesture": "spin"
+   }
+  ],
+  "callback": [
+   {
+    "text": "Remember our chat about the sunny spot? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_sunshine",
+     "varSet": "sunshine"
+    }
+   },
+   {
+    "text": "Remember our chat about the window? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_window",
+     "varSet": "window"
+    }
+   },
+   {
+    "text": "Remember our chat about the bell? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_bell",
+     "varSet": "bell"
+    }
+   },
+   {
+    "text": "Remember our chat about shadows? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_shadow",
+     "varSet": "shadow"
+    }
+   },
+   {
+    "text": "Remember our chat about the butterfly? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_butterfly",
+     "varSet": "butterfly"
+    }
+   },
+   {
+    "text": "Remember our chat about the moon? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_moon",
+     "varSet": "moon"
+    }
+   },
+   {
+    "text": "Remember our chat about cloud shapes? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_cloud",
+     "varSet": "cloud"
+    }
+   },
+   {
+    "text": "Remember our chat about glow motes? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_bubble",
+     "varSet": "bubble"
+    }
+   },
+   {
+    "text": "Remember our chat about the ribbon? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_ribbon",
+     "varSet": "ribbon"
+    }
+   },
+   {
+    "text": "Remember our chat about the pebble? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_pebble",
+     "varSet": "pebble"
+    }
+   },
+   {
+    "text": "Remember our chat about flowers? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_flower",
+     "varSet": "flower"
+    }
+   },
+   {
+    "text": "Remember our chat about snow? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_snow",
+     "varSet": "snow",
+     "var": {
+      "season": "snow"
+     }
+    }
+   },
+   {
+    "text": "Remember our chat about leaves? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_leaf",
+     "varSet": "leaf"
+    }
+   },
+   {
+    "text": "Remember our chat about the button? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_button",
+     "varSet": "button"
+    }
+   },
+   {
+    "text": "Remember our chat about the blanket? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_blanket",
+     "varSet": "blanket"
+    }
+   },
+   {
+    "text": "Remember our chat about the cricket? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_cricket",
+     "varSet": "cricket"
+    }
+   },
+   {
+    "text": "Remember our chat about stars? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_star",
+     "varSet": "star"
+    }
+   },
+   {
+    "text": "Remember our chat about the dandelion? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_dandelion",
+     "varSet": "dandelion"
+    }
+   },
+   {
+    "text": "Remember our chat about the kite? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_kite",
+     "varSet": "kite"
+    }
+   },
+   {
+    "text": "Remember our chat about the frog? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_frog",
+     "varSet": "frog"
+    }
+   },
+   {
+    "text": "Remember our chat about the ladybug? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_ladybug",
+     "varSet": "ladybug"
+    }
+   },
+   {
+    "text": "Remember our chat about the snail? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_snail",
+     "varSet": "snail"
+    }
+   },
+   {
+    "text": "Remember our chat about the sock? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_sock",
+     "varSet": "sock"
+    }
+   },
+   {
+    "text": "Remember our chat about reflections? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_mirror",
+     "varSet": "mirror"
+    }
+   },
+   {
+    "text": "Remember our chat about the paper bag? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_bag",
+     "varSet": "bag"
+    }
+   },
+   {
+    "text": "Remember our chat about berries? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_berry",
+     "varSet": "berry"
+    }
+   },
+   {
+    "text": "Remember our chat about the hill? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_hill",
+     "varSet": "hill"
+    }
+   },
+   {
+    "text": "Remember our chat about yawns? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_yawn",
+     "varSet": "yawn"
+    }
+   },
+   {
+    "text": "Remember our chat about sneezes? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_sneeze",
+     "varSet": "sneeze"
+    }
+   },
+   {
+    "text": "Remember our chat about the drum? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_drum",
+     "varSet": "drum"
+    }
+   },
+   {
+    "text": "Remember our chat about the pinecone? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_pinecone",
+     "varSet": "pinecone"
+    }
+   },
+   {
+    "text": "Remember our chat about the acorn? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_acorn",
+     "varSet": "acorn"
+    }
+   },
+   {
+    "text": "Remember our chat about the teacup? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_teacup",
+     "varSet": "teacup"
+    }
+   },
+   {
+    "text": "Remember our chat about the string? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_string",
+     "varSet": "string"
+    }
+   },
+   {
+    "text": "Remember our chat about the door? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_door",
+     "varSet": "door"
+    }
+   },
+   {
+    "text": "Remember our chat about favorite sounds? I enjoyed that one.",
+    "expr": "happy",
+    "cond": {
+     "hasMemory": "twitchel_sound",
+     "varSet": "bestSound"
+    }
+   }
+  ],
+  "catch_song": [
+   {
+    "text": "Every catch helped make a tune.",
+    "expr": "delighted",
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "expr": "delighted",
+    "gesture": "spin"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "tower_beat": [
+   {
+    "text": "Right on the beat!",
+    "expr": "delighted",
+    "gesture": "tap"
+   },
+   {
+    "text": "",
+    "expr": "happy",
+    "gesture": "tap"
+   }
+  ],
+  "dig_climb": [
+   {
+    "text": "Hear the notes getting higher?",
+    "expr": "excited",
+    "gesture": "spin"
+   }
+  ],
+  "look_sing": [
+   {
+    "text": "Tap a crystal, and I’ll step. Or just listen if you like.",
+    "expr": "happy",
+    "gesture": "tap"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "eib_invite": [
+   {
+    "text": "Want to play a song game? Tap the note.",
+    "expr": "excited"
+   },
+   {
+    "text": "Let's trade tunes. Tap the note to start.",
+    "expr": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "eib_hello": [
+   {
+    "text": "I'll play a tune. Then you can play it back.",
+    "expr": "excited"
+   },
+   {
+    "text": "Listen to mine, then try your own.",
+    "expr": "excited"
+   }
+  ],
+  "eib_my_turn": [
+   {
+    "text": "My turn. Listen!",
+    "expr": "happy"
+   },
+   {
+    "text": "Here's my tune.",
+    "expr": "concentrating"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "eib_your_turn": [
+   {
+    "text": "Your turn!",
+    "expr": "curious"
+   },
+   {
+    "text": "Try it on the pads.",
+    "expr": "curious"
+   }
+  ],
+  "eib_same": [
+   {
+    "text": "You got the same tune!",
+    "expr": "delighted"
+   },
+   {
+    "text": "That matched mine!",
+    "expr": "delighted"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "eib_close": [
+   {
+    "text": "Close! Like this:",
+    "expr": "happy"
+   },
+   {
+    "text": "Ooh, close! Like this:",
+    "expr": "happy"
+   }
+  ],
+  "eib_new": [
+   {
+    "text": "Ooh, a new one! My turn:",
+    "expr": "delighted"
+   },
+   {
+    "text": "New song! I copy you:",
+    "expr": "delighted"
+   }
+  ],
+  "eib_again": [
+   {
+    "text": "Here it is again, a little slower.",
+    "expr": "happy"
+   },
+   {
+    "text": "Let's listen one more time.",
+    "expr": "happy"
+   }
+  ],
+  "eib_rest": [
+   {
+    "text": "You can just listen for now. Tap when you're ready.",
+    "expr": "happy"
+   }
+  ],
+  "eib_new_note": [
+   {
+    "text": "Listen for the new note!",
+    "expr": "excited"
+   },
+   {
+    "text": "Here's a new sound to try.",
+    "expr": "excited"
+   }
+  ],
+  "eib_more1": [
+   {
+    "text": "One more note this time.",
+    "expr": "excited"
+   }
+  ],
+  "eib_more2": [
+   {
+    "text": "Let's add two more notes.",
+    "expr": "excited"
+   }
+  ],
+  "eib_breath": [
+   {
+    "text": "That was a long tune. Time for a breath.",
+    "expr": "concentrating"
+   }
+  ],
+  "eib_comes_back": [
+   {
+    "text": "Did you hear that part come around again?",
+    "expr": "curious"
+   }
+  ],
+  "eib_five": [
+   {
+    "text": "La-la! Five! We sang five!",
+    "expr": "delighted"
+   }
+  ],
+  "eib_sticker": [
+   {
+    "text": "A sticker for our song!",
+    "expr": "delighted"
+   }
+  ],
+  "eib_sixteen": [
+   {
+    "text": "Sixteen notes! What a tune.",
+    "expr": "delighted"
+   }
+  ],
+  "eib_zippy": [
+   {
+    "text": "Let's try a faster one.",
+    "expr": "excited"
+   }
+  ],
+  "eib_rest_ears": [
+   {
+    "text": "Time to give our ears a little break.",
+    "expr": "happy"
+   }
+  ],
+  "eib_little": [
+   {
+    "text": "Let's try a short tune.",
+    "expr": "happy"
+   }
+  ],
+  "found_clearing_v2": [
+   {
+    "text": "My crystal nest is a fine place for a rest.",
+    "expr": "happy"
+   },
+   {
+    "text": "I sang to the crystal chime. It rang back!",
+    "expr": "delighted"
+   },
+   {
+    "text": "The cave feels cozy when you're here.",
+    "expr": "love"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "found_grove_v2": [
+   {
+    "text": "The moss smells fresh and green today.",
+    "expr": "happy"
+   },
+   {
+    "text": "I found a shiny pink gem. It's perfect for sharing.",
+    "expr": "delighted"
+   },
+   {
+    "text": "The crystals go ting, ting.",
+    "expr": "curious"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "found_meadow_v2": [
+   {
+    "text": "The gem lantern is glowing. It's like a big friendly wink.",
+    "expr": "delighted"
+   },
+   {
+    "text": "I counted three crystals and one glowworm.",
+    "expr": "happy"
+   },
+   {
+    "text": "The cave breeze tickles my nose.",
+    "expr": "giggling"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_clear": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "A clear sky! There’s a lot to look at.",
+    "expr": "love",
+    "cond": {
+     "weather": [
+      "clear"
+     ],
+     "time": [
+      "morning",
+      "day"
+     ]
+    },
+    "context": {
+     "weather": "clear",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "That sky looks as bright as my favorite gem.",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "clear"
+     ]
+    },
+    "context": {
+     "weather": "clear",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The stars are out! I think I’ll watch them for a while.",
+    "expr": "delighted",
+    "cond": {
+     "weather": [
+      "clear"
+     ],
+     "time": [
+      "evening",
+      "night"
+     ]
+    },
+    "context": {
+     "weather": "clear",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The sky is clear. I think I’ll enjoy the view.",
+    "expr": "happy",
+    "cond": {
+     "weather": [
+      "clear"
+     ],
+     "time": [
+      "morning",
+      "day"
+     ]
+    },
+    "context": {
+     "weather": "clear",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "My sunshine spot is extra warm today. What's the weather where you are?",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "clear"
+     ]
+    },
+    "context": {
+     "weather": "clear",
+     "age_band": "7-8",
+     "kind": "ask_child"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_cloudy": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Cloudy day. Good for a little nap or a game.",
+    "expr": "giggling",
+    "cond": {
+     "weather": [
+      "cloudy"
+     ]
+    },
+    "context": {
+     "weather": "cloudy",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The clouds are making lovely shapes today.",
+    "expr": "sleepy",
+    "cond": {
+     "weather": [
+      "cloudy"
+     ]
+    },
+    "context": {
+     "weather": "cloudy",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Soft clouds are floating over the skylight. What's your sky like?",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "cloudy"
+     ]
+    },
+    "context": {
+     "weather": "cloudy",
+     "age_band": "7-8",
+     "kind": "ask_child"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_rain": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "I’m watching the raindrops race down the window.",
+    "expr": "happy",
+    "cond": {
+     "weather": [
+      "rain"
+     ]
+    },
+    "context": {
+     "weather": "rain",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The rain is making a little tapping song.",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "rain"
+     ]
+    },
+    "context": {
+     "weather": "rain",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_fog": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "I’ll stay close to my favorite spot in this fog.",
+    "expr": "sleepy",
+    "cond": {
+     "weather": [
+      "fog"
+     ]
+    },
+    "context": {
+     "weather": "fog",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "Where did the far end of the cave go? Oh, fog!",
+    "expr": "proud",
+    "cond": {
+     "weather": [
+      "fog"
+     ]
+    },
+    "context": {
+     "weather": "fog",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The lantern makes a lovely round glow in the mist.",
+    "expr": "delighted",
+    "cond": {
+     "weather": [
+      "fog"
+     ]
+    },
+    "context": {
+     "weather": "fog",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Fog is hiding the cave door. How's the sky where you are?",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "fog"
+     ]
+    },
+    "context": {
+     "weather": "fog",
+     "age_band": "7-8",
+     "kind": "ask_child"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "weather_storm": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "I’m glad I have a dry place to curl up.",
+    "expr": "happy",
+    "cond": {
+     "weather": [
+      "storm"
+     ]
+    },
+    "context": {
+     "weather": "storm",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "The rain is tapping rather fast today.",
+    "expr": "love",
+    "cond": {
+     "weather": [
+      "storm"
+     ]
+    },
+    "context": {
+     "weather": "storm",
+     "age_band": "7-8"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "A storm is drumming on my window. I'm warm and snug inside. What's the weather like where you are?",
+    "expr": "curious",
+    "cond": {
+     "weather": [
+      "storm"
+     ]
+    },
+    "context": {
+     "weather": "storm",
+     "age_band": "7-8",
+     "kind": "ask_child"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "wu_intro": [
+   {
+    "text": "A first song! Help me?",
+    "expr": "curious",
+    "context": {
+     "age_band": "5-6",
+     "wu": "intro"
+    }
+   },
+   {
+    "text": "I'm looking for my first song. Want to help me?",
+    "expr": "curious",
+    "context": {
+     "age_band": "7-8",
+     "wu": "intro"
+    }
+   },
+   {
+    "text": "Every Echo needs a first song. Mine is still teeny. Help me find it?",
+    "expr": "curious",
+    "context": {
+     "age_band": "9-10",
+     "wu": "intro"
+    }
+   }
+  ],
+  "wu_intro_go": [
+   {
+    "text": "Great! Let's try a few sound games.",
+    "expr": "excited",
+    "react": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "intro"
+    }
+   },
+   {
+    "text": "Yay! A few little sound games. Then my song starts growing.",
+    "expr": "excited",
+    "react": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "intro"
+    }
+   }
+  ],
+  "wu_copy_show": [
+   {
+    "text": "Two notes. Ears on!",
+    "expr": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Listen to these two notes. First high, then low.",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "I'll sing two notes. One high, then one lower. Listen!",
+    "expr": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_copy_turn": [
+   {
+    "text": "Now you! Tap them.",
+    "expr": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Your turn. Tap the pads to play them back.",
+    "expr": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Now sing them back on the pads. Any way is good!",
+    "expr": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_copy_same": [
+   {
+    "text": "Just like me! Yay!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "You played the same two notes! Nice listening.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "That's my high-low exactly. It sounds cozier from you!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_copy_shape": [
+   {
+    "text": "Down, like mine! Ooh!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Your notes went from high to low, just like mine!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "You slid down like my notes did. But with your own!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_copy_new": [
+   {
+    "text": "New notes! So fun!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "You made a new tune! We can use those notes too.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Brand-new notes! I'm curling them up into our song.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_copy_wait": [
+   {
+    "text": "Listening? Me too! Here.",
+    "expr": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "You can listen first. Here are the notes again.",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "copy"
+    }
+   },
+   {
+    "text": "Listening is music too. Here they come again, slowly.",
+    "expr": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "copy"
+    }
+   }
+  ],
+  "wu_next": [
+   {
+    "text": "Ooh! The next one!",
+    "expr": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "next"
+    }
+   },
+   {
+    "text": "Ready for the next sound game?",
+    "expr": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "next"
+    }
+   },
+   {
+    "text": "I can feel my song starting. Ready for the next part?",
+    "expr": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "next"
+    }
+   }
+  ],
+  "wu_beat_show": [
+   {
+    "text": "My heart goes thump, thump!",
+    "expr": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "Listen to my heartbeat. Thump, thump, thump.",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "Every song has a heartbeat under it. Here's mine. Thump, thump.",
+    "expr": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "beat"
+    }
+   }
+  ],
+  "wu_beat_turn": [
+   {
+    "text": "Tap along with my heart!",
+    "expr": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "Tap along with the heartbeat. Try to keep a steady beat.",
+    "expr": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "Tap along with my heartbeat. Keep going as long as you like.",
+    "expr": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "beat"
+    }
+   }
+  ],
+  "wu_beat_with": [
+   {
+    "text": "Our hearts match! Yay!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "You tapped in time with the beat!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "Your taps landed on my heartbeat. We sound like one drum!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "beat"
+    }
+   }
+  ],
+  "wu_beat_own": [
+   {
+    "text": "Your own beat! I like it!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "You've made a beat of your own. Nice!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "You played your own beat over mine. Drummers love that!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "beat"
+    }
+   }
+  ],
+  "wu_beat_wait": [
+   {
+    "text": "Thump, thump. So snuggly.",
+    "expr": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "You can listen to the beat as long as you like.",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "beat"
+    }
+   },
+   {
+    "text": "You can just listen. A heartbeat is the softest music.",
+    "expr": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "beat"
+    }
+   }
+  ],
+  "wu_high_show": [
+   {
+    "text": "Two notes. One is high!",
+    "expr": "curious",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Listen to two notes. One sounds higher than the other.",
+    "expr": "curious",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Two little notes, one on each side. One sits higher.",
+    "expr": "curious",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_high_turn": [
+   {
+    "text": "Tap the high one for me?",
+    "expr": "curious",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Can you tap the higher note?",
+    "expr": "curious",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "My ears keep mixing them up. Point to the high one for me?",
+    "expr": "curious",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_high_up": [
+   {
+    "text": "Up high! Now I hear it!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "That's the higher note. Well spotted!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "That one floats up high. My ears just learned something!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_high_low": [
+   {
+    "text": "The low one! So cozy.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "That's the lower note. Listen to the higher one again.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "That's the low one, deep like a big drum. Now hear its high friend!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_high_wait": [
+   {
+    "text": "Low… then high!",
+    "expr": "thinking",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Let's hear the low note, then the high one.",
+    "expr": "thinking",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Let's hear them in a row. Low, then high, like little steps.",
+    "expr": "thinking",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_high_more": [
+   {
+    "text": "Two more notes!",
+    "expr": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Here are two more notes. They sound closer together this time.",
+    "expr": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "high"
+    }
+   },
+   {
+    "text": "Two more notes. These ones snuggle closer together. Listen!",
+    "expr": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "high"
+    }
+   }
+  ],
+  "wu_clap_show": [
+   {
+    "text": "Listen to this tapping pattern. Tap, tap-tap, tap!",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_clap_turn": [
+   {
+    "text": "Now you pat!",
+    "expr": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "Now try the pattern on the pads.",
+    "expr": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "Pat it back to me, or make up your own.",
+    "expr": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_clap_same": [
+   {
+    "text": "Same pats! Yay!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "You copied the whole pattern!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_clap_count": [
+   {
+    "text": "Pat pat! I like yours!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "The same number of taps, in a new pattern. I like it!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "Same number of pats, with a new bounce. I'll use yours!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_clap_new": [
+   {
+    "text": "A new pattern! Fun!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "That's a new rhythm! Let's try it in our song.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "You made up a new pattern. Drummers call that a fill!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_clap_wait": [
+   {
+    "text": "Pat, pat-pat, pat. Cozy!",
+    "expr": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "Here's the pattern again. Listening is fine too.",
+    "expr": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "clap"
+    }
+   },
+   {
+    "text": "I'll pat it once more. Listening counts as playing too.",
+    "expr": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "clap"
+    }
+   }
+  ],
+  "wu_song_make": [
+   {
+    "text": "Your notes! Making our song!",
+    "expr": "excited",
+    "react": "excited",
+    "context": {
+     "age_band": "5-6",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "Let's put the notes and rhythms together.",
+    "expr": "excited",
+    "react": "excited",
+    "context": {
+     "age_band": "7-8",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "Now your notes, your beat and your pats go together. Here goes!",
+    "expr": "excited",
+    "react": "excited",
+    "context": {
+     "age_band": "9-10",
+     "wu": "song"
+    }
+   }
+  ],
+  "wu_song_done": [
+   {
+    "text": "Our first song! I love it!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "5-6",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "That's our first song! Listen to what we made.",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "7-8",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "Our very first song, made from your music. I'm all sparkly!",
+    "expr": "delighted",
+    "react": "happy",
+    "context": {
+     "age_band": "9-10",
+     "wu": "song"
+    }
+   }
+  ],
+  "wu_song_keep": [
+   {
+    "text": "It's in our Memory Book!",
+    "expr": "proud",
+    "context": {
+     "age_band": "5-6",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "Our song is saved in the Memory Book. We can play it again.",
+    "expr": "proud",
+    "context": {
+     "age_band": "7-8",
+     "wu": "song"
+    }
+   },
+   {
+    "text": "I tucked it into our Memory Book. We can play it whenever we like.",
+    "expr": "proud",
+    "context": {
+     "age_band": "9-10",
+     "wu": "song"
+    }
+   }
+  ],
+  "wu_invite": [
+   {
+    "text": "A new song! Help me?",
+    "expr": "curious",
+    "context": {
+     "age_band": "5-6",
+     "wu": "invite"
+    }
+   },
+   {
+    "text": "Want to help me make another song?",
+    "expr": "curious",
+    "context": {
+     "age_band": "7-8",
+     "wu": "invite"
+    }
+   },
+   {
+    "text": "I'm learning a brand-new song. Want to help me build it?",
+    "expr": "curious",
+    "context": {
+     "age_band": "9-10",
+     "wu": "invite"
+    }
+   }
+  ],
+  "eib_ancient_echo": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Listen! We found an Ancient Echo.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_echo"
+    }
+   },
+   {
+    "text": "An Ancient Echo! This tune is from long ago.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_echo"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "An Ancient Echo! This one is called {var:ancient_tune}.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     },
+     "varSet": "ancient_tune"
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_echo",
+     "needs": "tune"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "eib_ancient_collection": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "We can listen to that Ancient Echo again later.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_collection"
+    }
+   },
+   {
+    "text": "It's saved in our Ancient Echoes collection.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_collection"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "We added {var:ancient_tune} to our Ancient Echoes!",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     },
+     "varSet": "ancient_tune"
+    },
+    "context": {
+     "age_band": "7-8",
+     "moment": "ancient_collection",
+     "needs": "tune"
+    }
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "mission_give_high": [
+   {
+    "text": "Can you find a high sound?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Can you hear a bright, high sound—like a bird singing a sweet song?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "A listening card for you. Somewhere out there is a high, bright sound. Can you catch one?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   }
+  ],
+  "mission_ask_high": [
+   {
+    "text": "Did you find a high sound?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Did you hear a bright, high sound out there today?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Remember our high-sound card? Did a high sound find you?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   }
+  ],
+  "mission_give_low": [
+   {
+    "text": "Can you find a low sound?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Listen for a big, rumbly sound—like thunder rolling or a giant drum.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "This card is for a sound lower than your voice… deep, like a big drum.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "highlow"
+   }
+  ],
+  "mission_ask_low": [
+   {
+    "text": "Did you find a low sound?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Did you hear a big, rumbly sound today?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "Did you find a sound lower than your voice? I'm all ears.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "highlow"
+   }
+  ],
+  "mission_give_beat": [
+   {
+    "text": "Can you find a tick, tick, tick?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "Listen for a steady beat—like a ticking clock or walking footsteps.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "Find something with a steady beat… like a clock, or your own footsteps.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "pulse"
+   }
+  ],
+  "mission_ask_beat": [
+   {
+    "text": "Did you find a tick, tick, tick?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "Did you catch something keeping a steady beat?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "Did you find a steady beat out there?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "pulse"
+   }
+  ],
+  "mission_give_loudsoft": [
+   {
+    "text": "Find a sound. Loud, then soft.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "Can you hear a sound start big and fade away to a whisper?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "Listen for a sound that starts loud… then fades, softer and softer.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "loudsoft"
+   }
+  ],
+  "mission_ask_loudsoft": [
+   {
+    "text": "Did a sound go loud, then soft?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "Did you hear a sound go from big and loud to quiet?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "Did you catch a sound fading from loud to soft?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "loudsoft"
+   }
+  ],
+  "mission_give_fastslow": [
+   {
+    "text": "Find fast. Then find slow.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "Two to find. A quick, busy sound and a slow, lazy one.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "fastslow"
+   }
+  ],
+  "mission_ask_fastslow": [
+   {
+    "text": "Did you hear fast and slow?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "Did you spot a speedy sound and a slow one today?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "Did you find a quick sound and a slow one?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "fastslow"
+   }
+  ],
+  "mission_give_songback": [
+   {
+    "text": "Find a tune that comes again.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "form"
+   },
+   {
+    "text": "Listen for a catchy little tune that comes back around again.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "form"
+   },
+   {
+    "text": "Listen for a tune that keeps returning… like the best part of a song.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_give"
+    },
+    "music": "form"
+   }
+  ],
+  "mission_ask_songback": [
+   {
+    "text": "Did a tune come again?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "form"
+   },
+   {
+    "text": "Did you hear a catchy tune come back around?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "form",
+    "lintAllow": [
+     "come-back"
+    ]
+   },
+   {
+    "text": "Did you find a tune that kept returning?",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_ask"
+    },
+    "music": "form"
+   }
+  ],
+  "mission_back": [
+   {
+    "text": "Nice listening! That’s a good sound to notice.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_back"
+    }
+   }
+  ],
+  "mission_not_yet": [
+   {
+    "text": "That’s okay. Try later if you like.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "5-6"
+     }
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "mission_not_yet"
+    }
+   },
+   {
+    "text": "No rush. Your listening card can wait.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "mission_not_yet"
+    }
+   },
+   {
+    "text": "You can leave it for another day.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "mission_not_yet"
+    }
+   }
+  ],
+  "music_ambient": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "A chime and a drum can make very different kinds of sounds.",
+    "expr": "excited",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "timbre"
+   },
+   {
+    "text": "Some music makes me want to dance. Some makes me want to rest.",
+    "expr": "excited",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "mood"
+   },
+   {
+    "text": "That tune went high, then low. Listen to the shape of it.",
+    "expr": "excited",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "contour"
+   },
+   {
+    "text": "A tiny whisper and a big clap can sound very different in volume.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "My high note sounds a bit like a whistle. My low note is more like a rumble.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "A steady beat is like the ticking of a clock.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "A whistle has a different sound from a tinkly crystal.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "timbre"
+   },
+   {
+    "text": "I have that tune stuck in my head. In a very good way.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "song"
+   },
+   {
+    "text": "Tap, tap-tap, tap. That's a little rhythm.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "rhythm"
+   },
+   {
+    "text": "Some tunes are quick, and some take their time.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "Different instruments can play the same note and still sound different.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "timbre"
+   },
+   {
+    "text": "I like the pattern in those footsteps.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "rhythm"
+   },
+   {
+    "text": "That tune makes me feel cheerful. How does it sound to you?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "mood"
+   },
+   {
+    "text": "Did you hear that bit of music come around again?",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "form"
+   },
+   {
+    "text": "Two notes can be equally loud and still have different pitches.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "highlow"
+   },
+   {
+    "text": "A tune can go up, down, or stay on the same note.",
+    "expr": "excited",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_sense"
+    },
+    "music": "contour"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Listen for the steady beat underneath a tune.",
+    "expr": "curious",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "You can play the same note softly or loudly.",
+    "expr": "curious",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "A quick beat makes me want to move. A slow beat makes me want to sway.",
+    "expr": "curious",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "The same piece of music can make different friends feel different things.",
+    "expr": "curious",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "mood"
+   },
+   {
+    "text": "Listen to the spaces between the taps. They're part of the rhythm too.",
+    "expr": "curious",
+    "cond": {
+     "any": [
+      {
+       "varUnset": "eib_band"
+      },
+      {
+       "var": {
+        "eib_band": "5-6"
+       }
+      }
+     ]
+    },
+    "context": {
+     "age_band": "5-6",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "rhythm"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "That sound was loud. Now listen to the quiet one.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "loudsoft"
+   },
+   {
+    "text": "I like hearing how the notes move from one pitch to another.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "contour"
+   },
+   {
+    "text": "Tick, tick, tick. Each tick comes at the same speed.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "pulse"
+   },
+   {
+    "text": "I might try humming that little tune later.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "song"
+   },
+   {
+    "text": "Tap quickly, then slowly. Same sound, different speed!",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "fastslow"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Some songs repeat a part so we can recognize it.",
+    "expr": "curious",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_shared",
+     "shared": true
+    },
+    "music": "form"
+   },
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "music_after_ancient": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "That Ancient Echo is stuck in my head. I may hum it all afternoon.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_react_eib_ancient"
+    },
+    "music": "song"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "music_after_catch": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "We made a tune by catching snacks. That's my kind of music lesson.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_react_catch_hook"
+    },
+    "music": "song"
+   }
+  ],
+  "music_after_stack": [
+   {
+    "text": "Every geode added a higher note. We built a song and a tower!",
+    "expr": "delighted",
+    "react": "happy"
+   },
+   {
+    "text": "",
+    "cut": true
+   }
+  ],
+  "music_after_grew": [
+   {
+    "text": "",
+    "cut": true
+   },
+   {
+    "text": "Our tune has a new part. I'm practicing it during my naps.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "7-8"
+     }
+    },
+    "context": {
+     "age_band": "7-8",
+     "by": "cole_step4",
+     "moment": "music_react_song_grew"
+    },
+    "music": "form"
+   }
+  ],
+  "music_after_mission": [
+   {
+    "text": "Thanks for sharing your sound discovery. I'll listen for that kind of sound too.",
+    "expr": "delighted",
+    "react": "happy",
+    "cond": {
+     "var": {
+      "eib_band": "9-10"
+     }
+    },
+    "context": {
+     "age_band": "9-10",
+     "by": "cole_step4",
+     "moment": "music_react_mission_back"
+    },
+    "music": "timbre"
+   }
+  ],
+  "feed_full_play": [
+   {
+    "text": "I'm full, but I've still got room for a game!",
+    "expr": "happy"
+   },
+   {
+    "text": "Snack time complete! Want to play a game instead?",
+    "expr": "happy"
+   },
+   {
+    "text": "No more snacks for now, thank you. Shall we play Garden Rows?",
+    "expr": "happy"
+   },
+   {
+    "text": "Thank you, but I'm happy with what I had. Let's play Echo It Back!",
+    "expr": "happy"
+   },
+   {
+    "text": "Snack time can wait. Want to sing a song together?",
+    "expr": "happy"
+   },
+   {
+    "text": "Tummy happy! Shall we make music on the Jam Pad?",
+    "expr": "love"
+   }
+  ],
+  "not_sleepy_play": [
+   {
+    "text": "I'm wide awake. Want to play instead?",
+    "expr": "happy"
+   },
+   {
+    "text": "No nap for me yet. Shall we play a game?",
+    "expr": "happy"
+   },
+   {
+    "text": "I'm not sleepy at all. Let's play Garden Rows!",
+    "expr": "excited"
+   },
+   {
+    "text": "A nap can wait. Want to sing a song together?",
+    "expr": "happy"
+   },
+   {
+    "text": "Wide awake and twinkly! What shall we play?",
+    "expr": "giggling"
+   }
+  ],
+  "run_boing": [
+   {
+    "text": "Boing! Gem springs are bouncy!",
+    "expr": "delighted"
+   },
+   {
+    "text": "Up, up on the crystal ledges! Wheee!",
+    "expr": "delighted"
+   },
+   {
+    "text": "Ting, ting! I love the ringing ledges.",
+    "expr": "delighted"
+   }
+  ],
+  "talent_Master of Disguise": [
+   {
+    "text": "Did you spot me? I was hiding as a crystal clump!",
+    "expr": "giggling"
+   }
+  ],
+  "look_glow_axolotl": [
+   {
+    "text": "My frilly gills wiggle when I'm happy. Look, they're wiggling now!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_axolotl"
+     }
+    }
+   },
+   {
+    "text": "I always look like I'm smiling. That's because I usually am!",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_axolotl"
+     }
+    }
+   },
+   {
+    "text": "I glow a little pink in the dark. It's my night-light.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_axolotl"
+     }
+    }
+   },
+   {
+    "text": "A slow swim in the crystal pool is my favorite thing.",
+    "expr": "sleepy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_axolotl"
+     }
+    }
+   }
+  ],
+  "look_crystal_bat": [
+   {
+    "text": "I hang upside down to think. Everything looks silly that way!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_bat"
+     }
+    }
+   },
+   {
+    "text": "My big ears can hear a tiny drip across the whole cave.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_bat"
+     }
+    }
+   },
+   {
+    "text": "I flap my wings and say hello. Flap, flap!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_bat"
+     }
+    }
+   },
+   {
+    "text": "I like fruit best. Berries are my favorite snack.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_bat"
+     }
+    }
+   }
+  ],
+  "look_gem_gecko": [
+   {
+    "text": "My sticky toes can climb right up the crystal walls!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "gem_gecko"
+     }
+    }
+   },
+   {
+    "text": "I have a row of tiny gems down my back. Can you count them?",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "gem_gecko"
+     }
+    }
+   },
+   {
+    "text": "I lick my eye to keep it clean. It's a gecko thing!",
+    "expr": "giggling",
+    "cond": {
+     "var": {
+      "origin_animal": "gem_gecko"
+     }
+    }
+   },
+   {
+    "text": "A warm rock in the sunbeam is a perfect spot for me.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "gem_gecko"
+     }
+    }
+   }
+  ],
+  "look_crystal_hedgehog": [
+   {
+    "text": "My spines look like little crystals, but I'm a soft friend.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_hedgehog"
+     }
+    }
+   },
+   {
+    "text": "When I feel shy, I curl into a sparkly ball.",
+    "expr": "shy",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_hedgehog"
+     }
+    }
+   },
+   {
+    "text": "Sniff, sniff! My nose finds the best snacks.",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_hedgehog"
+     }
+    }
+   },
+   {
+    "text": "I like to roll around in the soft moss.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "crystal_hedgehog"
+     }
+    }
+   }
+  ],
+  "look_quartz_mole": [
+   {
+    "text": "I dig tunnels with my big pink paws. Dig, dig, dig!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "quartz_mole"
+     }
+    }
+   },
+   {
+    "text": "I can't see very far, but my nose knows the way.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "quartz_mole"
+     }
+    }
+   },
+   {
+    "text": "My crystal hat helps me find sparkly spots.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "quartz_mole"
+     }
+    }
+   },
+   {
+    "text": "Digging makes me sleepy. Time for a little nap.",
+    "expr": "sleepy",
+    "cond": {
+     "var": {
+      "origin_animal": "quartz_mole"
+     }
+    }
+   }
+  ],
+  "look_glow_beetle": [
+   {
+    "text": "My tail lights up like a little lantern. Blink, blink!",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_beetle"
+     }
+    }
+   },
+   {
+    "text": "I buzz around the cave to light the way for friends.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_beetle"
+     }
+    }
+   },
+   {
+    "text": "My round shell has tiny golden dots. Do you like them?",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_beetle"
+     }
+    }
+   },
+   {
+    "text": "I can fly, but walking is nice too.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "glow_beetle"
+     }
+    }
+   }
+  ],
+  "look_opal_snail": [
+   {
+    "text": "I go slow and steady. There's no rush in a cozy cave.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "opal_snail"
+     }
+    }
+   },
+   {
+    "text": "My shell shines like a rainbow. It's my little house.",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "opal_snail"
+     }
+    }
+   },
+   {
+    "text": "I leave a sparkly trail wherever I go.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "opal_snail"
+     }
+    }
+   },
+   {
+    "text": "A slow day is a happy day.",
+    "expr": "sleepy",
+    "cond": {
+     "var": {
+      "origin_animal": "opal_snail"
+     }
+    }
+   }
+  ],
+  "look_lumen_moth": [
+   {
+    "text": "My fuzzy wings glow softly. I'm a little night-light.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "lumen_moth"
+     }
+    }
+   },
+   {
+    "text": "I love to flutter near the gem lanterns.",
+    "expr": "delighted",
+    "cond": {
+     "var": {
+      "origin_animal": "lumen_moth"
+     }
+    }
+   },
+   {
+    "text": "My fluffy antennae can smell flowers from far away.",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "lumen_moth"
+     }
+    }
+   },
+   {
+    "text": "I'm very fluffy. Would you like a gentle wing hug?",
+    "expr": "happy",
+    "cond": {
+     "var": {
+      "origin_animal": "lumen_moth"
+     }
+    }
+   }
+  ],
+  "talent_Crystal Glow": [
+   {
+    "text": "Watch this! I can make my crystals glow and twinkle!",
+    "expr": "proud"
+   }
+  ],
+  "talent_Gem Finder": [
+   {
+    "text": "I can find a pretty gem in any cave.",
+    "expr": "proud"
+   }
+  ],
+  "talent_Cavern Song": [
+   {
+    "text": "I learned a cave song. It goes ting-a-ling-glow!",
+    "expr": "proud"
+   }
+  ],
+  "found_gemnest": [
+   {
+    "text": "You found my crystal nest! It's the coziest spot in the cave.",
+    "expr": "happy"
+   },
+   {
+    "text": "My crystal nest is soft and mossy. Want to peek inside?",
+    "expr": "happy"
+   }
+  ],
+  "food_crystal_candy": [
+   {
+    "text": "Crunch! Crystal candy sparkles on my tongue. My favorite!",
+    "expr": "delighted"
+   }
+  ],
+  "food_glowshroom_caps": [
+   {
+    "text": "Glow-mushroom caps! Soft, squishy and yummy.",
+    "expr": "delighted"
+   }
+  ],
+  "food_dewdrop_berries": [
+   {
+    "text": "Pop! Dewdrop berries are cool and juicy.",
+    "expr": "delighted"
+   }
+  ],
+  "food_moss_cakes": [
+   {
+    "text": "Moss cakes are soft and fluffy. What a fun snack!",
+    "expr": "delighted"
+   }
+  ],
+  "food_stardust_sprinkles": [
+   {
+    "text": "Stardust sprinkles make everything sparkle. Yum!",
+    "expr": "delighted"
+   }
+  ],
+  "food_moonbeam_pudding": [
+   {
+    "text": "Moonbeam pudding is soft and wobbly. Very silly.",
+    "expr": "delighted"
+   }
+  ],
+  "food_glowmelon": [
+   {
+    "text": "Glowmelon is cool and sweet. It even glows a little!",
+    "expr": "delighted"
+   }
+  ],
+  "food_gem_gumdrops": [
+   {
+    "text": "Gem gumdrops are made from cave berries. Chewy and sweet!",
+    "expr": "delighted"
+   }
+  ],
+  "food_honey_rock_crackers": [
+   {
+    "text": "Honey rock crackers go crunch! They only look like rocks.",
+    "expr": "delighted"
+   }
+  ],
+  "food_prism_chips": [
+   {
+    "text": "Rainbow prism chips go crunch! I like the purple ones.",
+    "expr": "delighted"
+   }
+  ]
+ },
+ "conversations": [
+  {
+   "id": "glimmerlings_where_from_v2",
+   "trigger": "first_home",
+   "once": true,
+   "cond": {
+    "bondMax": 24
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Would you like to hear where I came from?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🌟",
+       "label": "Yes!",
+       "goto": "b",
+       "intent": "yes"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "I came from an animal song. Every animal in our Echo world has one.",
+     "expr": "happy",
+     "wait": 2600,
+     "next": "b2"
+    },
+    "b2": {
+     "say": "I'm one of the Glimmerlings. We're the Echoes of cave animals!",
+     "expr": "proud",
+     "wait": 2600,
+     "next": "c"
+    },
+    "c": {
+     "say": "Glimmerlings have all sorts of cave songs. Mine is one of them!",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🍀",
+       "label": "Sing your song",
+       "goto": "d1"
+      },
+      {
+       "icon": "🎵",
+       "label": "What kind of song?",
+       "goto": "d2"
+      },
+      {
+       "icon": "🤗",
+       "label": "Why did you come here?",
+       "goto": "d3"
+      }
+     ]
+    },
+    "d1": {
+     "say": "Here it comes!",
+     "expr": "happy",
+     "sing": true,
+     "wait": 8000,
+     "next": "e"
+    },
+    "d2": {
+     "say": "A bouncy, happy song. I get to learn more as we play.",
+     "expr": "delighted",
+     "wait": 2600,
+     "next": "e"
+    },
+    "d3": {
+     "say": "You invited me! I get to explore and learn while I stay here.",
+     "expr": "love",
+     "wait": 2600,
+     "next": "e"
+    },
+    "e": {
+     "say": "When my song is ready, I will take it home to the deep crystal caves. We have time to play before then.",
+     "expr": "happy",
+     "wait": 2800,
+     "next": "f"
+    },
+    "f": {
+     "say": "There is a lot to discover. Let's get started!",
+     "expr": "excited",
+     "memory": "I came from a song, to learn your world",
+     "memoryTag": "from_wild"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.softest",
+   "topic": "glimmerlings_softest",
+   "trigger": "idle",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I'm holding a pretend contest for the softest thing in the cave. What's your entry?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🍓",
+       "label": "A cotton puff",
+       "goto": "b0"
+      },
+      {
+       "icon": "🌿",
+       "label": "A pillow",
+       "goto": "b1"
+      },
+      {
+       "icon": "☁️",
+       "label": "A fluffy cloud",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "A lovely light entry. I'll be careful not to sneeze.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "That's a strong entry. I may need to nap on it.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Ha! I'll have to imagine what it feels like.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.pounce_leaf",
+   "topic": "glimmerlings_glowmote_chase",
+   "trigger": "idle",
+   "cond": {
+    "bondMin": 70
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I think this glow mote is challenging me to a game. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "✨",
+       "label": "Watch it",
+       "goto": "b0"
+      },
+      {
+       "icon": "🌿",
+       "label": "Give it a little tap",
+       "goto": "b1"
+      },
+      {
+       "icon": "🎵",
+       "label": "Let it go",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Excellent. A good long stare is part of the game.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Tap! Oh, the glow mote floated away. A fine opponent.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Fair enough. I'll find another toy to play with.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.nap_schedule",
+   "topic": "glimmerlings_nap_schedule",
+   "trigger": "idle",
+   "cond": {
+    "bondMin": 70
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I've made a pretend schedule. It says nap, game, snack, nap. What did I forget?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "✨",
+       "label": "Stretch",
+       "goto": "b0"
+      },
+      {
+       "icon": "🎵",
+       "label": "A song",
+       "goto": "b1"
+      },
+      {
+       "icon": "💛",
+       "label": "Another nap",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Ah! The most important activity before a nap.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Yes! I'll hum one between snack and nap.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Ha! You understand my scheduling system.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.tune_and_purr",
+   "topic": "glimmerlings_tune_and_hum",
+   "trigger": "idle",
+   "cond": {
+    "bondMin": 210
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I want to try a tune with a low hum and a high note. Which one should go first?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🎵",
+       "label": "The low note",
+       "goto": "b0"
+      },
+      {
+       "icon": "🎵",
+       "label": "The high note",
+       "goto": "b1"
+      },
+      {
+       "icon": "🎵",
+       "label": "Both at once",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Hmmmm, then la! A tune going higher.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "La, then hmmmm. A tune going lower.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "That's two notes together! We could try that in a pretend duet.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_almost_ready",
+   "topic": "farewell",
+   "trigger": "ready",
+   "once": true,
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I have some big news.",
+     "expr": "excited",
+     "wait": 2500,
+     "next": "b"
+    },
+    "b": {
+     "say": "My song is nearly ready. Soon I will go home to the wild.",
+     "expr": "love",
+     "choices": [
+      {
+       "icon": "😮",
+       "label": "Already?",
+       "goto": "c1"
+      },
+      {
+       "icon": "🤗",
+       "label": "A hug",
+       "goto": "c2"
+      },
+      {
+       "icon": "❓",
+       "label": "What happens next?",
+       "goto": "c3",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "c1": {
+     "say": "It can feel quick! We still have some time to enjoy our favorite things.",
+     "expr": "surprised",
+     "wait": 2800,
+     "next": "d"
+    },
+    "c2": {
+     "say": "Thank you. I feel excited and a little sad at the same time.",
+     "expr": "love",
+     "wait": 2800,
+     "gesture": "leans against you",
+     "next": "d"
+    },
+    "c3": {
+     "say": "First we can do a few favorite activities. Then I will head home.",
+     "expr": "happy",
+     "wait": 2800,
+     "next": "d"
+    },
+    "d": {
+     "say": "I made a farewell list.",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "📜",
+       "label": "Show me!",
+       "goto": "e",
+       "intent": "yes"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "e",
+       "intent": "listen"
+      }
+     ]
+    },
+    "e": {
+     "say": "Three things, in any order you like. There is no need to rush.",
+     "expr": "happy",
+     "wait": 3200,
+     "gesture": "farewell list panel opens",
+     "next": "f"
+    },
+    "f": {
+     "say": "When it is time, we can go to the edge of the crystal cave.",
+     "expr": "love",
+     "set": {
+      "listStarted": true
+     }
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_wild_what",
+   "topic": "wild",
+   "trigger": "idle",
+   "once": true,
+   "cond": {
+    "bondMin": 210
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I have been thinking about my wild home.",
+     "expr": "excited",
+     "wait": 2500,
+     "next": "b"
+    },
+    "b": {
+     "say": "There are places to explore and other Glimmerlings to meet.",
+     "expr": "delighted",
+     "choices": [
+      {
+       "icon": "❓",
+       "label": "What do they do?",
+       "goto": "c1",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "🐱",
+       "label": "Are they like you?",
+       "goto": "c2"
+      },
+      {
+       "icon": "😮",
+       "label": "Wow!",
+       "goto": "c3",
+       "intent": "wow"
+      }
+     ]
+    },
+    "c1": {
+     "say": "They explore the caves, play and make music together.",
+     "expr": "curious",
+     "wait": 2500,
+     "next": "d"
+    },
+    "c2": {
+     "say": "Some have songs like mine. They each have their own personality, though.",
+     "expr": "giggling",
+     "wait": 2500,
+     "next": "d"
+    },
+    "c3": {
+     "say": "I am excited to see it all!",
+     "expr": "excited",
+     "wait": 2500,
+     "next": "d"
+    },
+    "d": {
+     "say": "I can teach them a song I learned here.",
+     "expr": "happy",
+     "bond": 2
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_carry_back",
+   "topic": "wild",
+   "trigger": "idle",
+   "once": true,
+   "cond": {
+    "bondMin": 370
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I have been practicing for my trip home. Want to hear?",
+     "expr": "excited",
+     "choices": [
+      {
+       "icon": "👍",
+       "label": "Yes!",
+       "goto": "b",
+       "intent": "yes"
+      },
+      {
+       "icon": "🤔",
+       "label": "Practicing what?",
+       "goto": "b"
+      }
+     ]
+    },
+    "b": {
+     "say": "My song! It has more notes than when I first arrived.",
+     "expr": "proud",
+     "wait": 2800,
+     "gesture": "chest hums a little tune",
+     "next": "c"
+    },
+    "c": {
+     "say": "Now I am making a packing list.",
+     "expr": "giggling",
+     "choices": [
+      {
+       "icon": "🐟",
+       "label": "Pack some snacks",
+       "goto": "d1"
+      },
+      {
+       "icon": "🤗",
+       "label": "Bring a keepsake",
+       "goto": "d2"
+      },
+      {
+       "icon": "😂",
+       "label": "Tell them a funny story",
+       "goto": "d3",
+       "intent": "giggle"
+      }
+     ]
+    },
+    "d1": {
+     "say": "Good plan. A hungry traveler is a grumbly traveler.",
+     "expr": "concentrating",
+     "wait": 2500,
+     "next": "e"
+    },
+    "d2": {
+     "say": "A little treasure would be nice to bring along.",
+     "expr": "love",
+     "wait": 2500,
+     "next": "e"
+    },
+    "d3": {
+     "say": "I have a few good ones. Especially the ones where I fall over!",
+     "expr": "giggling",
+     "wait": 2500,
+     "next": "e"
+    },
+    "e": {
+     "say": "I am not leaving yet. There is still time for games.",
+     "expr": "happy",
+     "react": "happy",
+     "bond": 2
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_restless",
+   "trigger": "idle",
+   "weight": 2,
+   "cond": {
+    "bondMin": 440
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I wonder what my wild home will be like.",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🌾",
+       "label": "What are you looking forward to?",
+       "goto": "b",
+       "reply": "Meeting other Echoes and sharing songs!",
+       "expr": "happy"
+      },
+      {
+       "icon": "🧭",
+       "label": "Are you going now?",
+       "goto": "b",
+       "reply": "Not now. I am still here.",
+       "expr": "surprised"
+      }
+     ]
+    },
+    "b": {
+     "say": "For now, I have plenty to explore here.",
+     "expr": "love"
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_clear",
+   "topic": "weather_clear",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "clear"
+    ]
+   },
+   "context": {
+    "weather": "clear",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "My sky is clear. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Look for shapes in the sky",
+       "goto": "b",
+       "reply": "I will see what I can spot.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌸",
+       "label": "Find a nice resting spot",
+       "goto": "b",
+       "reply": "A good place to rest sounds lovely.",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the sunny sky from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Sunny days always have something bright to notice.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_clear_ask",
+   "topic": "weather_clear_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "clear"
+    ]
+   },
+   "context": {
+    "weather": "clear",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "My sky is clear here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny! I hope you find a nice shady spot too.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Clouds and rain both make cozy weather on a bright day.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Sunny or not, we can have fun!",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which sunny-day surprise is outside for you?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snow! It can make the whole world look bright and white.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Fog can hide things that are usually easy to spot.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Windy or stormy? A snug spot inside is nice.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_cloudy",
+   "topic": "weather_cloudy",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "cloudy"
+    ]
+   },
+   "context": {
+    "weather": "cloudy",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Little glow motes are drifting through my cave. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🧶",
+       "label": "Find a funny cloud",
+       "goto": "b",
+       "reply": "I see one that looks like a potato!",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🐟",
+       "label": "Watch them move",
+       "goto": "b",
+       "reply": "They are taking their time, aren’t they?",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the glowing crystals from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Cloudy days always have new shapes to notice.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_cloudy_ask",
+   "topic": "weather_cloudy_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "cloudy"
+    ]
+   },
+   "context": {
+    "weather": "cloudy",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "My sky is cloudy here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny over there! That sounds warm and cheery.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Clouds and rain make a very peaceful kind of day.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Cloudy days are great for chatting.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which kind of weather is it today?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snow! Soft flakes make everything look brand new.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Fog makes the world look like a dreamy cloud.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Breezy or stormy? A sheltered corner feels extra cozy.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_rain",
+   "topic": "weather_rain",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "context": {
+    "weather": "rain",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Rain is tapping on my window. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "💧",
+       "label": "Listen to the rain",
+       "goto": "b",
+       "reply": "Tap-tap-tap! It sounds like a little drum.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "💦",
+       "label": "Stay dry",
+       "goto": "b",
+       "reply": "A dry spot sounds just right.",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the raindrops from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Rainy days always bring fresh sounds to notice.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_rain_ask",
+   "topic": "weather_rain_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "rain"
+    ]
+   },
+   "context": {
+    "weather": "rain",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "It is rainy here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny for you! Send a little pretend sunshine my way.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Cloudy or rainy too! We are weather twins today.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Rainy days are wonderful for cozy games.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which weather is visiting your window?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snowy! That sounds chilly and sparkly.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Foggy! Mist and rain are close cousins.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Stormy or blustery? Staying snug indoors is the best plan.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_snow",
+   "topic": "weather_snow",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "context": {
+    "weather": "snow",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Snow is falling outside my cave. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Count snowflakes",
+       "goto": "b",
+       "reply": "One, two, three… oh, there are too many!",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🧣",
+       "label": "Look for tracks",
+       "goto": "b",
+       "reply": "I wonder what made those little footprints.",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the snowflakes from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Snowy days always have quiet sparkles to notice.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_snow_ask",
+   "topic": "weather_snow_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "snow"
+    ]
+   },
+   "context": {
+    "weather": "snow",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "It is snowy here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny! Warm sunshine sounds nice and toasty.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Cloudy or rainy! A good day to stay dry and cozy.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Snowy days make warm chats even nicer.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which chilly weather is outside for you?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snowy for both of us! Bundle up warm and snug.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Foggy! Everything looks soft and hush-hush.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Windy or stormy? Good thing we have a cozy spot.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_fog",
+   "topic": "weather_fog",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "fog"
+    ]
+   },
+   "context": {
+    "weather": "fog",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Fog is hiding the garden. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🏮",
+       "label": "Watch from home",
+       "goto": "b",
+       "reply": "Things look funny through the fog.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🤝",
+       "label": "Listen for sounds",
+       "goto": "b",
+       "reply": "I can hear things I cannot see.",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the misty air from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Foggy days always have gentle mysteries to notice.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_fog_ask",
+   "topic": "weather_fog_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "fog"
+    ]
+   },
+   "context": {
+    "weather": "fog",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "It is foggy here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny! How nice to have a bright clear view.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Cloudy or rainy! Cozy weather for indoor play.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Misty days are fun to share.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which kind of weather is out there?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snowy! Crisp white snow is so pretty to watch.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Foggy for you too! Everything is playing hide-and-seek.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Windy or stormy? A warm, quiet nook sounds just right.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_storm",
+   "topic": "weather_storm",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "storm"
+    ]
+   },
+   "context": {
+    "weather": "storm",
+    "age_band": "7-8"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "There is a storm outside my home. What should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🧺",
+       "label": "Listen from inside",
+       "goto": "b",
+       "reply": "That thunder is loud! I am staying deep in my cozy cave.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🎵",
+       "label": "Find a quiet spot",
+       "goto": "b",
+       "reply": "Good idea. I can wait somewhere dry.",
+       "expr": "happy",
+       "intent": "ask_more"
+      },
+      {
+       "icon": "👂",
+       "label": "Just listen",
+       "goto": "b",
+       "reply": "I will watch the rumbling sky from here for a while.",
+       "expr": "happy",
+       "intent": "listen"
+      }
+     ]
+    },
+    "b": {
+     "say": "Stormy days always have big rumbles to notice from inside.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    }
+   }
+  },
+  {
+   "id": "glimmerlings_weather_storm_ask",
+   "topic": "weather_storm_ask",
+   "trigger": "idle",
+   "weight": 3,
+   "once": false,
+   "cond": {
+    "weather": [
+     "storm"
+    ]
+   },
+   "context": {
+    "weather": "storm",
+    "age_band": "all",
+    "kind": "ask_child"
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "It is stormy here. What is the weather like where you are?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "☀️",
+       "label": "Sunny",
+       "goto": "b",
+       "reply": "Sunny! Calm bright sunshine sounds lovely.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "☁️",
+       "label": "Cloudy or rainy",
+       "goto": "b",
+       "reply": "Cloudy or rainy! Cozy weather to play together.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌈",
+       "label": "Something else",
+       "goto": "c",
+       "intent": "ask_more"
+      }
+     ]
+    },
+    "b": {
+     "say": "Thanks for telling me. Any weather is better with a friend.",
+     "expr": "love",
+     "react": "happy",
+     "bond": 1
+    },
+    "c": {
+     "say": "Which weather is outside your window right now?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "❄️",
+       "label": "Snowy",
+       "goto": "b",
+       "reply": "Snowy! Quiet snow is quite different from my rumbles.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌫️",
+       "label": "Foggy",
+       "goto": "b",
+       "reply": "Foggy! Soft mist sounds very calm.",
+       "expr": "happy",
+       "intent": "yes"
+      },
+      {
+       "icon": "🌬️",
+       "label": "Windy or stormy",
+       "goto": "b",
+       "reply": "Windy or stormy too! Let us stay snug and safe inside.",
+       "expr": "happy",
+       "intent": "yes"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.glow_axolotl.gill_wiggle",
+   "topic": "glimmerlings_glow_axolotl_gill_wiggle",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "glow_axolotl"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "My gills wiggle when I'm happy. What should make them wiggle next?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🎵",
+       "label": "A happy song",
+       "goto": "b0"
+      },
+      {
+       "icon": "🍧",
+       "label": "A yummy snack",
+       "goto": "b1"
+      },
+      {
+       "icon": "🤗",
+       "label": "A big hug",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "La-la-la! Look, wiggle, wiggle!",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Crunch! Crystal candy makes them wiggle the most.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "A hug! My gills are wiggling so fast now!",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.crystal_bat.upside_down",
+   "topic": "glimmerlings_crystal_bat_upside_down",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "crystal_bat"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I'm hanging upside down. What does the cave look like to you?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🙃",
+       "label": "Upside down!",
+       "goto": "b0"
+      },
+      {
+       "icon": "🌈",
+       "label": "All sparkly",
+       "goto": "b1"
+      },
+      {
+       "icon": "😴",
+       "label": "Cozy and sleepy",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Upside down! The floor is the sky and the sky is the floor.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "All sparkly! The crystals look like a rainbow from up here.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Cozy and sleepy. Bats nap like this, you know.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.gem_gecko.wall_climb",
+   "topic": "glimmerlings_gem_gecko_wall_climb",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "gem_gecko"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "My sticky toes can climb the crystal wall. How high should I go?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "👟",
+       "label": "Just a little",
+       "goto": "b0"
+      },
+      {
+       "icon": "💎",
+       "label": "To the big crystal",
+       "goto": "b1"
+      },
+      {
+       "icon": "☀️",
+       "label": "Up to the sunbeam",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Just a little. Step, step. Safe and sound!",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "To the big crystal! It's cool and shiny up here.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Up to the sunbeam! Ahh, warm toes.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.crystal_hedgehog.curl_up",
+   "topic": "glimmerlings_crystal_hedgehog_curl_up",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "crystal_hedgehog"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "When I feel shy, I curl into a sparkly ball. Can you guess what helps me uncurl?",
+     "expr": "shy",
+     "choices": [
+      {
+       "icon": "🎶",
+       "label": "A soft song",
+       "goto": "b0"
+      },
+      {
+       "icon": "👋",
+       "label": "A little wave",
+       "goto": "b1"
+      },
+      {
+       "icon": "🍎",
+       "label": "A tasty snack",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "A soft song. La-la... here I come!",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "A wave! Hello! I feel brave now.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "A snack! My nose pops out first. Sniff, sniff!",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.quartz_mole.tunnel_dig",
+   "topic": "glimmerlings_quartz_mole_tunnel_dig",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "quartz_mole"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I'm digging a new tunnel. Where should it go?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "💎",
+       "label": "To a gem",
+       "goto": "b0"
+      },
+      {
+       "icon": "🍄",
+       "label": "To the mushrooms",
+       "goto": "b1"
+      },
+      {
+       "icon": "🏠",
+       "label": "Back to the nest",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "To a gem! Dig, dig... found a shiny purple one!",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "To the glow-mushrooms! They light up the whole tunnel.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Back to the nest. Digging is sleepy work.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.glow_beetle.light_show",
+   "topic": "glimmerlings_glow_beetle_light_show",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "glow_beetle"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I can make a light show with my lantern tail. What kind should I make?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "✨",
+       "label": "Blinky",
+       "goto": "b0"
+      },
+      {
+       "icon": "🌈",
+       "label": "Rainbow",
+       "goto": "b1"
+      },
+      {
+       "icon": "🌙",
+       "label": "Soft and sleepy",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Blink, blink, blink! Like tiny stars.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "A rainbow glow! Well, mostly yellow. But very happy.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "A soft, slow glow. Just right for bedtime.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.opal_snail.slow_trip",
+   "topic": "glimmerlings_opal_snail_slow_trip",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "opal_snail"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I'm going on a slow trip across the cave. Want to come?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🐌",
+       "label": "Yes, slowly!",
+       "goto": "b0"
+      },
+      {
+       "icon": "💧",
+       "label": "To the pool",
+       "goto": "b1"
+      },
+      {
+       "icon": "💎",
+       "label": "To the crystals",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Slowly, slowly. We'll get there by snack time.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "To the pool! I'll watch the ripples shine.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "To the crystals! My shell will shine like a rainbow.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.lumen_moth.lantern_dance",
+   "topic": "glimmerlings_lumen_moth_lantern_dance",
+   "trigger": "idle",
+   "cond": {
+    "var": {
+     "origin_animal": "lumen_moth"
+    }
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "I love to flutter near the gem lanterns. Which dance should I do?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🌀",
+       "label": "A twirl",
+       "goto": "b0"
+      },
+      {
+       "icon": "🦋",
+       "label": "A flutter",
+       "goto": "b1"
+      },
+      {
+       "icon": "🌟",
+       "label": "A sparkle dance",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Twirl, twirl! Round the lantern I go.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Flutter, flutter! My fuzzy wings feel so light.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "A sparkle dance! Little glints float all around me.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.ledge_bounce",
+   "topic": "glimmerlings_ledge_bounce",
+   "trigger": "idle",
+   "cond": {
+    "bondMin": 70
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "The crystal ledges ring when I land. Pick a sound for me to try!",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🔔",
+       "label": "A high ting",
+       "goto": "b0"
+      },
+      {
+       "icon": "🎵",
+       "label": "A middle ting",
+       "goto": "b1"
+      },
+      {
+       "icon": "💤",
+       "label": "A low bong",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Ting! A high, sparkly note.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Ting-tong! Right in the middle. Just right.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Bong... That one sounds like a sleepy bell.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.crystal_count",
+   "topic": "glimmerlings_crystal_count",
+   "trigger": "idle",
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Let's count the crystals on the wall. Ready?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "1️⃣",
+       "label": "One",
+       "goto": "b0"
+      },
+      {
+       "icon": "3️⃣",
+       "label": "Three",
+       "goto": "b1"
+      },
+      {
+       "icon": "🔢",
+       "label": "Lots!",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "One big, shiny crystal. That's a good one.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "One, two, three. A happy little sparkle.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Lots and lots! They never stop shining.",
+     "expr": "happy"
+    }
+   }
+  },
+  {
+   "id": "echo2.glimmerlings.cave_band",
+   "topic": "glimmerlings_cave_band",
+   "trigger": "idle",
+   "cond": {
+    "bondMin": 210
+   },
+   "start": "a",
+   "nodes": {
+    "a": {
+     "say": "Let's make a cave band! What should I play?",
+     "expr": "curious",
+     "choices": [
+      {
+       "icon": "🔔",
+       "label": "The crystal bells",
+       "goto": "b0"
+      },
+      {
+       "icon": "🪘",
+       "label": "The drip drum",
+       "goto": "b1"
+      },
+      {
+       "icon": "🎵",
+       "label": "The glass harp",
+       "goto": "b2"
+      }
+     ]
+    },
+    "b0": {
+     "say": "Ting, ting! The crystal bells sparkle.",
+     "expr": "happy"
+    },
+    "b1": {
+     "say": "Plink, plonk! The drip drum keeps the beat.",
+     "expr": "happy"
+    },
+    "b2": {
+     "say": "Strum, shimmer! The glass harp sounds like starlight.",
+     "expr": "happy"
+    }
+   }
+  }
+ ],
+ "persona": {
+  "petPhrases": [
+   "La-la!",
+   "Twinkle-twinkle!",
+   "Snuffle-snuffle.",
+   "Boing-boing!",
+   "Bloop, bloop!",
+   "Mmm-hmm!",
+   "Tra-la!",
+   "Happy twinkle!"
+  ],
+  "words": [
+   "snuggly",
+   "fluffy",
+   "toasty",
+   "comfy",
+   "silky-soft",
+   "cozy"
+  ]
+ },
+ "topicGroups": {
+  "discovery": [
+   "shared_rock_guess",
+   "shared_smells",
+   "glimmerlings_softest",
+   "glimmerlings_crystal_count",
+   "glimmerlings_quartz_mole_tunnel_dig",
+   "glimmerlings_opal_snail_slow_trip"
+  ],
+  "pretend": [
+   "shared_pretend_picnic",
+   "shared_boat",
+   "shared_pretend_shop",
+   "glimmerlings_crystal_bat_upside_down",
+   "glimmerlings_crystal_hedgehog_curl_up"
+  ],
+  "humor": [
+   "shared_number_game",
+   "glimmerlings_glowmote_chase",
+   "glimmerlings_nap_schedule",
+   "glimmerlings_ledge_bounce",
+   "glimmerlings_glow_axolotl_gill_wiggle",
+   "glimmerlings_gem_gecko_wall_climb"
+  ],
+  "music": [
+   "shared_one_word_song",
+   "shared_garden_band",
+   "shared_new_instrument",
+   "shared_music_mood",
+   "glimmerlings_tune_and_hum",
+   "glimmerlings_cave_band",
+   "glimmerlings_glow_beetle_light_show",
+   "glimmerlings_lumen_moth_lantern_dance"
+  ],
+  "adventure": [],
+  "imagination": [
+   "shared_cloud_shapes",
+   "shared_drawing",
+   "shared_funny_hat",
+   "shared_name_a_star",
+   "shared_weather_imaginary"
+  ],
+  "riddle": [
+   "shared_riddle_umbrella",
+   "shared_riddle_shadow"
+  ],
+  "story": [
+   "shared_story_start"
+  ],
+  "friendship": [
+   "shared_little_kindness",
+   "shared_goodbye_game",
+   "shared_listen_or_play"
+  ],
+  "memory": [
+   "shared_memory_choice"
+  ],
+  "wild": [
+   "glimmerlings_where_from_v2",
+   "farewell",
+   "wild",
+   "glimmerlings_restless"
+  ],
+  "weather_chats": [
+   "weather_clear",
+   "weather_clear_ask",
+   "weather_cloudy",
+   "weather_cloudy_ask",
+   "weather_rain",
+   "weather_rain_ask",
+   "weather_snow",
+   "weather_snow_ask",
+   "weather_fog",
+   "weather_fog_ask",
+   "weather_storm",
+   "weather_storm_ask"
+  ]
+ }
+}
