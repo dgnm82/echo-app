@@ -54,7 +54,7 @@ const INSTRUMENTS=[
 // Phase 2 song toy "Echo Harmony" (earned in 3 different games): the Echo hums a soft third above every melody note (a third below on
 // the top notes with no sample: same limits as the Echo It Back duet payoff). Off until the child switches it on; never shown before earned.
 const HARM_TOP={whimber:6,twitchel:9,cloverkin:9,tidelings:9};
-const harmStep=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
+const harmStep=(fam,s)=>{const F6=W.FamilyMusic;if(F6)return F6.harmStep(fam,s,HARM_TOP[fam]==null?null:HARM_TOP[fam]);return s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2};   // Wave 6+: family harmony interval
 const harmonyEarned=()=>!!(W.SongJar&&W.SongJar.jamUnlocks&&W.SongJar.jamUnlocks().includes('echo_harmony'));
 const INST_MAP=Object.fromEntries(INSTRUMENTS.map(x=>[x.id,x]));
 const STARTER_IDS=INSTRUMENTS.filter(x=>x.starter).map(x=>x.id);
@@ -67,6 +67,8 @@ function unlockedInstruments(){
 }
 
 function stepToMidi(fam,step,octShift){
+  const F6=W.FamilyMusic;   // Wave 6+: the family's own mode
+  if(F6)return F6.midi(fam,step)+(octShift||0)*12;
   const root=DO_MIDI[fam]||65;
   const oct=Math.floor(step/7),deg=((step%7)+7)%7;
   return root+(oct+(octShift||0))*12+SCALE[deg];
@@ -165,7 +167,7 @@ let cur=null;
 function stop(){
   if(!cur)return;
   const s=cur;cur=null;
-  s.alive=false;
+  s.alive=false;clearTimeout(s.colourTm);
   if(s.schedTimer)clearInterval(s.schedTimer);
   if(s.clearAllTm)clearTimeout(s.clearAllTm);
   if(s.lpTm)clearTimeout(s.lpTm);
@@ -855,6 +857,8 @@ function start(api){
   renderStrip();
   renderDeck();
   refresh();
+  // Wave 6+: a soft hello in the family's own scale colour (its colour tone), once when Jam Pad opens
+  S.colourTm=setTimeout(()=>{if(!S.alive||!W.FamilyMusic||!W.FamilyMusic.colourNote||!W.EchoBack)return;const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)try{W.EchoBack.playNote(fam,0,{midi:m,vol:.35})}catch(e){}},450);
 }
 
 // ---- Saved-jam playback for the Song Jar (no Jam Pad screen needed)

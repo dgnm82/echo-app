@@ -1,0 +1,39 @@
+/* Harmonies (Wave 6+ Music Curriculum): ear-training + harmony by ear, on the Echo It Back screen skeleton. */
+#gs.eibgame .harmroot .harmmodes{display:flex;gap:6px;justify-content:center;flex:none;pointer-events:auto;margin-top:2px}
+.harmmode{font:inherit;font-size:9px;font-weight:600;color:#3B2A5C;border:2px solid #3B2A5C;border-radius:999px;padding:3px 9px;background:linear-gradient(#FFFDF5,#F5E4B8);box-shadow:0 1.5px 0 #C9A96A;cursor:pointer;white-space:nowrap}
+.harmmode.on{background:linear-gradient(#FFE7A8,#FFC95C);box-shadow:0 1.5px 0 #C99D44,0 0 0 2px rgba(255,214,110,.55)}
+.harmmode:active{transform:translateY(1px)}
+.harmacts{display:flex;gap:6px;justify-content:center;align-items:center;flex:none;pointer-events:auto;min-height:20px;flex-wrap:wrap}
+.harmbtn{font:inherit;font-size:8.5px;font-weight:600;color:#3B2A5C;border:0;border-radius:999px;padding:3px 9px;background:linear-gradient(#FFFDF4,#FFE5A3);box-shadow:0 1.5px 0 #C99D44;cursor:pointer;white-space:nowrap}
+.harmbtn.next{background:linear-gradient(#E8FBE8,#B9F0C4);box-shadow:0 1.5px 0 #6BB37E;color:#1E5B32}
+.harmbtn:active,.harmhint:active{transform:translateY(1px)}
+.harmbtn[hidden],.harmacts .eibsave[hidden]{display:none}
+.harmacts .eibsave{position:static}
+.harmhint{font:inherit;font-size:8px;font-weight:600;color:#4A3A70;border:1.5px solid #8C7BB8;border-radius:999px;padding:2px 8px;background:#F6F1FF;cursor:pointer;flex:none;pointer-events:auto;white-space:nowrap}
+.harmhint.on{background:#E4D8FF;border-color:#5B4790;box-shadow:0 0 6px rgba(160,130,255,.7)}
+.harmtiles{gap:10px!important}
+.harmtiles .eibtile{min-width:46%;padding:10px 14px;font-size:12px;font-weight:600;box-shadow:0 3px 0 #C9A96A}
+.harmtiles .harmico{font-size:20px;line-height:1}
+#gs.eibgame:has(.harmtiles:not([hidden])) .harmmodes,#gs.eibgame:has(.harmtiles:not([hidden])) .harmhint{visibility:hidden}
+/* soft glow hints (only when the child turns them on) */
+#gs.eibgame .eibpad.hintglow{outline:3px solid #FFF3B0;outline-offset:1px;box-shadow:0 0 0 3px #FFF3B0,0 0 12px 5px rgba(255,226,120,.95)!important;animation:harmhint 1.2s ease-in-out infinite}
+@keyframes harmhint{0%,100%{filter:brightness(1.05)}50%{filter:brightness(1.3)}}
+#gs.eibgame .eibpad.held{box-shadow:0 0 0 2px #BFE8FF,0 0 12px 4px rgba(120,200,255,.8)!important}
+/* harmony bloom: a warm ring of light spreading from the notes */
+.harmbloom{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;pointer-events:none;opacity:0}
+.harmbloom.go{animation:harmbloom 1.4s ease-out}
+@keyframes harmbloom{0%{opacity:.9;transform:scale(.3);box-shadow:0 0 0 0 rgba(255,214,120,.9),0 0 18px 8px rgba(255,190,230,.7)}100%{opacity:0;transform:scale(7);box-shadow:0 0 0 14px rgba(255,214,120,0),0 0 30px 16px rgba(190,230,255,0)}}
+.harmroot.bloom .eibstrip{filter:drop-shadow(0 0 6px rgba(255,220,140,.9))}
+.rm .eibpad.hintglow,.rm .harmbloom.go{animation:none}
+.rm .harmbloom.go{opacity:.6}
+@media (prefers-reduced-motion:reduce){.eibpad.hintglow,.harmbloom.go{animation:none}}
+
+/* Dec 24 screenshot audit: the Harmonies speech bubble is absolutely placed at the top of #gs, while Echo (#cr) starts 30px down, so a
+   2-line line ("I'll hold this note. Play one that sounds sweet with it!") grew down over Echo's head and ears. In Harmonies only, put the
+   bubble in the flex column above Echo, so Echo always starts just below the bubble (1 or 2 lines) with room for its tail and sing sway. */
+#gs.eibgame.harmgame > .bubble#b{position:relative!important;top:auto!important;left:auto!important;transform:none!important;flex:none;align-self:center;margin-top:5px}
+#gs.eibgame.harmgame > .bubble#b[style*="display: none"],#gs.eibgame.harmgame > .bubble#b[style*="display:none"]{display:block!important;visibility:hidden}
+#gs.eibgame.harmgame > #cr.eibecho{margin-top:8px}
+/* The in-flow bubble adds ~5px above Echo on 1-line turns; on 375x667 the bloom state (Hear it again / Next / Save tune) then pushed the
+   pad block 1.4px past the bottom. Trim the pad block's bottom padding in Harmonies so every state ends above the bottom edge. */
+#gs.eibgame.harmgame .eibpads{padding-bottom:3px}

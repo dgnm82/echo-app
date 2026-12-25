@@ -227,7 +227,8 @@ function c0(){return W.Sound&&W.Sound.ctx}
 function start(buf,gain,when,o){
   const c=ctx,B=ensureBus();if(!c||!B)return null;
   const s=c.createBufferSource(),g=c.createGain();
-  s.buffer=buf;g.gain.value=gain;s.connect(g);g.connect(trackNode(o&&o.slot!=null?o.slot:null));
+  s.buffer=buf;if(o&&o.rate&&o.rate!==1)s.playbackRate.value=o.rate;g.gain.value=gain;   // o.rate: Wave 6+ family-mode re-pitch of a recorded Echo note
+  s.connect(g);g.connect(trackNode(o&&o.slot!=null?o.slot:null));
   const liveTap=!(when>c.currentTime);
   if(liveTap)s.start(0);else s.start(when);   // live tap: start(0) = this render quantum, no scheduling delay
   voices.push({s,g,slot:o&&o.slot!=null?o.slot:null});
@@ -243,6 +244,7 @@ function play(inst,pad,o){
   if(c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   ensureBus();
   const buf=bufferFor(inst,pad,o);if(!buf)return null;
+  if(inst==='natural'&&W.FamilyMusic&&o.fam&&o.step!=null){const P=W.FamilyMusic.sample(o.fam,W.FamilyMusic.midi(o.fam,o.step));if(P&&P.rate!==1)o=Object.assign({},o,{rate:P.rate})}
   const r=start(buf,(GAIN[inst]||.6)*(STAGE[inst]==null?1:STAGE[inst])*(o.gain==null?1:o.gain),o.when,o);
   if(r&&r.live){live.push({inst,delayMs:Math.max(0,(r.at-c.currentTime)*1000)});if(live.length>60)live.shift()}
   return r;

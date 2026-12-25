@@ -34,12 +34,13 @@ function matchTune(asked,answered){const A=norm(asked),B=norm(answered);
   if(B.length===A.length+1)for(let i=0;i<B.length;i++)if(eq(A,B.slice(0,i).concat(B.slice(i+1))))return 'close';   // one extra or repeated note
   return 'new'}
 const doMidi=fam=>((DATA&&DATA.do_midi)||{slyte:62,whimber:70,twitchel:65,cloverkin:67,tidelings:62})[fam];
-function midiOf(fam,s){const [d,o]=fromStep(s);return doMidi(fam)+MAJ[d-1]+12*o}
-const midiOfNote=(fam,x)=>doMidi(fam)+MAJ[x[0]-1]+12*(x[1]||0)+(x[3]||0);   // a Song v2 note [degree, octave, ticks, acc]
+const FM=()=>W.FamilyMusic||null;   // Wave 6+: the family's own mode (family_music.js); absent = plain major, exactly as before
+function midiOf(fam,s){const F6=FM();if(F6)return F6.midi(fam,s);const [d,o]=fromStep(s);return doMidi(fam)+MAJ[d-1]+12*o}
+const midiOfNote=(fam,x)=>{const m=doMidi(fam)+MAJ[x[0]-1]+12*(x[1]||0)+(x[3]||0),F6=FM();return F6&&!x[3]?F6.colourMidi(fam,m):m};   // a Song v2 note [degree, octave, ticks, acc]; Wave 6+: diatonic notes take the family mode   // a Song v2 note [degree, octave, ticks, acc]
 const fileOfMidi=(fam,m)=>spell(fam,m).replace('#','s');
 function spell(fam,m){return (fam==='slyte'?SHARP:FLAT)[((m%12)+12)%12]+(Math.floor(m/12)-1)}   // tunes.json style: f#4, bb4
 const nameOf=(fam,s)=>spell(fam,midiOf(fam,s));
-const fileOf=(fam,s)=>nameOf(fam,s).replace('#','s');                   // music/notes/<fam>_<file>
+const fileOf=(fam,s)=>{const F6=FM(),P=F6&&F6.sample(fam,midiOf(fam,s));return P?P.name.split('_').pop():nameOf(fam,s).replace('#','s')};   // music/notes/<fam>_<file> (Wave 6+: the recording actually used for this pad)                   // music/notes/<fam>_<file>
 const colOf=n=>{if(n==='c5')return 7;const k=n.replace(/\d+$/,'');const i=COLS.indexOf(k);return i>=0?i:COLS.indexOf(k[0])};   // octave-5 C = its own column; every other C = do's
 const colOf9=n=>{const k=n.replace(/\d+$/,'');const i=COLS9.indexOf(k);return i>=0?i:COLS9.indexOf(k[0])};
 function padsFor(fam,tier,data){const D=data||DATA,t=Math.max(1,Math.min(4,tier|0)),out=[];
@@ -196,7 +197,10 @@ EB.setSongbook=sb=>{SB=sb||null;return SB};EB.songbook=()=>SB;
 // ---------------------------------------------------------------- voices (cap from instruments.json, 3 on the speaker)
 const voices=[];
 const instOf=o=>(INST&&INST.instruments&&INST.instruments[(o&&o.inst)||INST.default])||{sample:'notes/{fam}_{note}',gain:.5};
-const sampleOf=(fam,s,o)=>{const I=instOf(o);return I.sample?I.sample.replace('{fam}',fam).replace('{note}',o&&o.midi!=null?fileOfMidi(fam,o.midi):fileOf(fam,s)):null};
+const sampleOf=(fam,s,o)=>{const I=instOf(o);if(!I.sample)return null;const P=samplePlan(fam,s,o);return P?P.name:I.sample.replace('{fam}',fam).replace('{note}',o&&o.midi!=null?fileOfMidi(fam,o.midi):fileOf(fam,s))};
+// Wave 6+: {name, rate} of the recording for this note. rate 1 when the pitch is recorded; otherwise the nearest recording, re-pitched.
+function samplePlan(fam,s,o){const F6=FM();if(!F6)return null;const m=o&&o.midi!=null?o.midi:midiOf(fam,s);return F6.sample(fam,m)}
+const rateOf=(fam,s,o)=>{const P=samplePlan(fam,s,o);return P?P.rate:1};
 function play(fam,s,o){o=o||{};if(!W.Music)return;const I=instOf(o);
   const cap=(INST&&INST.voices)||3;
   const vid=o.voice||(W.SongJar&&SongJar.activeVoice().id)||'natural';
@@ -206,7 +210,7 @@ function play(fam,s,o){o=o||{};if(!W.Music)return;const I=instOf(o);
     p=Music.synthNote(vid,m,{vol:(o.vol||1)*(I.gain||.5),when:o.when});
   }else if(Music.oneShot&&I.sample){
     const TV=W.ToneVoices,tn=TV&&TV.native?TV.native():null;   // Wave 4.1: Echo's own notes share the warm Tone chain (reverb + limiter) when it is ready
-    p=Music.oneShot(sampleOf(fam,s,o),tn?{vol:(o.vol||1)*(I.gain||.5),when:o.when,out:tn}:{vol:(o.vol||1)*(I.gain||.5),when:o.when});if(tn&&TV.notePlayed)TV.notePlayed();
+    const rt=rateOf(fam,s,o);p=Music.oneShot(sampleOf(fam,s,o),tn?{vol:(o.vol||1)*(I.gain||.5),when:o.when,out:tn,rate:rt}:{vol:(o.vol||1)*(I.gain||.5),when:o.when,rate:rt});if(tn&&TV.notePlayed)TV.notePlayed();
   }else return;
   if(p&&p.then)p.then(src=>{if(!src)return;voices.push(src);while(voices.length>cap){const v=voices.shift();try{v.stop()}catch(e){}}
     src.onended=()=>{const i=voices.indexOf(src);if(i>=0)voices.splice(i,1)}});return p}
@@ -494,12 +498,16 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   let GH=null,gBpm=0,gWant=0,gPaused=false;const GLOG=[];   // GLOG: groove start/stop times (s, performance clock) for tests / screenshots
   const glog=(ev,bpm)=>GLOG.push({ev,bpm,t:Math.round(performance.now())});
   function grooveStop(){if(!GH)return;try{GH.stop()}catch(e){}GH=null;gBpm=0;glog('stop')}
-  function grooveNote(bass,w){if(!W.Music||!Music.oneShot)return null;const smp=sampleOf(fam,bass?0:4);if(!smp)return null;
-    return Music.oneShot(smp,{vol:bass?.2:.1,when:w,rate:.5})}
+  let gBeat=0;
+  // Wave 6+: on the 3rd beat of each bar the light tick becomes the family's own colour tone (Lydian 4th, Dorian minor 3rd, Mixolydian flat 7th), very soft
+  function grooveColour(w){const F6=FM();if(!F6||!F6.colourNote||!W.Music||!Music.oneShot)return null;const P=F6.sample(fam,F6.colourNote(fam,0));
+    return Music.oneShot(P.name,{vol:.07,when:w,rate:.5*P.rate})}
+  function grooveNote(bass,w){if(!W.Music||!Music.oneShot)return null;const b=gBeat++%4;if(!bass&&b===2&&FM()&&FM().colourNote)return grooveColour(w);const smp=sampleOf(fam,bass?0:4);if(!smp)return null;
+    return Music.oneShot(smp,{vol:bass?.2:.1,when:w,rate:.5*rateOf(fam,bass?0:4)})}
   // Wave 4: pause / resume around the Ancient Echo's melody. Paused, grooveAt only remembers the tempo; resume starts it again.
   function groovePause(){gPaused=true;if(GH){grooveStop();glog('pause')}}
   function grooveResume(){if(!gPaused)return;gPaused=false;glog('resume');if(gWant&&phase!=='end'&&phase!=='done')grooveAt(gWant)}
-  function grooveAt(bpm){gWant=bpm;if(gPaused)return;if(GH&&gBpm===bpm)return;grooveStop();gBpm=bpm;
+  function grooveAt(bpm){gWant=bpm;if(gPaused)return;if(GH&&gBpm===bpm)return;grooveStop();gBpm=bpm;gBeat=0;
     const M=W.Music,plan=groovePlan(bpm,Math.ceil(600/(60/(bpm>132?bpm/2:bpm))));   // up to 10 min of beats; stopped earlier by the round
     const ev=plan.map(b=>({t:b.t,fn:w=>tok===TOK?grooveNote(b.bass,w):null}));
     GH=M&&M.seq?M.seq(ev):null;if(GH)ESEQS.push(GH);glog('start',bpm)}
@@ -508,7 +516,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit');later(420,()=>e.classList.remove('eibhit'))}
   // ---- Wave 1: the duet payoff. After a matched tune the Echo sings it once more together with the child's notes, a third above (harmony),
   // over the groove, with the pads glowing and a sparkle; ~2-4 s, then on.
-  const harmOf=s=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;   // a third above, or a third below when that note has no sample (the top pads)
+  const harmOf=s=>{const F6=FM();if(F6)return F6.harmStep(fam,s,HARM_TOP[fam]==null?null:HARM_TOP[fam]);return s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2};   // Wave 6+: the family's own harmony interval (third, or fifth for Howlings / Tidelings); before: a third above, or a third below when that note has no sample (the top pads)
   function duetPayoff(t,done){const notes=t.n,bpm=t.bpm,k=msPerTick(bpm);phase='react';
     root.classList.add('duet');padBox.classList.add('duet');flourish();sparkle('big');
     const row=ask;row.classList.toggle('many',notes.length>V.rhythm_shown_to);layoutRow(row,notes.length);row.innerHTML=notes.map(x=>noteHTML(fam,step(x),notes.length>V.rhythm_shown_to?TPB:x[2])).join('');fitRow(row);const els=[...row.children];

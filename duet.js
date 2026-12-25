@@ -14,7 +14,7 @@ const mod7=x=>((x%7)+7)%7;
 const STABLE=x=>[0,2,4,5].includes(mod7(x));
 const OPEN=x=>[1,3,6].includes(mod7(x));
 const HARM_TOP={whimber:6,twitchel:9,cloverkin:9,tidelings:9};   // same sample limits as the Echo It Back duet payoff
-const harmOf=(fam,s)=>s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2;
+const harmOf=(fam,s)=>{const F6=W.FamilyMusic;if(F6)return F6.harmStep(fam,s,HARM_TOP[fam]==null?null:HARM_TOP[fam]);return s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2};   // Wave 6+: the family's own harmony interval
 const COPY={hello:'A friend came to visit! Let\'s sing together.',friend:'Listen to your friend!',again:'Here it is again!',
   echo:'Your turn! Sing it back!',finish:'Your turn! Finish the song!',same:['Same! You got it!','Wonderful echo!','Just like your friend!'],
   close:['So close! Lovely singing!','Nearly the same! Great job!'],fresh:['Ooh, a new way! I like it!','A new try! Lovely!'],
@@ -122,6 +122,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     learned=null;if(kind==='echo'&&turn===2&&W.SongJar&&SongJar.duetTunes){const L=SongJar.duetTunes(pads).filter(t=>t.steps.length>=3&&t.steps.length<=8);if(L.length)learned=L[(P.duetSeed||0)%L.length]}
     asked=learned?learned.steps.slice():phrase(pads,len,(seed0+Math.imul(P.duetSeed,7919))>>>0,kind==='finish'?'question':'echo',prev,favorStep());prev=asked;
     showIcon(kind);glow('friend');say(learned?COPY.learned.replace('{t}',learned.title):turn===0?COPY.hello:COPY.friend,learned?2400:1800);
+    if(turn===0&&W.FamilyMusic&&W.FamilyMusic.colourNote)later(500,()=>{const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)EB.playNote(fam,0,{midi:m,vol:.4})});   // Wave 6+: the child's family colour tone opens the visit
     later(turn===0?1700:learned?1500:700,()=>sing(asked.map(s=>({s})),ask,'friend',childTurn))}
   function childTurn(){phase='child';answer=[];ans.innerHTML='';layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');glow('child');
     say(kind==='finish'?COPY.finish:COPY.echo,1800);clearTimeout(waitT);waitT=later((EB.data.timing&&EB.data.timing.answer_wait_ms)||7000,idle)}

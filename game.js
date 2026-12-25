@@ -1446,6 +1446,7 @@ function musicMenu(start){const M=[];
   const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)M.push(['🎵',e[1],()=>start(e[2])]);
   if(window.JamPad)M.push(['🎹','Jam Pad',()=>start(jamPadGame)]);
   if(window.Duet)M.push(['🎶',Duet.title,()=>start(duetGame)]);   // Wave 5.1: Duet with a Friend (3rd Music item, the Wave 3 limit)
+  if(window.Harmonies)M.push(['🌸',Harmonies.title,()=>start(harmoniesGame)]);   // Wave 6+: Harmonies (ear-training + harmony by ear)
   if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar()]);
   playChoices(M.map(x=>[x[0],x[1],null]),i=>M[i][2]());
   const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('musiclist');
@@ -1482,6 +1483,12 @@ function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.shor
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
     onTurn:()=>{S.needs.play=clamp(S.needs.play+C.restore.play);save()},
     onDone:()=>{if($('#gs')!==gs)return;Duet.stop();endGame(true)}})})}
+// Wave 6+: Harmonies. Gentle ear-training (Sing it back) and harmony by ear (Play harmony), in the family's own scale colour.
+function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
+  gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
+  $('#quit').onclick=()=>{Harmonies.stop();endGame(false)};
+  EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;Harmonies.start({gs,fam:FID(),lowfx:lowFx(),color:S.g.coat,
+    talk:(t,ms)=>talk(t,ms),react:e=>react(e)})})}
 function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');$('#quit').onclick=()=>{JamPad.stop();endGame(false)};JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),onDone:()=>{if($('#gs')!==gs)return;JamPad.stop();endGame(false)}})}
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
