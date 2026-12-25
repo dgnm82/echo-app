@@ -375,7 +375,8 @@ function sleep(el,on){if(!el||el._ev)return;if(!el._base)el._base=el.style.backg
   else if(!on&&el._sleep){el._sleep=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0)}}
 // wander v1: side-on walk sheet ..._walk.png (13 cols)
 const WALK={walk:[[0,2],[1,2],[2,2],[3,2],[4,2],[5,2]],trot:[[6,1],[7,1],[8,1],[9,1]],pounce:[[10,6],[11,6],[12,3]]};
-function walk(el,mode){if(!el||el._ev)return;if(!el._base)el._base=el.style.backgroundImage;if(el._wake){el._wake=null;el.style.backgroundImage=el._base}
+function walk(el,mode){if(!el||el._ev)return;if(mode&&el.classList&&el.classList.contains('owl'))return;   // Wingsongs fly / hop and have no _walk sheet: never swap a sky sprite onto a missing walk sheet
+  if(!el._base)el._base=el.style.backgroundImage;if(el._wake){el._wake=null;el.style.backgroundImage=el._base}
   if(mode){if(el._sleep)sleep(el,false);const lo=lowFxNow()&&mode!=='pounce';el._walk={m:lo?'walk':mode,i:0,k:0,slow:lo};el.style.backgroundImage=poseSheet(el._base,'walk');walkStep(el)}
   else if(el._walk){el._walk=null;el.style.backgroundImage=el._base;if(el._s)el._s.q=[];auraSync(el,0,0)}}
 function walkStep(el){const w=el._walk,L=WALK[w.m]||WALK.walk,[c,h]=L[Math.min(w.i,L.length-1)];el.style.backgroundPosition=`${-c*N}px 0px`;el._col='walk'+c;auraSync(el,c,0);

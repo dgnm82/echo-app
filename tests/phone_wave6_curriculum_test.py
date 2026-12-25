@@ -57,7 +57,20 @@ async def quit(pg):
 async def setfam(pg,kind):
   await pg.evaluate(f"__echo.state.kind='{kind}'"); await pg.wait_for_timeout(700); await clean(pg)
 async def music_menu(pg):
-  await clean(pg); await T(pg,'#play',500)
+  await clean(pg)
+  shown="(()=>{const p=document.getElementById('play');if(!p)return false;const cs=getComputedStyle(p),r=p.getBoundingClientRect();return cs.visibility!=='hidden'&&cs.display!=='none'&&r.width>0&&r.height>0})()"   # the dock hides (visibility) while a story choice such as 'Would you like to hear where I came from?' is open
+  for _ in range(12):
+    if await pg.evaluate(shown): break
+    if 'Just listen' in await pg.evaluate("document.body.innerText"):
+      await pg.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Just listen')).click()")
+      await pg.wait_for_timeout(1500)
+      for _ in range(10):
+        if await pg.evaluate(shown): break
+        await pg.mouse.click(180,250); await pg.wait_for_timeout(500)
+    else:
+      await pg.evaluate("if(!document.getElementById('home'))__echo.home()"); await pg.wait_for_timeout(600)
+    await clean(pg)
+  await T(pg,'#play',500)
   for _ in range(4):
     if 'Just listen' in await pg.evaluate("document.body.innerText"):
       await pg.evaluate("[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Just listen')).click()")
@@ -75,6 +88,9 @@ async def open_item(pg,label):
 async def tap_pad(pg,root,s):
   await pg.locator(f'{root} .eibpad[data-pad="{s}"]').first.click(); await pg.wait_for_timeout(160)
 
+BG="(()=>({playing:Music.playing||null,level:+Music.level.toFixed(2)}))()"
+async def settle_home(pg):
+  await wait(pg,"document.getElementById('play')&&Music.playing&&/^bg_/.test(Music.playing)",8000); await pg.wait_for_timeout(2500)   # let any talk duck finish
 PEAK="""async(ms)=>{const c=Sound.ctx,an=c.createAnalyser();an.fftSize=2048;Sound.speaker.out.connect(an);const b=new Float32Array(an.fftSize);
   let pk=0;const t0=performance.now();while(performance.now()-t0<ms){an.getFloatTimeDomainData(b);for(const v of b){pk=Math.max(pk,Math.abs(v))}await new Promise(r=>setTimeout(r,20))}
   Sound.speaker.out.disconnect(an);return pk}"""
@@ -125,6 +141,8 @@ async def run_size(b,w,h):
   hm=await pg.evaluate("[Duet._pure.harmOf('slyte',0),Duet._pure.harmOf('twitchel',0)]")
   check(hm==[4,2],f'{tag}: Duet harmony interval follows the family (Howlings fifth, Purrlings third) {hm}')
 
+  await settle_home(pg); bg=await pg.evaluate(BG)
+  check(bool(bg['playing']) and bg['playing'].startswith('bg_'),f'{tag}: Home theme loop is playing before Harmonies {bg}')
   await music_menu(pg)
   labels=await pg.evaluate("[...document.querySelectorAll('.choices .btn')].map(b=>b.innerText.trim())")
   check(any('Harmonies' in l for l in labels),f'{tag}: Play -> Music lists Harmonies {labels}')
@@ -133,6 +151,8 @@ async def run_size(b,w,h):
   await shot(pg,w,'music_menu')
   await pg.locator('.choices .btn',has_text='Harmonies').first.click(); await pg.wait_for_timeout(1200)
   check(await wait(pg,"window.Harmonies&&Harmonies.cur",6000),f'{tag}: Harmonies opens')
+  bg=await pg.evaluate(BG)
+  check(bg['playing'] is None,f'{tag}: entering Harmonies stops the background theme (picker) {bg}')
   got=await wait(pg,"Ambient.info().level<0.002",3000); ai=await pg.evaluate("Ambient.info()")
   check(got,f'{tag}: ambient soundscape ducks in Harmonies ({ai["why"]}, {ai["level"]:.4f})')
   d=await pg.evaluate(TEXT)
@@ -146,6 +166,8 @@ async def run_size(b,w,h):
 
   await T(pg,'#harmtiles [data-hm="echo"]',400)
   check(await wait(pg,"Harmonies.cur.mode==='echo'&&Harmonies.cur.phase==='child'",12000),f'{tag}: Sing it back reaches the child turn')
+  bg=await pg.evaluate(BG)
+  check(bg['playing'] is None,f'{tag}: background theme stays off during Sing it back {bg}')
   pk=await pg.evaluate(PEAK,600)
   asked=await pg.evaluate("Harmonies.cur.asked")
   check(len(asked)>=3 and all(s in pads for s in asked),f'{tag}: Echo sings a short phrase on the pads {asked}')
@@ -181,6 +203,8 @@ async def run_size(b,w,h):
 
   await T(pg,'.harmmode[data-hm="harmony"]',400)
   check(await wait(pg,"Harmonies.cur.mode==='harmony'&&Harmonies.cur.phase==='child'",12000),f'{tag}: Play harmony reaches the child turn')
+  bg=await pg.evaluate(BG)
+  check(bg['playing'] is None,f'{tag}: background theme stays off during Play harmony {bg}')
   held=await pg.evaluate("Harmonies.cur.held"); pads=await pg.evaluate("Harmonies.cur.pads")
   sw=[]
   for s in pads:
@@ -200,6 +224,8 @@ async def run_size(b,w,h):
   got=await wait(pg,"Ambient.info().level>0.03",6000); ai=await pg.evaluate("Ambient.info()")
   check(got,f'{tag}: ambient soundscape returns on home after Harmonies ({ai["level"]:.3f})')
   check(await pg.evaluate("!window.Harmonies.cur"),f'{tag}: leaving Harmonies cleans up')
+  await settle_home(pg); bg=await pg.evaluate(BG)
+  check(bool(bg['playing']) and bg['playing'].startswith('bg_') and bg['level']>0.5,f'{tag}: Done from Harmonies resumes the Home theme {bg}')
 
   for kind,f,m in FAMS:
     await setfam(pg,kind)
@@ -208,6 +234,8 @@ async def run_size(b,w,h):
     await open_item(pg,'Harmonies')
     await wait(pg,"window.Harmonies&&Harmonies.cur",6000)
     dm=await pg.evaluate("document.querySelector('#harm')&&document.querySelector('#harm').dataset.mode")
+    bg=await pg.evaluate(BG)
+    check(bg['playing'] is None,f'{tag}: {f} Harmonies keeps the background theme off {bg}')
     check(dm==m,f'{tag}: {f} Harmonies opens in {m} ({dm})')
     await T(pg,'#harmtiles [data-hm="harmony"]',300)
     await wait(pg,"Harmonies.cur.phase==='child'",12000)
@@ -216,6 +244,8 @@ async def run_size(b,w,h):
     check(copy_ok(d) and not d['off'],f'{tag}: {f} Harmonies copy safe, on screen {d["off"]}')
     await quit(pg)
     await pg.evaluate("__echo.eib()"); await wait(pg,"window.EchoBack&&EchoBack.cur",15000); await pg.wait_for_timeout(800)
+    bg=await pg.evaluate(BG)
+    check(bg['playing'] is None,f'{tag}: {f} Echo It Back keeps the background theme off {bg}')
     eb=await pg.evaluate("""(()=>{const f=FAMILIES.idOf(__echo.state.kind);const ps=[...document.querySelectorAll('#eib .eibpad[data-pad]')].map(p=>+p.dataset.pad);
       return {ps,ok:ps.every(s=>EchoBack.midiOf(f,s)===FamilyMusic.midi(f,s)),locked:document.querySelectorAll('#eib .eibpad[disabled],#eib .lock').length}})()""")
     check(eb['ok'] and eb['locked']==0 and len(eb['ps'])>0,f'{tag}: {f} Echo It Back pads sound the family scale ({len(eb["ps"])} pads)')
@@ -223,10 +253,14 @@ async def run_size(b,w,h):
     await quit(pg)
     await open_item(pg,'Duet')
     check(await wait(pg,"window.Duet&&Duet.cur",10000),f'{tag}: {f} Duet opens')
+    await pg.wait_for_timeout(800); bg=await pg.evaluate(BG)
+    check(bg['playing'] is None,f'{tag}: {f} Duet keeps the background theme off {bg}')
     dd=await pg.evaluate("(()=>{const f=FAMILIES.idOf(__echo.state.kind);return Duet.cur.pads.every(s=>EchoBack.midiOf(f,s)===FamilyMusic.midi(f,s))&&FamilyMusic.prof(f).mode})()")
     check(dd==m,f'{tag}: {f} Duet pads sound the family {m} scale ({dd})')
     if f in ('cloverkin','tidelings'): await shot(pg,w,f'duet_{f}')
     await quit(pg)
+    await settle_home(pg); bg=await pg.evaluate(BG)
+    check(bool(bg['playing']) and bg['playing'].startswith('bg_') and bg['level']>0.5,f'{tag}: {f} Done from Duet resumes the Home theme {bg}')
     await pg.evaluate("__echo.openJamPad()"); await pg.wait_for_timeout(1400)
     jp=await pg.evaluate("""(()=>{const f=FAMILIES.idOf(__echo.state.kind);return {mode:FamilyMusic.prof(f).mode, open:!!document.querySelector('#gs.jampadgame')}})()""")
     check(jp['mode']==m and jp['open'],f'{tag}: {f} Jam Pad opens and uses the family {m} scale ({jp})')

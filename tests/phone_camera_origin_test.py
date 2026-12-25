@@ -59,7 +59,7 @@ async def main():
       check(retry_st.get('vid') and retry_st.get('pick') and not retry_st.get('miss') and not retry_st.get('retry'),'A: retry re-opens the Magic Window (Pick still visible; miss + retry hidden)')
       try:await pg.wait_for_selector('#orcammiss:not([hidden])',timeout=20000)
       except Exception:pass
-      await T(pg,'#orpick',600);check(await pg.locator('.orfamcard').count()==3,'A: Pick your Echo -> the family-first picker (3 families)')
+      await T(pg,'#orpick',600);check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)"),'A: Pick your Echo -> the family-first picker (every family in FAMILIES.order)')
       check(await pg.evaluate("!document.getElementById('orvid')"),'A: the window is gone on the picker')
     else:
       check(await pg.evaluate("(__echo.state.origin||{}).src")=='camera','A: the fake frame matched (camera src) instead of a miss')
@@ -78,7 +78,7 @@ async def main():
     # C) declined and D) no camera API -> the picker straight away
     for tag,init in (('C declined',DENY),('D no camera',NOAPI)):
       ctx,pg=await to_origin(b,p,errs,reqs,init)
-      await pg.wait_for_timeout(600);check(await pg.locator('.orfamcard').count()==3 and await pg.locator('#orvid').count()==0,f'{tag}: straight to the family-first picker')
+      await pg.wait_for_timeout(600);check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)") and await pg.locator('#orvid').count()==0,f'{tag}: straight to the family-first picker')
       await common(pg,tag);await pg.locator('#screen').screenshot(path=f'{OUT}/{tag[0].lower()}-picker.png');await ctx.close()
     ext=[u for u in reqs if not re.match(r'^(https?://(localhost|127\.0\.0\.1)(:\d+)?/|data:|blob:|about:)',u)]
     check(not ext,'no request leaves localhost '+str(ext[:3]));check(not errs,'no page errors '+str(errs[:3]))

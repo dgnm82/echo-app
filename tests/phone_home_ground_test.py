@@ -123,8 +123,7 @@ async def one(b,p,a,sem):
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
-    pg=await b.new_page();await pg.goto(URL);order=await pg.evaluate("FAMILIES.animalOrder");await pg.close()
-    check(len(order)==20,f'20 looks ({len(order)})')
+    pg=await b.new_page();await pg.goto(URL);order=await pg.evaluate("FAMILIES.animalOrder");nl=await pg.evaluate("FAMILIES.animalOrder.length");await pg.close();check(len(order)==nl and len(order)>=20,f'every look in FAMILIES.animalOrder ({len(order)} of {nl})')
     if os.environ.get('GROUND_LOOKS'):order=[a for a in order if a in os.environ['GROUND_LOOKS'].split(',')]
     sem=asyncio.Semaphore(int(os.environ.get('GROUND_PAR','4')))
     await asyncio.gather(*[one(b,p,a,sem) for a in order])

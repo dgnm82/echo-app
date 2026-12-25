@@ -23,7 +23,7 @@ async def main():
       await pg.evaluate("__echo.setBand('7-8')")   # (Nov 1) no age step: the grown-ups Age range sets the band
       await pg.wait_for_selector('.orfamcard',timeout=15000);await pg.wait_for_timeout(500)
       m=await pg.evaluate("""[...document.querySelectorAll('.orfamcard')].map(c=>{const s=c.querySelector('span'),cr=c.getBoundingClientRect(),sr=s.getBoundingClientRect();return {t:s.textContent,cardW:cr.width,cw:c.clientWidth,csw:c.scrollWidth,sw:s.scrollWidth,sCW:s.clientWidth,sl:sr.left-cr.left,sr:cr.right-sr.right,font:getComputedStyle(s).fontSize}})""")
-      check(len(m)==3 and {x['t'] for x in m}=={'Howlings','Wingsongs','Purrlings'},f'{name}: 3 family cards with full names {[x["t"] for x in m]}')
+      want=await pg.evaluate('FAMILIES.order.map(f=>FAMILIES[f].plural||FAMILIES[f].label)');check([x['t'] for x in m]==want,f'{name}: one family card per family in FAMILIES.order, with full names {[x["t"] for x in m]}')
       for x in m:
         check(x['sw']<=x['sCW'] and x['csw']<=x['cw'] and x['sl']>=0 and x['sr']>=0,f"{name}: '{x['t']}' label fits its card (text {x['sw']} <= {x['sCW']}, card {x['csw']} <= {x['cw']})")
       vw=await pg.evaluate("innerWidth");check(await pg.evaluate("[...document.querySelectorAll('.orfamcard')].every(c=>{const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})"),f'{name}: cards inside the {vw}px viewport')

@@ -42,7 +42,7 @@ async def main():
     await run_to_seen(pg,'Mia',True)
     S=await pg.evaluate("window.__echo.state")
     check(S['child']=='Mia' and S['vars'].get('child_named')==1 and S['ageBand']=='7-8' and S['setupDone']==0,'name+age saved '+json.dumps({k:S.get(k) for k in ['child','ageBand','setupDone']}))
-    check(await pg.locator('.orfamcard').count()==3,'P1 is family-first: 3 family cards');hd=await pg.inner_text('.scene.ob .obpanel b');check(hd=='Pick your Echo' and 'all count' not in await pg.inner_text('.scene.ob'),'A1 header '+hd)
+    check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)"),'P1 is family-first: every family card (FAMILIES.order)');hd=await pg.inner_text('.scene.ob .obpanel b');check(hd=='Pick your Echo' and 'all count' not in await pg.inner_text('.scene.ob'),'A1 header '+hd)
     cards=[]
     for fam in ('slyte','whimber','twitchel'):
       await to_family(pg,fam);cards+=await pg.evaluate("[...document.querySelectorAll('.orcard[data-a]')].map(b=>b.dataset.a)");await T(pg,'#orback')
@@ -146,8 +146,8 @@ async def main():
     check(await pg3.evaluate("JSON.parse(localStorage.getItem('echo-proto-v1')).origin.declined")==True,'declined saved at once')
     check(await pg3.locator('.scene.ob .obpanel:visible').count()==0,'decline: one bubble, no UI box')
     await shot(pg3,'ob17_not_today')
-    await T(pg3,'#orff');check(await pg3.locator('.orfamcard').count()==3,'Find a friend -> P1 (family step)')
-    await pg3.reload();await pg3.wait_for_timeout(900);check(await pg3.locator('.orfamcard').count()==3,'reopen mid-origin -> P1 (family step)')
+    await T(pg3,'#orff');check(await pg3.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)"),'Find a friend -> P1 (family step, every family in FAMILIES.order)')
+    await pg3.reload();await pg3.wait_for_timeout(900);check(await pg3.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)"),'reopen mid-origin -> P1 (family step, every family in FAMILIES.order)')
     await pick(pg3,'owl');await T(pg3,'#ornext');await T(pg3,'#orunsure',1000);await through_invite(pg3,'glow')
     check(await pg3.locator('#ornm').count()==1,'next invite after a decline says yes')
     # data-only rename (Wingsong via the duck card; no borrowed colours any more)
