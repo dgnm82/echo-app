@@ -9,7 +9,11 @@
 const DRUM_KITS=['cozy_kit','bouncy_beat','kit_808'];
 const GAIN={cozy_kit:.9,bouncy_beat:.9,kit_808:.92,natural:.7,sub_bass:.8,musicbox:.5,marimba:.62,flute:.5,funky_clav:.46,kalimba:.58,steel_drum:.52,space_pad:.36,synth_lead:.38,glockenspiel:.4};
 const MAX_VOICES=40;
-let ctx=null,bus=null,click=null;
+// Audio Polish (Dec 24): per-role gain staging on top of GAIN. Drums / bass keep their weight on small phone speakers (the shared
+// 100 Hz high-pass already trims rumble), bright bells and leads sit a little back so melodies never pierce, pads stay soft underneath.
+const STAGE={cozy_kit:.92,bouncy_beat:.92,kit_808:.9,sub_bass:.95,natural:1,marimba:.96,kalimba:.94,steel_drum:.92,funky_clav:.94,flute:.96,
+  musicbox:.9,glockenspiel:.86,synth_lead:.9,space_pad:.95};
+let ctx=null,bus=null,click=null,tracks={},fadeLog=[];
 const drums={},drumLoad={};          // 'kit_pad' -> AudioBuffer / Promise
 const notes={},noteLoad={};          // 'inst|midi' -> AudioBuffer ; Echo: 'natural|fam|step'
 const voices=[];
@@ -35,14 +39,19 @@ function ensureBus(){
     const input=c.createGain();input.gain.value=.82;
     const air=c.createBiquadFilter();air.type='lowpass';air.frequency.value=15000;air.Q.value=.5;
     const warm=c.createWaveShaper();warm.curve=warmCurve();try{warm.oversample='2x'}catch(e){}
+    // Audio Polish (Dec 24): soft musical bus compressor on the mix, ahead of the existing bus compressor + the shared speaker soft-clip limiter,
+    // so 6-12 stacked loops stay clear and warm instead of piling up.
+    const busComp=c.createDynamicsCompressor();
+    busComp.threshold.value=-20;busComp.knee.value=12;busComp.ratio.value=2.5;busComp.attack.value=.012;busComp.release.value=.24;
     const comp=c.createDynamicsCompressor();
     comp.threshold.value=-16;comp.knee.value=10;comp.ratio.value=3.5;comp.attack.value=.004;comp.release.value=.18;
     const out=c.createGain();out.gain.value=.95;
+    const clearG=c.createGain();clearG.gain.value=1;   // Clear fade: short smooth fade-out of the whole mix
     const send=c.createGain();send.gain.value=.14;
     let verb=null;try{verb=c.createConvolver();verb.buffer=irBuffer(c)}catch(e){verb=null}
-    input.connect(air);air.connect(warm);warm.connect(comp);comp.connect(out);out.connect((W.Sound&&W.Sound.outPost)||c.destination);   // Wave 5.2: into the shared phone-speaker finish (EQ + soft clip, no second compressor)
-    if(verb){input.connect(send);send.connect(verb);verb.connect(comp)}
-    bus={input,air,warm,comp,out,send,verb};
+    input.connect(air);air.connect(warm);warm.connect(busComp);busComp.connect(comp);comp.connect(out);out.connect(clearG);clearG.connect((W.Sound&&W.Sound.outPost)||c.destination);   // Wave 5.2: into the shared phone-speaker finish (EQ + soft clip, no second compressor)
+    if(verb){input.connect(send);send.connect(verb);verb.connect(busComp)}
+    bus={input,air,warm,busComp,comp,out,clearG,send,verb};tracks={};fadeLog=[]
   }catch(e){bus=null;errors++}
   return bus;
 }
@@ -180,13 +189,48 @@ function bufferFor(inst,pad,o){
   if(inst==='natural')return notes[echoKey(o.fam,o.step)]||null;
   return renderNote(inst,o.midi);
 }
+// per-track gain: each loop slot owns a gain node (live taps / saved-song playback go straight to the bus)
+const RAMP=.035;   // 35 ms click-free track toggle ramp
+function trackNode(slot){
+  const B=ensureBus();if(!B||slot==null||slot<0)return B?B.input:null;
+  if(!tracks[slot]){const g=ctx.createGain();g.gain.value=1;g.connect(B.input);
+    // a silent constant source keeps the track gain in the rendering graph, so its mute/unmute ramps run (and read back) even while no loop note is sounding
+    try{const k=ctx.createConstantSource();k.offset.value=0;k.connect(g);k.start(0)}catch(e){}
+    tracks[slot]={g,on:true}}
+  return tracks[slot].g;
+}
+// setTrack(slot, on): smooth 25-45 ms ramp when a loop is muted / unmuted (tap, next-bar toggle, overdub un-mute)
+function setTrack(slot,on,when){
+  const B=ensureBus();if(!B)return;trackNode(slot);const T=tracks[slot];if(!T)return;
+  on=!!on;if(T.on===on)return;T.on=on;
+  const t=Math.max(ctx.currentTime,when||0),p=T.g.gain;
+  try{p.cancelScheduledValues(t);p.setValueAtTime(p.value,t);p.linearRampToValueAtTime(on?1:0,t+RAMP)}catch(e){p.value=on?1:0}
+}
+function resetTracks(){Object.keys(tracks).forEach(k=>{const T=tracks[k];T.on=true;try{const t=ctx.currentTime;T.g.gain.cancelScheduledValues(t);T.g.gain.setValueAtTime(1,t)}catch(e){T.g.gain.value=1}})}
+// clearFade(slots, ms): ~150 ms smooth fade-out, silence what is ringing, then restore the level for the next loops.
+// slots = list of loop slots (Clear one pad) or null (Clear all: the whole mix).
+function clearFade(slots,ms){
+  const B=ensureBus();if(!B)return 0;ms=Math.max(120,Math.min(180,ms||150));
+  const t=ctx.currentTime,d=ms/1000;
+  const list=slots==null?[B.clearG]:slots.map(s=>{trackNode(s);return tracks[s]&&tracks[s].g}).filter(Boolean);
+  list.forEach(g=>{try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+d)}catch(e){}});
+  const mine=voices.filter(v=>slots==null||slots.includes(v.slot));
+  mine.forEach(v=>{try{v.s.stop(t+d+.01)}catch(e){}});
+  fadeLog.push({slots:slots==null?'all':slots.slice(),ms,at:t});if(fadeLog.length>20)fadeLog.shift();
+  setTimeout(()=>{if(ctx!==c0())return;const t2=ctx.currentTime;
+    list.forEach(g=>{try{g.gain.cancelScheduledValues(t2);g.gain.setValueAtTime(0,t2);g.gain.linearRampToValueAtTime(1,t2+.03)}catch(e){g.gain.value=1}});
+    if(slots!=null)slots.forEach(s=>{if(tracks[s])tracks[s].on=true});
+  },ms+30);
+  return ms;
+}
+function c0(){return W.Sound&&W.Sound.ctx}
 function start(buf,gain,when,o){
   const c=ctx,B=ensureBus();if(!c||!B)return null;
   const s=c.createBufferSource(),g=c.createGain();
-  s.buffer=buf;g.gain.value=gain;s.connect(g);g.connect(B.input);
+  s.buffer=buf;g.gain.value=gain;s.connect(g);g.connect(trackNode(o&&o.slot!=null?o.slot:null));
   const liveTap=!(when>c.currentTime);
   if(liveTap)s.start(0);else s.start(when);   // live tap: start(0) = this render quantum, no scheduling delay
-  voices.push({s,g});
+  voices.push({s,g,slot:o&&o.slot!=null?o.slot:null});
   s.onended=()=>{const i=voices.findIndex(v=>v.s===s);if(i>=0)voices.splice(i,1);try{g.disconnect()}catch(e){}};
   while(voices.length>MAX_VOICES){const v=voices.shift();try{v.g.gain.setTargetAtTime(0,c.currentTime,.008);v.s.stop(c.currentTime+.05)}catch(e){}}
   return {at:liveTap?c.currentTime:when,live:liveTap};
@@ -199,7 +243,7 @@ function play(inst,pad,o){
   if(c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
   ensureBus();
   const buf=bufferFor(inst,pad,o);if(!buf)return null;
-  const r=start(buf,(GAIN[inst]||.6)*(o.gain==null?1:o.gain),o.when,o);
+  const r=start(buf,(GAIN[inst]||.6)*(STAGE[inst]==null?1:STAGE[inst])*(o.gain==null?1:o.gain),o.when,o);
   if(r&&r.live){live.push({inst,delayMs:Math.max(0,(r.at-c.currentTime)*1000)});if(live.length>60)live.shift()}
   return r;
 }
@@ -213,9 +257,9 @@ function metro(accent,when,vol){   // soft wood tick (pre-rendered), brighter on
   metroCount++;
   return start(clickBuf[k],(vol==null?.32:vol)*(accent?1:.75),when);
 }
-function stopAll(){const c=ctx;voices.splice(0).forEach(v=>{try{v.g.gain.setTargetAtTime(0,c.currentTime,.01);v.s.stop(c.currentTime+.06)}catch(e){}});bgQueue=[];if(bgTm){clearTimeout(bgTm);bgTm=0}}
+function stopAll(){const c=ctx;if(!c)return;voices.splice(0).forEach(v=>{try{v.g.gain.setTargetAtTime(0,c.currentTime,.01);v.s.stop(c.currentTime+.06)}catch(e){}});bgQueue=[];if(bgTm){clearTimeout(bgTm);bgTm=0}}
 
-W.JamAudio={DRUM_KITS,GAIN,ensureBus,loadDrums,loadEcho,renderNote,renderLater,play,metro,stopAll,
+W.JamAudio={DRUM_KITS,GAIN,STAGE,setTrack,resetTracks,clearFade,trackGain:slot=>tracks[slot]?tracks[slot].g.gain.value:null,get fades(){return fadeLog.slice()},get trackStates(){return Object.fromEntries(Object.entries(tracks).map(([k,v])=>[k,{on:v.on,gain:v.g.gain.value}]))},ensureBus,loadDrums,loadEcho,renderNote,renderLater,play,metro,stopAll,
   hasBuffer:(inst,pad,o)=>!!bufferFor(inst,pad,o||{}),buffer:(inst,pad,o)=>bufferFor(inst,pad,o||{}),get metroCount(){return metroCount},
   get bus(){return bus},get live(){return live.slice()},get errors(){return errors},get voices(){return voices.length},
   drumsReady:()=>DRUM_KITS.every(k=>[0,1,2,3].every(p=>!!drums[k+'_'+p]))};

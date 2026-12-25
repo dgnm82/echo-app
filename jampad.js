@@ -135,14 +135,16 @@ function noteOpts(instId,padIdx,fam){
   const step=NOTE_STEPS[clamp(padIdx|0,0,NOTE_STEPS.length-1)];
   return {fam:fam||'twitchel',step,midi:stepToMidi(fam||'twitchel',step,inst.octaveShift||0)};
 }
-function triggerSound(instId,padIdx,fam,when,gainScale){
+// mix headroom by number of sounding loops: 1-2 full, then eases down smoothly (3 -> .87, 6 -> .68, 12 -> .52), never below .5
+const mixScale=n=>n<=2?1:Math.max(.5,Math.pow(2/n,.38));
+function triggerSound(instId,padIdx,fam,when,gainScale,slot){
   if(!W.JamAudio)return null;
   const inst=instById(instId);
   const o=inst.type==='drums'?{}:noteOpts(inst.id,padIdx,fam);
-  o.when=when;o.gain=gainScale!=null?gainScale:1;
+  o.when=when;o.gain=gainScale!=null?gainScale:1;if(slot!=null)o.slot=slot;
   const r=W.JamAudio.play(inst.id,padIdx,o);   // the tapped sound first (zero-latency path), the hum after it
   if(inst.type==='melody'&&cur&&cur.harmonyOk&&cur.data.harmony){const hs=harmStep(o.fam,o.step);
-    W.JamAudio.play('natural',padIdx,{fam:o.fam,step:hs,midi:stepToMidi(o.fam,hs,0),when,gain:.42*o.gain})}
+    W.JamAudio.play('natural',padIdx,{fam:o.fam,step:hs,midi:stepToMidi(o.fam,hs,0),when,gain:.42*o.gain,slot:o.slot})}
   return r;
 }
 // Jam Pad open: decode the 12 drum one-shots, preload Echo's notes, render the selected instrument now and the rest in the background
@@ -629,7 +631,7 @@ function start(api){
       // next-bar quantized mute/unmute toggles
       if(a>=0&&a%BAR_TICKS===0&&S.pendingToggle.size>0){
         let changed=false;
-        S.pendingToggle.forEach(slot=>{const tr=S.data.tracks[slot];if(tr){tr.muted=!tr.muted;changed=true}});
+        S.pendingToggle.forEach(slot=>{const tr=S.data.tracks[slot];if(tr){tr.muted=!tr.muted;changed=true;if(W.JamAudio&&W.JamAudio.setTrack)W.JamAudio.setTrack(slot,!tr.muted,when)}});
         S.pendingToggle.clear();
         if(changed){save(S.data);atTime(t,refresh)}
       }
@@ -652,17 +654,17 @@ function start(api){
       // loop playback
       if(a>=0){
         const activeCnt=activeTrackCount();
-        const gainScale=activeCnt>=6?.62:activeCnt>=3?.78:1;
+        const gainScale=mixScale(activeCnt);
         for(let i=0;i<SLOTS;i++){
           const tr=S.data.tracks[i];
           if(tr&&!tr.muted){
             const tk=a%tr.len;
-            for(const ev of tr.events)if(ev.tick===tk)triggerSound(tr.inst,ev.note,S.fam,when,gainScale);
+            for(const ev of tr.events)if(ev.tick===tk)triggerSound(tr.inst,ev.note,S.fam,when,gainScale,i);
           }
           const r=S.rec;
           if(r&&r.slot===i&&a>=r.startAbs+r.len){   // a finished take plays on before its commit lands
             const tk=a%r.len;
-            for(const ev of r.events)if(ev.tick===tk)triggerSound(r.inst,ev.note,S.fam,when,gainScale);
+            for(const ev of r.events)if(ev.tick===tk)triggerSound(r.inst,ev.note,S.fam,when,gainScale,i);
           }
         }
       }
@@ -677,7 +679,7 @@ function start(api){
     const tr=S.data.tracks[slot];
     if(overdub&&!tr)overdub=false;
     if(overdub){
-      if(tr.muted){tr.muted=false;save(S.data)}
+      if(tr.muted){tr.muted=false;save(S.data);if(W.JamAudio&&W.JamAudio.setTrack)W.JamAudio.setTrack(slot,true)}
       S.pendingToggle.delete(slot);
       if(S.data.selectedInst!==tr.inst){S.data.selectedInst=tr.inst;save(S.data);renderStrip();renderDeck()}
     }
@@ -717,6 +719,7 @@ function start(api){
       renderGrid();
     }else{
       tr.muted=!tr.muted;
+      if(W.JamAudio&&W.JamAudio.setTrack)W.JamAudio.setTrack(slot,!tr.muted);
       save(S.data);
       refresh();
     }
@@ -728,6 +731,7 @@ function start(api){
     S.pendingToggle.delete(slot);
     S.undo=S.undo.filter(u=>u.slot!==slot);
     S.data.tracks[slot]=null;
+    if(W.JamAudio&&W.JamAudio.clearFade)W.JamAudio.clearFade([slot],150);   // Audio Polish: short smooth fade instead of a hard cut
     save(S.data);
     refresh();
   }
@@ -737,6 +741,7 @@ function start(api){
     S.pendingToggle.clear();
     S.undo=[];
     S.data.tracks=Array.from({length:SLOTS},()=>null);
+    if(W.JamAudio&&W.JamAudio.clearFade)W.JamAudio.clearFade(null,150);   // Audio Polish: ~150 ms fade-out of the mix
     save(S.data);
     refresh();
   }
@@ -888,7 +893,7 @@ async function playSong(board,opts){
   if(song!==P)return false;
   if(c.state!=='running')return (stopSong(),false);
   const td=60/(b.bpm*BEAT_TICKS),L=songLoopTicks(b),loops=Math.max(1,opts.loops||2);
-  const active=b.tracks.filter(t=>t&&!t.muted).length,gain=(active>=6?.62:active>=3?.78:1)*(opts.gain>0?Math.min(1,opts.gain):1);   // opts.gain: My music under a game
+  const active=b.tracks.filter(t=>t&&!t.muted).length,gain=mixScale(active)*(opts.gain>0?Math.min(1,opts.gain):1);   // opts.gain: My music under a game
   const t0=c.currentTime+.08;
   let abs=0,next=t0,beat=-1;
   const step=()=>{
