@@ -97,8 +97,10 @@ async def farewell_and_new(pg,animal,label):
   before=await snapshot(pg)
   dialogs=[]
   pg.once('dialog',lambda d:(dialogs.append(d.message),asyncio.ensure_future(d.accept())))
-  await pg.click('#again'); await pg.wait_for_timeout(1200)
-  check(dialogs and 'stay with you' in dialogs[0] and 'cleared' not in dialogs[0], f'{label}: New Echo confirm no longer says the Memory Book is cleared ({dialogs})')
+  await pg.click('#again'); await pg.wait_for_timeout(500)
+  card=await pg.evaluate("(document.querySelector('.mcard.newecho')||{}).innerText||''")   # soft in-app card replaced the browser confirm
+  check(not dialogs and 'Meet a new Echo?' in card and 'stay with you' in card and 'cleared' not in card, f'{label}: New Echo asks in an in-app card that keeps the Memory Book ({dialogs}, {card!r})')
+  await pg.click('#neyes'); await pg.wait_for_timeout(1200)
   mid=await snapshot(pg)
   check(mid['s'].get('setupDone')==0, f'{label}: New Echo goes to the origin setup')
   check(len(mid['s'].get('echoHistory') or [])==len(before['s'].get('echoHistory') or [])+1, f'{label}: farewell archived once in echoHistory')

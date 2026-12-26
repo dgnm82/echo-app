@@ -113,9 +113,13 @@ async def run(b,dev,vp,errs,full=True):
   await pg.locator('#cont button').wait_for(timeout=8000);await pg.click('#cont button');await pg.wait_for_timeout(300)
   await pg.click('.full [data-i="0"]');await pg.click('.full [data-i="2"]');await shot('feelings')
   await pg.click('#ok');await pg.wait_for_timeout(300);await pg.click('.full button');await pg.wait_for_timeout(500)
-  await shot('memory-book-keepsake');assert 'Keepsakes' in await pg.inner_text('.book');await pg.click('.book #x');await pg.wait_for_timeout(300);await shot('after-day0')
-  for _ in range(3):
-    await pg.click('#pc');await pg.wait_for_timeout(400)
+  await shot('memory-book-keepsake');assert 'Treasures' in await pg.inner_text('.book') and await pg.locator('.book .bktile').count()>0 or 'Keepsakes' in await pg.inner_text('.book');await pg.click('.book #x');await pg.wait_for_timeout(300);await shot('after-day0')
+  # post-farewell cleanup: no demo / skip-a-day button, no day counter, no empty mailbox on day 0
+  t0=await pg.inner_text('#screen');assert not await pg.locator('#pc').count() and 'Skip a day' not in t0 and 'demo' not in t0.lower() and 'day +' not in await pg.inner_text('.top'),'afterHome day 0 is clean'
+  assert not await pg.locator('#mail').count(),'no floating mailbox on day 0'
+  assert await pg.locator('#book').count() and await pg.locator('#bookdock').count() and await pg.locator('#again').count(),'Memory Book (top + dock) and New Echo'
+  for _ in range(3):   # was the "Skip a day (demo)" button: move the app clock forward a day instead
+    await pg.evaluate("(()=>{const S=__echo.state;S.clockOffset=(S.clockOffset||0)+864e5;__echo.afterHome()})()");await pg.wait_for_timeout(400)
     if await pg.locator('.mailbox.full').count():break
   await shot('after-mail-glimmer');await pg.click('#mail');await pg.wait_for_timeout(500);await shot('postcard-1')
   t=await pg.inner_text('.pcard');assert s['fw']['gift'].split(' ')[-1] in t,(s['fw']['gift'],t)

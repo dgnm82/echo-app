@@ -203,7 +203,7 @@ async def run(b,w,h):
     await T(pg,'#obgo',1000)
   await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
   check(await wait(pg,"!!document.getElementById('again')",10000),f'{tag}: after-farewell screen with New Echo')
-  await pg.click('#again');await pg.wait_for_timeout(1200)
+  await pg.click('#again');await pg.wait_for_timeout(400);await pg.click('#neyes');await pg.wait_for_timeout(1200)
   check(await pg.locator('#cutstage').count()==0 and await pg.locator('#obnm').count()==0,f'{tag}: Echo #2 skips the opening cutscene and the name question')
   await meet_after_pick(pg,'owl')
   seen=[]

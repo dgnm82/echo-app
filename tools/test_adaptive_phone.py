@@ -122,7 +122,7 @@ async def main():
        localStorage.setItem('echo-proto-v1',JSON.stringify(s));})()""")
     await pg.reload();await pg.wait_for_timeout(1200)
     await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
-    await pg.locator('#again').wait_for(timeout=15000);await pg.click('#again');await pg.wait_for_timeout(1000)
+    await pg.locator('#again').wait_for(timeout=15000);await pg.click('#again');await pg.wait_for_timeout(400);await pg.click('#neyes');await pg.wait_for_timeout(1000)
     await meet(pg,'owl')
     kid2,s2=await skill(pg)
     check(s1 is not None and kid1==kid2 and json.dumps(s2,sort_keys=True)==json.dumps(s1,sort_keys=True),f'musicSkill survives farewell -> new Echo unchanged (kid {kid1} -> {kid2}); after {json.dumps(s2)}')

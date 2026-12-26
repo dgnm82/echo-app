@@ -471,3 +471,9 @@
 #gs:has(.gexplain) > .bubble{visibility:hidden}
 #screen .top:has(.helpq):has(.jp-topbtn) .btn.small.helpq{width:20px;height:20px;min-width:20px!important;min-height:20px!important;font-size:10px}
 #screen .top:has(.helpq):has(.jp-topbtn) #quit{flex:none;white-space:nowrap;padding:0 6px;min-width:auto;font-size:8px}
+
+/* Post-farewell meadow cleanup (Dec 26): no Echo stands under the caption, so it reads as a calm story banner with no speech tail */
+.scene.after .bubble::after,.scene.after .bubble::before{display:none!important}
+/* New Echo confirmation: soft in-app card instead of a browser confirm */
+.mcard.newecho .mline{text-align:center}
+.mcard.newecho .btn{display:flex;width:100%;justify-content:center;align-items:center}

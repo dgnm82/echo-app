@@ -395,7 +395,7 @@ async def run_size(b,w,h):
      localStorage.setItem('echo-proto-v1',JSON.stringify(s));})()''')
   await pg.reload(); await pg.wait_for_timeout(1500); await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())")
   try:
-    await pg.locator('#again').wait_for(timeout=15000); await pg.click('#again'); await pg.wait_for_timeout(1200)
+    await pg.locator('#again').wait_for(timeout=15000); await pg.click('#again'); await pg.wait_for_timeout(400); await pg.click('#neyes'); await pg.wait_for_timeout(1200)
     nxt=await pg.evaluate("(()=>{const A=Object.keys(FAMILIES.animals);return A.includes('owl')?'owl':A.find(a=>a!=='fox')})()")
     await meet(pg,nxt)
   except Exception as e: check(False,f'{tag}: farewell -> new Echo ({e})')
