@@ -449,7 +449,7 @@ function start(api){
     S.uiTimers.push(savedTm);
     return res;
   }
-  saveBtn.onclick=()=>{ensureAudioReady();saveToJar()};
+  saveBtn.onclick=()=>{ensureAudioReady();const r=saveToJar();if(r&&api.onSaved)later(()=>{try{api.onSaved(r)}catch(e){}},900)};   // Cohesion P2: a saved jam ends on the shared music end card
   S.saveToJar=saveToJar;
 
   function onBeat(a){
@@ -465,10 +465,12 @@ function start(api){
   function renderStrip(){
     const list=unlockedInstruments();
     const toy=S.harmonyOk?'<button type="button" class="jp-inst jp-toy'+(S.data.harmony?' on':'')+'" data-toy="echo_harmony" aria-pressed="'+(S.data.harmony?'true':'false')+'"><span class="jp-inst-ico">✨</span><span>Echo Harmony</span></button>':'';
-    stripEl.innerHTML=toy+list.map(inst=>{
+    const drop=dropTunes().length?'<button type="button" class="jp-inst jp-droptune" id="jp-droptune" aria-haspopup="dialog"><span class="jp-inst-ico">🎶</span><span>Drop in a tune</span></button>':'';
+    stripEl.innerHTML=drop+toy+list.map(inst=>{
       const on=inst.id===S.data.selectedInst;
       return '<button type="button" class="jp-inst'+(on?' on':'')+'" data-inst="'+inst.id+'" style="--ic:'+inst.color+'" role="tab" aria-selected="'+(on?'true':'false')+'"><span class="jp-inst-ico">'+inst.icon+'</span><span>'+inst.name+'</span></button>';
     }).join('');
+    const db=stripEl.querySelector('#jp-droptune');if(db)db.onclick=()=>{ensureAudioReady();openTuneSheet()};
     const tb=stripEl.querySelector('[data-toy]');
     if(tb)tb.onclick=()=>{ensureAudioReady();S.data.harmony=!S.data.harmony;save(S.data);renderStrip();
       if(S.data.harmony&&W.JamAudio){const hs=harmStep(S.fam,4);W.JamAudio.play('natural',0,{fam:S.fam,step:hs,midi:stepToMidi(S.fam,hs,0),gain:.5})}};
@@ -844,6 +846,43 @@ function start(api){
     clearAllTracks();
   };
 
+  // ---- Cohesion P2: "Drop in a tune". The child's saved and found tunes (api.tunes, newest first; game.js reads them from the Song Jar)
+  // drop straight into the first empty loop as a melody track in the family's own instrument voice, repeated to fill the loop, so it
+  // loops with their groove. Notes snap to Jam Pad's scale-locked pads (do re mi sol la), so it always fits the other loops. Undo
+  // takes it back out. No tunes yet = no button (nothing locked or greyed out).
+  function dropTunes(){return (Array.isArray(api.tunes)?api.tunes:[]).filter(t=>t&&Array.isArray(t.steps)&&t.steps.length>=2).slice(0,6)}
+  const sigInst=()=>{const v=W.FamilyMusic&&W.FamilyMusic.prof(fam)&&W.FamilyMusic.prof(fam).voice;return INST_MAP[v]?v:'musicbox'};
+  function tuneTrack(t){
+    const idx=s=>{let b=0;NOTE_STEPS.forEach((p,i)=>{if(Math.abs(p-s)<Math.abs(NOTE_STEPS[b]-s))b=i});return b};
+    const steps=t.steps.slice(0,16).map(x=>x|0);
+    const tk=Array.isArray(t.ticks)&&t.ticks.length>=steps.length?t.ticks.slice(0,steps.length).map(x=>clamp(Math.round((x|0)/6),2,8)):steps.map(()=>BEAT_TICKS);   // Song Jar ticks are 24 a beat
+    const one=tk.reduce((a,b)=>a+b,0),want=S.data.bars*BAR_TICKS,len=one<=want?want:(LEN_OPTS.find(L=>L>=one)||LEN_OPTS[LEN_OPTS.length-1]);
+    const events=[];for(let at=0;at===0||at+one<=len;at+=one){let x=at;steps.forEach((s,i)=>{if(x<len)events.push({tick:x,note:idx(s)});x+=tk[i]})}
+    return normTrack({inst:sigInst(),muted:false,len,events});
+  }
+  function dropTune(t){if(!t)return -1;closeTuneSheet();
+    const slot=S.data.tracks.findIndex((x,i)=>!x&&!(S.rec&&S.rec.slot===i)&&!(S.arm&&S.arm.slot===i));
+    if(slot<0){setStatus('All 12 loops are full! Clear one first.');return -1}
+    const tr=tuneTrack(t);if(!tr)return -1;
+    pushUndo(slot,null);S.data.tracks[slot]=tr;save(S.data);
+    const inst=instById(tr.inst);if(W.JamAudio&&W.JamAudio.renderNote&&getCtx())NOTE_STEPS.forEach((_,i)=>{try{W.JamAudio.renderNote(inst.id,noteOpts(inst.id,i,fam).midi)}catch(e){}});
+    S.dropped={slot,title:String(t.title||'Your tune'),inst:tr.inst,len:tr.len,count:tr.events.length};
+    if(!S.playing)startTransport(0);
+    refresh();setStatus('🎶 '+S.dropped.title+' is looping!');
+    const p=gridEl.querySelector('[data-slot="'+slot+'"]');if(p&&!S.lowfx){p.classList.remove('jp-dropin');void p.offsetWidth;p.classList.add('jp-dropin')}
+    later(()=>{if(statusEl.textContent.indexOf('is looping')>0)setStatus(defaultStatus())},2600);
+    return slot}
+  function closeTuneSheet(){const sh=root.querySelector('.jp-tunesheet');if(sh)sh.remove()}
+  function openTuneSheet(){closeTuneSheet();const L=dropTunes();if(!L.length)return;
+    const dots=t=>t.steps.slice(0,8).map(s=>{const i=NOTE_STEPS.reduce((b,p,k)=>Math.abs(p-s)<Math.abs(NOTE_STEPS[b]-s)?k:b,0);return '<i style="background:'+NOTE_COLORS[i]+'"></i>'}).join('');
+    const sh=document.createElement('div');sh.className='jp-tunesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Drop in a tune');
+    sh.innerHTML='<div class="jp-ts-top"><b>Drop in a tune</b><button type="button" class="jp-ts-x" aria-label="Close">✕</button></div><div class="jp-ts-list">'+
+      L.map((t,i)=>'<button type="button" class="jp-ts-tune" data-ti="'+i+'"><span class="jp-ts-t">'+String(t.title||'Your tune').replace(/[<>&]/g,'')+'</span><span class="jp-ts-d">'+dots(t)+'</span></button>').join('')+'</div>';
+    root.querySelector('.jp-deck-zone').appendChild(sh);
+    sh.querySelector('.jp-ts-x').onclick=closeTuneSheet;
+    sh.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>dropTune(L[+b.dataset.ti]))}
+  S.dropTune=dropTune;S.openTuneSheet=openTuneSheet;
+
   S.selectInstrument=selectInstrument;
   S.clearSlot=clearSlot;
   S.clearAllTracks=clearAllTracks;
@@ -859,6 +898,7 @@ function start(api){
   renderDeck();
   refresh();
   // Wave 6+: a soft hello in the family's own scale colour (its colour tone), once when Jam Pad opens
+  if(api.dropTune)later(()=>dropTune(api.dropTune),650);   // Cohesion P2: "Drop it in Jam Pad!" from a game's end card
   S.colourTm=setTimeout(()=>{if(!S.alive||!W.FamilyMusic||!W.FamilyMusic.colourNote||!W.EchoBack)return;const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)try{W.EchoBack.playNote(fam,0,{midi:m,vol:.35})}catch(e){}},450);
 }
 
@@ -946,8 +986,11 @@ const JP={
     recLen:cur.rec?cur.rec.len:0,
     undoDepth:cur.undo.length,
     eraseMode:cur.eraseMode,
-    tracks:cur.data.tracks.map(t=>t?{inst:t.inst,muted:t.muted,len:t.len,count:t.events.length}:null)
+    tracks:cur.data.tracks.map(t=>t?{inst:t.inst,muted:t.muted,len:t.len,count:t.events.length}:null),
+    dropped:cur.dropped||null
   }:null,
+  dropTune:t=>cur&&cur.dropTune?cur.dropTune(t):-1,
+  openTuneSheet:()=>cur&&cur.openTuneSheet&&cur.openTuneSheet(),
   selectInstrument:id=>cur&&cur.selectInstrument(id),
   clearSlot:i=>cur&&cur.clearSlot(i),
   clearAll:()=>cur&&cur.clearAllTracks(),

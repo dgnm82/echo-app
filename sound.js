@@ -191,6 +191,11 @@ const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,m
       }
       return Promise.resolve({stop(){oscs.forEach(osc=>{try{osc.stop()}catch(_){}})}})},
     stop(){want=null;stopAll()},
+    // Cohesion P2: a soft hand-off into a music mode: the loop fades out over sec (default .9 s) instead of a hard stop; playing / clock()
+    // read as stopped at once, so nothing else waits on it, and a new loop started meanwhile fades in on its own gain.
+    fade(sec){want=null;const o=cur;cur=null;if(!o||!ctx)return;const d=Math.max(.05,sec||.9),t=ctx.currentTime;
+      try{o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+d)}catch(e){}
+      setTimeout(()=>{if(o.tone)loopEnd(o);else try{o.s.stop()}catch(e){}},d*1000+120)},
     // Dec 13: tunes are timed on the audio clock, not setTimeout. seq([{t:sec,fn(when)}]) calls fn ~LOOK s ahead of each note
     // with its exact start time (pass it as o.when); a busy main thread only shifts a note if it blocks longer than LOOK.
     // cue(when,fn): a visual cue fired when the audio clock reaches 'when'. No context yet (locked): plain timers, fn(null).

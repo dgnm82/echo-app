@@ -327,3 +327,47 @@
 .sjgift-t{font-size:8px;line-height:10px;text-align:center;color:#3B2C59}
 /* game end cards: a warm sentence-case headline in the toy font (was ALL CAPS) */
 #screen .g2card b.g2title{font-family:var(--toy-font);font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);font-weight:700;color:#C9773A}
+
+/* ---------- Cohesion Phase 2 (Dec 25): games and music as one ---------- */
+/* shared end card: music modes use the same soft Fredoka card as the games; "what we did" lines + one bridge pill */
+#screen .g2card .g2did{font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:8px;line-height:1.25;font-weight:600;color:#3B2A5C}
+.g2card.g2music{gap:5px}
+.g2card .g2bridge,.memdone .g2bridge{display:block;width:100%;margin:1px 0 2px;padding:4px 6px;border:1.5px solid #5B42A8;border-radius:999px;background:linear-gradient(#F3EEFF,#D9CCFF);color:#2A1E4A;
+  font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.2;box-shadow:0 1.5px 0 #8E7AD0;white-space:normal}
+.g2card .g2bridge:active,.memdone .g2bridge:active{transform:translateY(1px)}
+.g2card button:disabled{opacity:.7}
+.memdone .g2jar,.memdone .g2bridge{max-width:200px;margin-left:auto;margin-right:auto}
+.memgame .memdone:has(.g2bridge){top:70px}
+/* Jam Pad: Drop in a tune (first chip in the instrument strip) + its tune sheet over the deck */
+.jp-inst.jp-droptune{background:linear-gradient(#FFF4CF,#FFD97A);color:#3B2A5C;border-color:#FFF}
+.jp-deck-zone{position:relative}
+.jp-tunesheet{position:absolute;inset:3px;z-index:8;display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:9px;background:rgba(255,250,238,.97);border:1.5px solid #3B2A5C;box-shadow:0 2px 0 rgba(31,24,56,.6)}
+.jp-ts-top{display:flex;align-items:center;justify-content:space-between;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:8px;color:#3B2A5C}
+.jp-ts-x{border:0;background:none;font-size:9px;color:#3B2A5C;padding:1px 4px;cursor:pointer}
+.jp-ts-list{display:grid;grid-template-columns:1fr 1fr;gap:3px;overflow:auto;min-height:0}
+.jp-ts-tune{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:4px 5px;border:1.5px solid rgba(59,42,92,.45);border-radius:7px;background:#FFF;color:#3B2A5C;
+  font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7px;font-weight:600;text-align:left;cursor:pointer;min-width:0}
+.jp-ts-t{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jp-ts-d{display:flex;gap:1.5px}.jp-ts-d i{width:4px;height:4px;border-radius:50%}
+.jp-pad.jp-dropin{animation:jpdrop .7s ease-out}
+@keyframes jpdrop{0%{transform:scale(.8);box-shadow:0 0 0 0 rgba(255,217,122,.9)}60%{transform:scale(1.06);box-shadow:0 0 8px 3px rgba(255,217,122,.8)}100%{transform:none}}
+.jp-lowfx .jp-pad.jp-dropin{animation:none}
+/* Harmonies: a third mode pill / tile ("My tune") when the child has a saved or found tune */
+#gs.eibgame .harmroot .harmmodes.three{gap:3px 4px;flex-wrap:wrap;max-width:100%}
+.harmmodes.three .harmmode{font-size:8px;padding:3px 6px}
+@media (prefers-reduced-motion:reduce){.jp-pad.jp-dropin{animation:none}}
+/* a new Jam Pad sound is the card's one bridge: a single pill, no extra box */
+.g2unlock.g2unlock1{padding:0;border:0;background:none;box-shadow:none}
+.g2unlock.g2unlock1 .g2unlock-btn{margin:0}
+
+/* Music end card: .scene>*:not(.bg) sets z-index 1, which beat .g2card's z-index 5, so the Echo (z 3) painted over the headline. Keep the shared card above the creature. */
+#gs > .g2card{z-index:4}   /* above the music Echo (z 3), below the closing speech bubble (z 6) */
+/* and tuck the music-mode Echo away while that card is open, so ears and glow cannot peek over the headline */
+#gs:has(> .g2card) > #cr.eibecho{visibility:hidden!important}
+/* Harmonies with My tune: keep the three mode pills inside the 180px screen */
+/* Keep all three mode pills on one row so the wrapped second row cannot push the note pads below a 375x667 screen. */
+#gs.eibgame .harmroot .harmmodes.three{width:100%;max-width:100%;box-sizing:border-box;padding:0 2px;flex-wrap:nowrap;justify-content:center;gap:2px}
+.harmmodes.three .harmmode{font-size:6.2px;padding:3px 3px;letter-spacing:-.15px}
+/* Catch end card: breathing room so "Hear your streak" does not crowd the pill edge */
+.g2card .g2runsong .g2rs-play{flex:1.55 1 auto!important;padding:3px 9px!important}
+.g2card .g2runsong .g2rs-save{flex:1 1 auto!important;padding:3px 8px!important}

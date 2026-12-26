@@ -18,8 +18,9 @@ const COPY={pick:'Pick a game!',listen:'Listen to me!',turn:'Your turn! Sing it 
   fresh:['Ooh, a new tune! I like it!','A new song! Lovely!'],again:'Here it is again, a little slower.',
   bloom:['Our notes bloom together!','What a sweet harmony!','Listen, we made a chord!'],
   other:['Nice note! Here is a sweet one with mine.','Lovely! Listen to this sweet one with mine.'],
-  sameNote:'That\'s my note! Try a different one beside it.'};
+  sameNote:'That\'s my note! Try a different one beside it.',mine:'Here is your tune, with my harmony!'};
 const mod7=x=>((x%7)+7)%7;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 let TOK=0,cur=null,SEQS=[];
 function stop(){TOK++;SEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   if(typeof document==='undefined')return;const vb=document.getElementById('eibvoice');if(vb&&vb.dataset.harm)vb.remove();
@@ -43,18 +44,22 @@ function heldFor(fam,pads,round){const c=[0,4,2,5,1].map(x=>x).filter(s=>pads.in
 function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx;
   const tok=++TOK,later=(ms,f)=>setTimeout(()=>{if(tok===TOK)f()},ms);
   const pads=EB.padsFor(fam,4).slice().sort((a,b)=>a-b);   // every basic note, from the start
+  // Cohesion P2: api.myTune = the child's newest saved or found tune ({title, steps}); "My tune" plays Harmonies over it: Echo sings it with
+  // a harmony note under every note, then the child sings it back. Steps are moved onto the nearest pad, at most 6 notes.
+  const mine=api.myTune&&Array.isArray(api.myTune.steps)&&api.myTune.steps.length>=2?{title:String(api.myTune.title||'My tune'),steps:api.myTune.steps.slice(0,6).map(s=>pads.reduce((b,p)=>Math.abs(p-s)<Math.abs(b-s)?p:b,pads[0]))}:null;
   const oct=s=>Math.floor(s/7),octCls=s=>oct(s)>0?' hi':oct(s)<0?' lo':'',octMark=s=>oct(s)>0?'<b class="eiboct" aria-hidden="true"></b>':oct(s)<0?'<b class="eiboct lo" aria-hidden="true"></b>':'';
   const padsHTML=L=>L.map((s,i)=>{const n=EB.nameOf(fam,s);return '<button class="eibpad'+octCls(s)+'" data-pad="'+s+'" style="--c:'+EB.colOf(n)+';--i:'+i+'" aria-label="Note '+(i+1)+'">'+octMark(s)+'</button>'}).join('');
   const root=document.createElement('div');root.className='eib harmroot'+(RM?' rm':'');root.id='harm';if(api.color)api.gs.style.setProperty('--ec',api.color);
   root.dataset.fam=fam;root.dataset.mode=(F6()&&F6().prof(fam))?F6().prof(fam).mode:'Major';
   root.innerHTML='<div class="eibmid">'+
-      '<div class="harmmodes" role="group" aria-label="Harmonies games"><button type="button" class="harmmode on" data-hm="echo" aria-pressed="true">🎵 Sing it back</button><button type="button" class="harmmode" data-hm="harmony" aria-pressed="false">🌸 Play harmony</button></div>'+
+      '<div class="harmmodes'+(mine?' three':'')+'" role="group" aria-label="Harmonies games"><button type="button" class="harmmode on" data-hm="echo" aria-pressed="true">🎵 Sing it back</button><button type="button" class="harmmode" data-hm="harmony" aria-pressed="false">🌸 Play harmony</button>'+(mine?'<button type="button" class="harmmode" data-hm="mine" aria-pressed="false">🎶 My tune</button>':'')+'</div>'+
       '<div class="eibstrip" aria-live="polite"><div class="eibrow eibask" aria-label="Echo\'s notes"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your notes"></div><i class="eibspark"></i><i class="harmbloom" aria-hidden="true"></i></div>'+
       '<div class="harmacts"><button type="button" class="harmbtn" id="harmagain" hidden>🔁 Hear it again</button><button type="button" class="harmbtn next" id="harmnext" hidden>Next ▶</button><button type="button" class="eibsave" id="harmsave" hidden>✨ Save tune</button></div>'+
       '<button type="button" class="harmhint" id="harmhint" aria-pressed="false">💡 Glow hints</button>'+
     '</div>'+
     '<div class="eibpads listen" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>'+
-    '<div class="eibtiles harmtiles" id="harmtiles"><button class="eibtile big" data-hm="echo"><span class="harmico">🎵</span><span>Sing it back</span></button><button class="eibtile big" data-hm="harmony"><span class="harmico">🌸</span><span>Play harmony</span></button></div>';
+    '<div class="eibtiles harmtiles'+(mine?' three':'')+'" id="harmtiles"><button class="eibtile big" data-hm="echo"><span class="harmico">🎵</span><span>Sing it back</span></button><button class="eibtile big" data-hm="harmony"><span class="harmico">🌸</span><span>Play harmony</span></button>'+
+      (mine?'<button class="eibtile big harmmine" data-hm="mine"><span class="harmico">🎶</span><span>'+esc(mine.title)+'</span></button>':'')+'</div>';
   api.gs.appendChild(root);api.gs.classList.add('harmgame');if(RM)api.gs.classList.add('eibrm');
   // voice pill (same as Echo It Back / Duet)
   const prevVoice=document.getElementById('eibvoice');if(prevVoice)prevVoice.remove();
@@ -75,16 +80,24 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const echoEl=()=>document.getElementById('cr');
   const seq=ev=>{const M=W.Music,h=M&&M.seq?M.seq(ev):null;if(h)SEQS.push(h);else ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000))};
   const cue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
-  const turnDone=()=>{round++;if(api.onTurn)try{api.onTurn()}catch(e){}};
+  let turns=0,lastSteps=null;
+  // Cohesion P2: every 4 finished turns the session ends warmly on the shared music end card (api.onDone), unless the child already moved on
+  const turnDone=()=>{round++;turns++;if(api.onTurn)try{api.onTurn()}catch(e){}
+    if(turns%4===0&&api.onDone){const t=turns;later(2200,()=>{if(phase==='done'&&turns===t)try{api.onDone({turns:t,steps:lastSteps,mode})}catch(e){}})}};
   let mode=null,phase='pick',round=0,asked=[],answer=[],held=null,hints=false,lastBloom=null,gapT=null,cheerN=0,blooms=0,log=[];
   const pickLine=L=>L[(cheerN++)%L.length];
+  // Cohesion P2: musical visual feedback. Each sung note sends a pitch-coloured note sparkle up from its note, the stage glows softly on
+  // the beat and the Echo sways / bops with it (Tier 2 dance frames, PIXEL.dance). Calm mode: the soft glow only (GFX3.pulse skips it too).
+  let beats=0;const fx={trails:0,pulses:0,dances:0};
+  function beatFx(i,s,el){beats++;if(W.GFX3){GFX3.pulse(root);fx.pulses++;if(el&&!RM&&GFX3.trail){GFX3.trail(el,Math.max(0,Math.min(1,(s+3)/12)));fx.trails++}}
+    if(!RM&&W.PIXEL&&PIXEL.dance){PIXEL.dance('#cr .px-echo',beats);fx.dances++}}
   function sparkle(size){spark.className='eibspark '+size;void spark.offsetWidth;spark.classList.add('go');setTimeout(()=>{spark.className='eibspark'},RM?500:900)}
   function clearHints(){padBox.querySelectorAll('.hintglow').forEach(p=>p.classList.remove('hintglow'))}
   function showHints(){clearHints();if(!hints||phase!=='child')return;
-    if(mode==='echo'){const s=asked[answer.length];const p=s!=null&&padEl(s);if(p)p.classList.add('hintglow')}
+    if(mode==='echo'||mode==='mine'){const s=asked[answer.length];const p=s!=null&&padEl(s);if(p)p.classList.add('hintglow')}
     else if(mode==='harmony'&&held!=null)pads.forEach(s=>{if(sweet(fam,held,s)!=null)padEl(s).classList.add('hintglow')})}
   function hideActs(){againBtn.hidden=true;nextBtn.hidden=true;saveBtn.hidden=true;saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune'}
-  function showActs(steps){againBtn.hidden=false;nextBtn.hidden=false;
+  function showActs(steps){againBtn.hidden=false;nextBtn.hidden=false;if(steps&&steps.length>=2)lastSteps=steps.slice();
     const canSave=W.SongJar&&SongJar.saveMyTune&&steps&&steps.length>=2;saveBtn.hidden=!canSave;saveBtn.dataset.steps=canSave?steps.join(','):''}
   saveBtn.onclick=()=>{const steps=(saveBtn.dataset.steps||'').split(',').filter(x=>x!=='').map(Number);if(steps.length<2||!W.SongJar)return;
     SongJar.saveMyTune({steps,ticks:steps.map(()=>12),bpm:96,fam});saveBtn.disabled=true;saveBtn.classList.add('saved');saveBtn.textContent='Saved in Jar! ✓'};
@@ -96,20 +109,22 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     notes.forEach((x,i)=>{ev.push({t:t/1000,fn:w=>{if(my!==singing)return null;const p=EB.playNote(fam,x.s,{vol:o.soft?.8:1,when:w});
         (x.with||[]).forEach(h=>EB.playNote(fam,h,{vol:.5,when:w}));
         cue(w,()=>{if(my!==singing)return;light(x.s,Math.min(440,k*.8));(x.with||[]).forEach(h=>light(h,Math.min(440,k*.8)));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit');
+          beatFx(i,x.s,els[i]);
           if(!RM&&W.PIXEL&&W.PIXEL.react)W.PIXEL.react('sing')});return p}});t+=x.hold?k*1.8:k});
     seq(ev);later(t+260,()=>{if(my!==singing)return;els.forEach(z=>z.classList.remove('lit'));if(e)e.classList.remove('eibsing');done&&done()})}
   let singing=0;
   function childTurn(){phase='child';padBox.classList.remove('listen');padBox.classList.add('turn');
-    say(mode==='echo'?COPY.turn:COPY.hold,2200);showHints()}
+    say(mode==='harmony'?COPY.hold:COPY.turn,2200);showHints()}
   function bloom(){blooms++;root.classList.add('bloom');bloomEl.classList.remove('go');void bloomEl.offsetWidth;bloomEl.classList.add('go');sparkle('big');
     const e=echoEl();if(e&&!RM){e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit')}
     api.react&&api.react('delighted');later(RM?700:1500,()=>root.classList.remove('bloom'))}
   // ---- Sing it back
   function echoRound(replay){hideActs();answer=[];ans.innerHTML='';
-    if(!replay){asked=phraseFor(fam,pads,round)}
-    log.push({mode:'echo',asked:asked.slice(),replay:!!replay});
-    say(replay?COPY.again:COPY.listen,2000);
-    sing(asked.map(s=>({s})),ask,childTurn,{slow:replay,soft:replay})}
+    if(!replay){asked=mode==='mine'?mine.steps.slice():phraseFor(fam,pads,round)}
+    log.push({mode:mode==='mine'?'mine':'echo',asked:asked.slice(),replay:!!replay});
+    say(replay?COPY.again:mode==='mine'?COPY.mine:COPY.listen,2200);
+    const harm=s=>F6()?F6().harmStep(fam,s,null):s+2;
+    sing(asked.map(s=>mode==='mine'&&!replay?{s,with:[harm(s)]}:{s}),ask,childTurn,{slow:replay,soft:replay})}
   function echoEnd(){if(phase!=='child'||!answer.length)return;phase='react';clearTimeout(gapT);padBox.classList.remove('turn');clearHints();
     const mine=answer.slice(),r=EB.matchTune(asked,mine),good=r!=='new';
     log.push({mode:'echo',answer:mine,result:r});
@@ -139,11 +154,11 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
       later(1400,()=>{phase='done';turnDone();showActs(null);againBtn.hidden=false;nextBtn.hidden=false;saveBtn.hidden=true})})}
   function chordBloom(chord,done){const my=++singing;const e=echoEl();if(e)e.classList.add('eibsing');
     const ev=[];
-    chord.forEach((s,i)=>ev.push({t:.05+i*.16,fn:w=>{if(my!==singing)return null;const p=EB.playNote(fam,s,{vol:.7,when:w});cue(w,()=>light(s,900));return p}}));
+    chord.forEach((s,i)=>ev.push({t:.05+i*.16,fn:w=>{if(my!==singing)return null;const p=EB.playNote(fam,s,{vol:.7,when:w});cue(w,()=>{light(s,900);beatFx(i,s,padEl(s))});return p}}));
     ev.push({t:.05+chord.length*.16+.25,fn:w=>{if(my!==singing)return null;chord.forEach(s=>EB.playNote(fam,s,{vol:.55,when:w}));chord.forEach(s=>{if(pads.includes(s+7))EB.playNote(fam,s+7,{vol:.22,when:w})});   // a soft shimmer an octave up when that note is on the pads
       return null}});
     seq(ev);later(700+chord.length*160+900,()=>{if(e)e.classList.remove('eibsing');done&&done()})}
-  function next(){if(!mode)return;hideActs();if(mode==='echo')echoRound(false);else harmonyRound()}
+  function next(){if(!mode)return;hideActs();if(mode==='harmony')harmonyRound();else echoRound(false)}
   function setMode(m){mode=m;round=0;tiles.hidden=true;root.querySelectorAll('.harmmode').forEach(b=>{const on=b.dataset.hm===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
     ask.innerHTML='';ans.innerHTML='';next()}
   tiles.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>setMode(b.dataset.hm));
@@ -161,7 +176,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
       gapT=later(answer.length>=asked.length?1100:1900,echoEnd)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
   cur={root,input,api,get mode(){return mode},get phase(){return phase},get pads(){return pads.slice()},get asked(){return asked.slice()},get answer(){return answer.slice()},
-    get held(){return held},get hints(){return hints},get blooms(){return blooms},get round(){return round},log,setMode,next,sweet:s=>held==null?null:sweet(fam,held,s)};
+    get held(){return held},get hints(){return hints},get turns(){return turns},get fx(){return Object.assign({},fx)},get mine(){return mine},get blooms(){return blooms},get round(){return round},log,setMode,next,sweet:s=>held==null?null:sweet(fam,held,s)};
   // family colour hello: Echo plays its family's own colour tone once (soft), so every family opens in its own scale colour
   function colourHello(){const F=F6();if(!F||!F.colourNote)return;const m=F.colourNote(fam,0);if(m==null)return;EB.playNote(fam,0,{midi:m,vol:.45});log.push({colour:m})}
   later(350,colourHello);say(COPY.pick,2200);return cur}

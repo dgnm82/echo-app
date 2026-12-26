@@ -1230,13 +1230,17 @@ function tuneHTML(t){if(!t||!Array.isArray(t.steps)||t.steps.length<(t.min||3))r
   const band=t.band&&window.BandJam?`<div class="g2band" role="group" aria-label="Play with a band">${BandJam.STYLES.map(s=>`<button type="button" class="sjbj g2bj" data-bjstyle="${s.id}" aria-pressed="false"><span>${s.icon}</span><span>${s.label}</span></button>`).join('')}</div>`:'';
   return `<div class="g2runsong" id="g2runsong"><button type="button" class="btn g2rs-play" id="g2rsplay"><span class="g2rs-note" aria-hidden="true">🎵</span> ${t.label}</button><button type="button" class="btn g2rs-save" id="g2rssave">✨ Save tune</button></div>${band}`}
 function tuneWire(root,t){if(!root||!t)return;const q=s=>root.querySelector(s),fam=t.fam||FID(),bpm=t.bpm||108;
-  const p=q('#g2rsplay');if(p)p.onclick=()=>{playJarPhrase(t.steps,bpm)};
+  const p=q('#g2rsplay');if(p)p.onclick=()=>{playJarPhrase(t.steps,bpm,fam,p)};
   const sv=q('#g2rssave');if(sv&&window.SongJar)sv.onclick=()=>{if(sv.disabled)return;SongJar.saveMyTune({title:t.title,steps:t.steps,bpm,fam});sv.disabled=true;sv.classList.add('saved');sv.textContent='✓ Saved!'};
   const bs=[...root.querySelectorAll('.g2bj')],sync=on=>bs.forEach(b=>{const x=b.dataset.bjstyle===on;b.classList.toggle('on',x);b.setAttribute('aria-pressed',x?'true':'false')});
   const off=()=>{sync(null);if(window.Music)Music.duck(false)};
   bs.forEach(b=>b.onclick=()=>{if(!window.BandJam)return;const st=BandJam.status();if(st.playing&&st.style===b.dataset.bjstyle&&!myMus){BandJam.stop();return}
     const mel=BandJam.fromSteps(fam,t.steps,bpm);if(!mel)return;myMus=null;
-    BandJam.play(mel,b.dataset.bjstyle,{onStyle:s=>sync(s),onBeat:()=>{if(window.GFX3)GFX3.pulse(root)},onStop:off,onEnd:off});if(window.Music)Music.duck(true)})}
+    BandJam.play(mel,b.dataset.bjstyle,{onStyle:s=>sync(s),onBeat:()=>beatFx(root),onStop:off,onEnd:off});if(window.Music)Music.duck(true)})}
+// Cohesion P2: musical visual feedback shared by tune replays and Band Jam. noteSpark: a pitch-coloured note sparkle rises from el
+// (higher notes rise further, GFX3.trail); beatFx: a soft glow pulse on root and the Echo bops / sways on the beat (Tier 2 dance frames).
+function noteSpark(el,t,s){if(typeof el==='function')el=el();if(!el||!el.isConnected||!window.GFX3||!GFX3.trail)return;try{GFX3.trail(el,t,noteHex(s))}catch(e){}}
+let beatN=0;function beatFx(root){beatN++;if(window.GFX3&&root)GFX3.pulse(root);if(!lowFx()&&window.PIXEL&&PIXEL.dance&&document.querySelector('#cr .px-echo'))PIXEL.dance('#cr .px-echo',beatN)}
 function unlockHTML(u){return u?`<div class="g2unlock" id="g2unlock"><div class="g2unlock-t">✨ ${u.type==='toy'?'New song toy!':'New sound unlocked!'} <b>${u.name}</b></div><button type="button" class="btn g2unlock-btn" id="g2tryjam">🎹 Try in Jam Pad</button></div>`:''}
 // Phase 2 "🎶 My music": the child's newest saved tune (or Jam Pad jam) plays softly under Meadow Dash and Catch instead of the game's
 // loop. Off until chosen on one of those end cards; the choice is kept in the Song Jar (carries across Echoes).
@@ -1247,10 +1251,13 @@ function myMusicStart(){const src=window.SongJar&&SongJar.myMusicSource&&SongJar
   return false}
 function myMusicStop(restore){const was=myMus;myMus=null;if(was==='tune'&&window.BandJam)BandJam.stop();if(was==='jam'&&window.JamPad&&JamPad.stopSong)JamPad.stopSong();
   if(restore&&window.Music&&gameLoop)Music.game(gameLoop)}
-function playJarPhrase(steps,bpm){
+// Cohesion P2: a tune plays in its own family's voice and scale (fam: found tunes and saved tunes remember theirs), with a note sparkle
+// rising from anchor (an element, or a function that finds it after a re-render) on every note.
+function playJarPhrase(steps,bpm,fam,anchor){
   if(!window.EchoBack||!Array.isArray(steps)||!steps.length)return;
-  const f=FID(),ms=Math.round(60000/(bpm||104));
-  steps.forEach((s,i)=>setTimeout(()=>{try{EchoBack.playNote(f,s,{vol:.8})}catch(_){}},i*ms));
+  const f=fam&&window.FamilyMusic&&FamilyMusic.prof(fam)?fam:FID(),ms=Math.round(60000/(bpm||104)),lo=Math.min(...steps),span=Math.max(1,Math.max(...steps)-lo);
+  steps.forEach((s,i)=>setTimeout(()=>{try{EchoBack.playNote(f,s,{vol:.8})}catch(_){}if(anchor)noteSpark(anchor,(s-lo)/span,s)},i*ms));
+  return steps.length*ms;
 }
 // pass 3: My tunes contour. Up to 10 dots, each lifted by its pitch inside the tune's own range (0..9 px), in Echo's note colors.
 function contourDots(steps){
@@ -1300,7 +1307,7 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
     const phrasesHtml=jar.phrases.length?jar.phrases.map((p,i)=>{
       const key='ph:'+i,dots=p.steps.map(s=>{const c=noteHex(s);return `<i class="sjdot" style="background:${c}"></i>`}).join('');
       return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${srcName(p.source)}</small></span><span class="sjph-d">${dots}</span></button>${selKey===key?bandRowHTML(key):''}</div>`;
-    }).join(''):`<p class="sjempty">Play ${T.run||'Dash'} or ${T.catch||'Catch'} to find glowing tunes for Echo It Back!</p>`;
+    }).join(''):`<p class="sjempty">Play ${T.catch||'Catch'}, ${T.run||'Dash'} or any game to find glowing tunes!</p>`;
     d.innerHTML=`<div class="mcard sjcard" role="dialog" aria-label="Song Jar">
       <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><div class="sjdancer" id="sjdancer" aria-hidden="true">${svg(S.kind,S.g,'happy')}</div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
       ${jamList.length?`<h2 class="sjh">My jams (${jamList.length})</h2><div class="sjphrases sjjams">${jamHtml}</div>`:''}
@@ -1338,7 +1345,7 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
       const idx=+b.dataset.sjmy,mt=myList[idx];if(!mt)return;
       stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       selKey='my:'+idx;
-      playJarPhrase(mt.steps,mt.bpm);
+      playJarPhrase(mt.steps,mt.bpm,mt.fam,()=>d.querySelector('[data-sjmy="'+idx+'"]'));
       render();
     });
     d.querySelectorAll('[data-sjdel]').forEach(b=>b.onclick=e=>{
@@ -1351,7 +1358,7 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
       const idx=+b.dataset.sjph,p=jar.phrases[idx];if(!p)return;
       stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       selKey='ph:'+idx;
-      playJarPhrase(p.steps,p.bpm);
+      playJarPhrase(p.steps,p.bpm,p.fam,()=>d.querySelector('[data-sjph="'+idx+'"]'));
       render();
     });
     d.querySelectorAll('[data-sjbj]').forEach(b=>b.onclick=()=>{
@@ -1466,7 +1473,7 @@ function musicMenu(start){const M=[];   // [emoji, label, open, pixel icon]: eve
   if(window.JamPad)M.push(['🎹','Jam Pad',()=>start(jamPadGame),'jampad']);
   if(window.Duet)M.push(['🎶',Duet.title,()=>start(duetGame),'duet']);   // Wave 5.1: Duet with a Friend (3rd Music item, the Wave 3 limit)
   if(window.Harmonies)M.push(['🌸',Harmonies.title,()=>start(harmoniesGame),'harmonies']);   // Wave 6+: Harmonies (ear-training + harmony by ear)
-  if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar(),'songjar']);
+  // Cohesion P2: Song Jar is not a game: it lives in the Memory Book (Music tab), one tap away, and on every "Found ...!" chip
   playChoices(M.map(x=>[x[0],x[1],null]),i=>M[i][2]());
   const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('musiclist');
   if(window.PIXEL)ch.querySelectorAll('.btn[data-i]').forEach(b=>{const m=M[+b.dataset.i],g=b.querySelector('.pxi');if(m&&g)g.outerHTML=PIXEL.icon(m[3])});
@@ -1480,49 +1487,57 @@ function gamesFor(){const fox=GROUND(),G=GG(),L=[[G.icons.pairs,G.titles.pairs,m
   if(S.bond>=C.unlock.stack)L.push([G.icons.stack||(fox?'🥞':'☁️'),G.titles.stack,stackGame]);if(window.EchoBack)L.push(['🎵',EchoBack.title,echoBackGame]);return L}   // bond 70 (Talent 1); bond 140 unlocks no game (spec v0.6)
 // Batch F/G: Echo It Back (echoback.js). Always in the Play list; no fail state. A round (5 matches, or the soft stop at 10 tunes)
 // ends at Home. Bond: the first 2 finished rounds a session (and never in fun-only play). Stickers + their tunes go in the Memory Book.
-function echoBackGame(mode){if(!window.EchoBack)return;gameShell(EchoBack.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
+function echoBackGame(mode,opts){if(!window.EchoBack)return;gameShell(EchoBack.title);let tunes=0,stick=0;const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);let done=false;S.eib=S.eib||{};
   $('#quit').onclick=()=>{EchoBack.stop();endGame(done)};
   EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;EchoBack.start({gs,fam:FID(),tier:Math.min(4,glowNow()),lowfx:lowFx(),state:S.eib,save,
-    band:S.ageBand||'7-8',kid:kidId(),mode:mode==='invite'?'invite':'play',color:S.g.coat,
+    band:S.ageBand||'7-8',kid:kidId(),mode:mode==='invite'?'invite':'play',color:S.g.coat,firstJar:(opts&&opts.firstJar)||null,
     line:(k,x)=>{if(/^eib_ancient/.test(k)&&window.DialogueEngine)DialogueEngine.noteEvent(S,'eib_ancient',now());return B(k,eibVars(x))},talk:(l,ms)=>talk(l,ms),react:e=>react(e),
     hasSticker:t=>S.stickers.includes(t),
-    onSticker:(t,tune)=>{S.stickers.push(t);(S.eibSongs=S.eibSongs||{})[t]=tune;SFX('memory_pair_found');save()},
-    onTune:r=>{S.needs.play=clamp(S.needs.play+C.restore.play);save()},
+    onSticker:(t,tune)=>{stick++;S.stickers.push(t);(S.eibSongs=S.eibSongs||{})[t]=tune;SFX('memory_pair_found');save()},
+    onTune:r=>{tunes++;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
     onRound:o=>{done=true;sess.eibRounds=(sess.eibRounds||0)+1;if(sess.eibRounds<=2&&!funOnly())addBond(0,true,sess.eibRounds===2?'game':'care');save()},
-    onDone:()=>{if($('#gs')!==gs)return;EchoBack.stop();endGame(true)}})})}
+    onDone:()=>{if($('#gs')!==gs)return;EchoBack.stop();   // Cohesion P2: the round ends on the shared music end card
+      musicEndCard({mode:'eib',did:[tunes>1?`We sang ${tunes} tunes together!`:'We sang together!',stick?'You got a new sticker!':''],onAgain:()=>echoBackGame()})}})})}
 function gameShell(title){GT++;if(window.MusicFX&&MusicFX.motifStop)MusicFX.motifStop();myMusicStop();if(window.BandJam)BandJam.stop();ov.innerHTML='';   // O1: a Home chooser left open in #overlay (outside #app) must not stay over a game started by script
-  if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&(curGame==='eib'||title==='Jam Pad'||(window.Duet&&title===(Duet.short||'Duet'))||(window.Harmonies&&title===Harmonies.title)))Music.stop();   // music games (Echo It Back, Jam Pad, Duet, Harmonies): no background loop under the notes; home() brings it back on Done
+  if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&(curGame==='eib'||title==='Jam Pad'||(window.Duet&&title===(Duet.short||'Duet'))||(window.Harmonies&&title===Harmonies.title))){if(Music.fade)Music.fade(.9);else Music.stop()}   // music games (Echo It Back, Jam Pad, Duet, Harmonies): no background loop under the notes; home() brings it back on Done
   else if(window.Music){const fox=GROUND(),MG=(FAMD().music||{}).games||{},M={pairs:fox?'shiny_pairs':'starlight_pairs',dig:fox?'fort_builder':'hollow_builder',catch:fox?'berry_catch':'starfall_catch',stack:fox?'pancake_tower':'cloud_steps',run:fox?'meadow_dash':'moonlight_glide'};gameLoop=MG[curGame]||M[curGame]||M.run;if(!((curGame==='run'||curGame==='catch')&&window.SongJar&&SongJar.myMusicOn&&SongJar.myMusicOn()&&myMusicStart()))Music.game(gameLoop)}const _t=document.getElementById('toast');if(_t)_t.classList.remove('on');h(`<div class="top"><b>${title}</b><button class="btn small" id="quit">Done</button></div><div class="scene ${E().bg}" id="gs"><div class="bubble" id="b" style="top:3%"></div></div>`);$('#quit').onclick=()=>{endGame(false)}}
 // Wave 5.1: Duet with a Friend (duet.js). A visiting Echo from another family; pads only. Fills the Play need gently, like Echo It Back.
 function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.short||'Duet');   /* short top-bar title (design 3.3): the full name would push Done off 375/390 beside the voice pill */const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
-  $('#quit').onclick=()=>{Duet.stop();endGame(false)};
+  $('#quit').onclick=()=>{Duet.stop();endGame(false)};let turns=0;
   EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;Duet.start({gs,fam:FID(),tier:Math.min(4,glowNow()),lowfx:lowFx(),band:S.ageBand||'7-8',kid:kidId(),color:S.g.coat,
     friendArt:fid=>{const seed=((S.oseed||7)*31+fid.length)>>>0,v=window.PIXEL?PIXEL.variant(seed,fid):{};   // the family's base look: its sheets exist for every palette (no 404 probe)
       return ART.creature(fid,{seed,pal:v.pal,fluff:v.fluff,look:(FAMILIES[fid]||{}).look_base},'happy')},
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
-    onTurn:()=>{S.needs.play=clamp(S.needs.play+C.restore.play);save()},
-    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();endGame(true)}})})}
+    onTurn:()=>{turns++;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
+    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();musicEndCard({mode:'duet',did:[turns>1?`We played ${turns} songs with a friend!`:'We made music with a friend!'],onAgain:()=>duetGame()})}})})}
 // Wave 6+: Harmonies. Gentle ear-training (Sing it back) and harmony by ear (Play harmony), in the family's own scale colour.
-function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
+function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const mine=jarTunes()[0]||null;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
   let done=false;$('#quit').onclick=()=>{Harmonies.stop();endGame(done)};   // Cohesion P1: a finished round = Play credit + the warm goodbye line, like Echo It Back / Duet
   EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;Harmonies.start({gs,fam:FID(),lowfx:lowFx(),color:S.g.coat,
+    myTune:mine,   // Cohesion P2: "My tune" = Harmonies over the child's newest saved or found tune
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
-    onTurn:()=>{done=true;S.needs.play=clamp(S.needs.play+C.restore.play);save()}})})}
-function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
+    onTurn:()=>{done=true;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
+    onDone:r=>{if($('#gs')!==gs)return;Harmonies.stop();
+      musicEndCard({mode:'harmonies',did:[`We made ${r.turns} sweet harmonies!`],tune:r.steps?{steps:r.steps,bpm:96,title:'Our Harmony Tune',label:'Hear our tune',min:2}:null,onAgain:()=>harmoniesGame()})}})})}
+function jamPadGame(initialInst,dropTune){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
+    tunes:jarTunes(),dropTune:dropTune&&Array.isArray(dropTune.steps)?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
+    onSaved:()=>{if($('#gs')!==gs)return;musicEndCard({mode:'jampad',did:['Your jam is safe in the Song Jar!'],againLbl:'Keep jamming',onAgain:()=>{},onDone:bye,stop:()=>JamPad.stop(),get finished(){return notes>=JAM_CREDIT}})},
     onNote:()=>{if(++notes%JAM_CREDIT===0&&notes<=3*JAM_CREDIT){S.needs.play=clamp(S.needs.play+C.restore.play);save()}},   // Cohesion P1: real jamming fills Play, like the turns in Duet
     onDone:()=>{if($('#gs')!==gs)return;bye()}})}
 const JAM_CREDIT=12;   // Jam Pad: every 12 pad notes (up to 3 times) = one Play turn; leaving after at least 12 notes = a finished session
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
-function endGame(finished){GT++;myMusicStop();if(window.BandJam)BandJam.stop();if(sess.gameT0){NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=0}if(finished)fwTick(null,curGame);if(sess.afterOneMore){sess.afterOneMore=0;save();home();return setTimeout(()=>{talk(B('after_one_more'),2600);setTimeout(fwTimeToGo,2700)},500)}if(window.NeedSelect)NeedSelect.pressures(S.needs,CID(),tod());if(finished){needMet('playful');S.needs.play=clamp(S.needs.play+C.restore.playFinish);if(window.SongJar&&['pairs','dig','stack','eib'].includes(curGame))SongJar.addNotes(2,curGame)}save();home();if(finished)talk(B('game_end'));maybeChat()}
+function endGame(finished,next){GT++;myMusicStop();if(window.BandJam)BandJam.stop();if(sess.gameT0){NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=0}if(finished)fwTick(null,curGame);if(sess.afterOneMore){sess.afterOneMore=0;save();home();return setTimeout(()=>{talk(B('after_one_more'),2600);setTimeout(fwTimeToGo,2700)},500)}if(window.NeedSelect)NeedSelect.pressures(S.needs,CID(),tod());if(finished){needMet('playful');S.needs.play=clamp(S.needs.play+C.restore.playFinish);if(window.SongJar&&['pairs','dig','stack','eib'].includes(curGame))SongJar.addNotes(2,curGame)}save();
+  if(typeof next==='function')return next();   // Cohesion P2: a bridge from an end card goes straight on to the next activity (never via Home)
+  home();if(finished)talk(B('game_end'));maybeChat()}
 const funOnly=()=>sess.games>C.sessionLimits.games;   // E7: past the session's bond games, play is just for fun
-function roundDone(round,next){S.needs.play=clamp(S.needs.play+C.restore.play);if(funOnly());else if(round>=2)addBond(0,true,'game');else addBond(0,true,'care');
+function roundDone(round,next,stay){S.needs.play=clamp(S.needs.play+C.restore.play);if(funOnly());else if(round>=2)addBond(0,true,'game');else addBond(0,true,'care');
   // signature-only daily bonus (spec §0/§4): first signature round of the day
   
-  const t=GT;if(round>=2)setTimeout(()=>{if(t===GT)endGame(true)},2200);else setTimeout(()=>{if(t===GT)next(round+1)},2200)}
+  const t=GT;if(round>=2){if(!stay)setTimeout(()=>{if(t===GT)endGame(true)},2200)}else setTimeout(()=>{if(t===GT)next(round+1)},2200)}
 
 
 // ---------- needs v2 §4: away timeline (note, kind leave) and holiday mode. Bond is frozen, never lowered; nothing guilt-y ----------
@@ -1565,20 +1580,67 @@ const G2TITLE={run:{whimber:'What a glide!',tidelings:'What a glide!',glimmerlin
   dig:{slyte:'What a den!',whimber:'What a nest!',twitchel:'What a tumble!',cloverkin:'What a garden!',tidelings:'What a reef!',glimmerlings:'What a dig!',_:'What a build!'},
   catch:{_:'What a catch!'},stack:{whimber:'What a sky stair!',_:'What a tower!'}};
 const g2Title=gm=>{const T=G2TITLE[gm]||{};return T[FID()]||T._||'What fun!'};
-function endCard(o){const gs=$('#gs');if(!gs||$('.g2card'))return;sess.afterGame=1;const fox=GROUND(),low=lowFx(),n=gameReward(o.t0);window.__g2rounds=n;
+function endCard(o){const gs=$('#gs');if(!gs||$('.g2card'))return;sess.afterGame=1;const low=lowFx(),n=gameReward(o.t0);window.__g2rounds=n;
   const bl=o.firstEver?'Our first best!':o.isBest?'New best!':`Best ${o.best}`;
   const tn=o.tune||(o.runSong?Object.assign({label:'Hear your run',title:'My Run Song',bpm:108,min:4},o.runSong,{band:false}):null);   // Meadow Dash: replay + Save tune only
-  const runSongHtml=tuneHTML(tn),unlockHtml=unlockHTML(o.jamUnlock);
-  const mmOk=(o.game==='run'||o.game==='catch')&&window.SongJar&&SongJar.myMusicSource&&!!SongJar.myMusicSource(),mmOn=mmOk&&SongJar.myMusicOn();
+  const runSongHtml=tuneHTML(tn);
+  // Cohesion P2: one clean card. Headline, score + best, the game's own tune, the found tune (if any) and at most one bridge button.
+  const ph=o.jarPhrase&&o.jarPhrase.title?o.jarPhrase:null,br=gameBridge(o,ph);
+  const mmOk=!br&&(o.game==='run'||o.game==='catch')&&window.SongJar&&SongJar.myMusicSource&&!!SongJar.myMusicSource(),mmOn=mmOk&&SongJar.myMusicOn();
+  const extra=!ph&&!o.jamUnlock&&o.extra&&o.extra[0]?`<div class="g2x">${o.extra[0]}</div>`:'';
   const mmHtml=mmOk?`<button type="button" class="g2mymusic${mmOn?' on':''}" id="g2mymusic" aria-pressed="${mmOn?'true':'false'}">🎶 My music</button>`:'';
-  gs.insertAdjacentHTML('beforeend',`<div class="g2card${low?' low':''}" role="dialog" aria-label="${g2Title(o.game)}"><b class="g2title">${g2Title(o.game)}</b><div class="g2num"><span id="g2n">${o.score}</span> ${o.unit}</div><div class="g2bl${o.isBest||o.firstEver?' gold':''}">${bl}</div>${(o.extra||[]).map(x=>`<div class="g2x">${x}</div>`).join('')}${runSongHtml}${unlockHtml}${o.jarPhrase||(o.jarVoices&&o.jarVoices.length)?`<button type="button" class="g2jar" id="g2jar">🎵 ${[o.jarPhrase?'Found '+o.jarPhrase.title+'!':'',o.jarVoices&&o.jarVoices.length?'New voice: '+o.jarVoices[0].label+'!':''].filter(Boolean).join(' · ')}</button>`:''}${mmHtml}<div class="g2btns"><button class="btn" id="g2again">Play Again</button><button class="btn" id="g2done">Done</button></div></div>`);
-  {const cd=gs.querySelector('.g2card'),iv=setInterval(()=>{if(!cd.isConnected)return clearInterval(iv);const b=gs.querySelector('.bubble');if(!b||b.style.display==='none'||!b.textContent.trim())return;const s=cd.getBoundingClientRect().height/cd.offsetHeight||1,ov=b.getBoundingClientRect().bottom+4*s-cd.getBoundingClientRect().top;if(ov>0)cd.style.top=Math.min(gs.offsetHeight-cd.offsetHeight-4,cd.offsetTop+ov/s)+'px'},150)}   // the closing line never covers the results card: a long line nudges the card down
+  gs.insertAdjacentHTML('beforeend',`<div class="g2card${low?' low':''}" role="dialog" aria-label="${g2Title(o.game)}"><b class="g2title">${g2Title(o.game)}</b><div class="g2num"><span id="g2n">${o.score}</span> ${o.unit}</div><div class="g2bl${o.isBest||o.firstEver?' gold':''}">${bl}</div>${extra}${runSongHtml}${ph||(o.jarVoices&&o.jarVoices.length)?`<button type="button" class="g2jar" id="g2jar">✨ ${[ph?'Found '+ph.title+'!':'',o.jarVoices&&o.jarVoices.length?'New voice: '+o.jarVoices[0].label+'!':''].filter(Boolean).join(' · ')}</button>`:''}${br?br.html:''}${mmHtml}<div class="g2btns"><button class="btn" id="g2again">Play again</button><button class="btn" id="g2done">Done</button></div></div>`);
+  cardNudge(gs);
+  if(ph&&Array.isArray(ph.steps))setTimeout(()=>{if($('#g2jar')&&!handing)playJarPhrase(ph.steps,ph.bpm,ph.fam,()=>$('#g2jar'))},o.game==='stack'?3400:1500);   // the end card plays the found tune once
+  if(br)br.wire();
   SFXm('run_finale',{vol:.7});save();
   $('#g2done').onclick=()=>endGame(true);if($('#g2jar'))$('#g2jar').onclick=()=>openSongJar();
   if(runSongHtml)tuneWire(gs.querySelector('.g2card'),tn);
   if($('#g2mymusic'))$('#g2mymusic').onclick=()=>{const b=$('#g2mymusic'),on=SongJar.setMyMusic(!SongJar.myMusicOn());b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');SFX('ui_tap');if(on)myMusicStart();else myMusicStop(true)};
-  if($('#g2tryjam')&&o.jamUnlock)$('#g2tryjam').onclick=()=>{save();jamPadGame(o.jamUnlock.id)};
   $('#g2again').onclick=()=>{fwTick(null,curGame);sess.games++;S.needs.rest=clamp(S.needs.rest-5);save();o.onAgain()}}
+// the closing line never covers a results card: a long line nudges the card down
+function cardNudge(gs){const cd=gs.querySelector('.g2card');if(!cd)return;{const iv=setInterval(()=>{if(!cd.isConnected)return clearInterval(iv);const b=gs.querySelector('.bubble');if(!b||b.style.display==='none'||!b.textContent.trim())return;const s=cd.getBoundingClientRect().height/cd.offsetHeight||1,ov=b.getBoundingClientRect().bottom+4*s-cd.getBoundingClientRect().top;if(ov>0)cd.style.setProperty('top',Math.min(gs.offsetHeight-cd.offsetHeight-4,cd.offsetTop+ov/s)+'px','important')},150)}}
+// ---------- Cohesion Phase 2: games and music as one ----------
+// jarTunes: the child's saved and found tunes, newest first ({title, steps, ticks?, bpm, fam}); Jam Pad "Drop in a tune" and Harmonies "My tune"
+function jarTunes(){if(!window.SongJar)return [];const j=SongJar.load();
+  const L=(j.myTunes||[]).map(t=>({title:t.title,steps:t.steps.slice(),ticks:t.ticks,bpm:t.bpm,fam:t.fam,at:t.savedAt||0})).concat((j.phrases||[]).map(p=>({title:p.title,steps:p.steps.slice(),bpm:p.bpm,fam:p.fam||FID(),at:p.foundAt||0})));
+  return L.sort((a,b)=>b.at-a.at).slice(0,8)}
+// jarFind: a game finds the next of the family's own 10 tunes (SongJar.FAM_PHRASES), named after the family's game; null once all are found
+function jarFind(game){if(!window.SongJar||!SongJar.discoverPhrase)return null;const d=SongJar.discoverPhrase({fam:FID(),source:(GG().titles||{})[game]||'Echo'});return d&&d.isNew?d.phrase:null}
+// handoff: smooth hand-off from an end card into the next activity. The card's sounds stop, the game loop fades out (Music.fade) under a
+// soft 3-note cadence that comes home to do in the family's own voice, then the next screen opens (never via Home, so the ambient
+// soundscape stays asleep and the Home theme never starts in between).
+let handing=0;
+function handoff(go){if(handing&&now()-handing<1500)return;handing=now();myMusicStop();if(window.BandJam)BandJam.stop();if(window.JamPad&&JamPad.stopSong)JamPad.stopSong();
+  const f=FID(),cad=[4,2,0],faded=!!(window.Music&&Music.fade);if(faded)Music.fade(.8);else if(window.Music)Music.stop();
+  cad.forEach((s,i)=>setTimeout(()=>{try{if(window.EchoBack)EchoBack.playNote(f,s,{vol:.42-.06*i})}catch(e){}},i*170));
+  window.__handoff={at:now(),cadence:cad.slice(),faded,from:curGame};
+  document.querySelectorAll('.g2card button').forEach(b=>b.disabled=true);
+  setTimeout(()=>{handing=0;go()},620)}
+// gameBridge: at most one gentle bridge on a game's end card. A new Jam Pad sound -> try it (the found tune drops in with it); a found tune ->
+// "Sing it back to me?" (Echo It Back opens with that exact tune) or, every third time, "Drop it in Jam Pad!".
+function gameBridge(o,ph){if(sess.afterOneMore)return null;const tune=ph&&Array.isArray(ph.steps)&&ph.steps.length>=3?ph:null;
+  if(o.jamUnlock&&window.JamPad)return {html:`<div class="g2unlock g2unlock1" id="g2unlock"><button type="button" class="btn g2bridge g2unlock-btn" id="g2tryjam">${o.jamUnlock.type==='toy'?'✨ New song toy!':'✨ New sound!'} 🎹 Try ${o.jamUnlock.name}</button></div>`,wire:()=>{const b=$('#g2tryjam');if(b)b.onclick=()=>{save();handoff(()=>endGame(true,()=>jamPadGame(o.jamUnlock.id,tune)))}}};
+  if(!tune||!window.EchoBack)return null;
+  const jam=!!window.JamPad&&((S.bridgeN=(S.bridgeN||0)+1)%3===0);
+  return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${jam?'jampad':'eib'}">${jam?'🎹 Drop it in Jam Pad!':'🎤 Sing it back to me?'}</button>`,
+    wire:()=>{const b=$('#g2bridge');if(b)b.onclick=()=>handoff(()=>endGame(true,()=>jam?jamPadGame(null,tune):echoBackGame('play',{firstJar:'jar:'+tune.id})))}}}
+// musicBridge: after a music mode, one gentle bridge back to the games that find new tunes
+function musicBridge(){if(sess.afterOneMore)return null;const c=S.bond>=C.unlock.catch;
+  return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${c?'catch':'pairs'}">${c?"🎮 Let's catch more tunes!":"🎮 Let's find more tunes!"}</button>`,go:()=>c?catchGame():memoryGame()}}
+// musicEndCard: the shared end card for Echo It Back, Duet, Harmonies and Jam Pad, in the same soft Fredoka grammar as the games: what we
+// did, one tune (play + optional Save), Play again / Done and at most one bridge. Top-bar Done still leaves at once.
+const MUSIC_END={eib:'What a song!',duet:'What a duet!',harmonies:'Our notes bloomed!',jampad:'What a jam!'};
+function musicEndCard(o){const gs=$('#gs');if(!gs||gs.querySelector('.g2card'))return;sess.afterGame=1;
+  const title=MUSIC_END[o.mode]||'What fun!',did=(o.did||[]).filter(Boolean).slice(0,2);
+  const tn=o.tune&&Array.isArray(o.tune.steps)&&o.tune.steps.length>=2?Object.assign({label:'Hear our tune',title:'Our Tune',bpm:100,min:2},o.tune,{band:false}):null,th=tuneHTML(tn),br=musicBridge();
+  gs.insertAdjacentHTML('beforeend',`<div class="g2card g2music${lowFx()?' low':''}" role="dialog" aria-label="${title}" data-mode="${o.mode}"><b class="g2title">${title}</b>${did.map(x=>`<div class="g2did">${x}</div>`).join('')}${th}${br?br.html:''}<div class="g2btns"><button class="btn" id="g2again">${o.againLbl||'Play again'}</button><button class="btn" id="g2done">Done</button></div></div>`);
+  const cd=gs.querySelector('.g2card');cardNudge(gs);if(th)tuneWire(cd,tn);SFX('run_finale',{vol:.5});
+  const fin=()=>o.finished!==false,leave=()=>{if(o.stop)try{o.stop()}catch(e){}};
+  $('#g2done').onclick=()=>{leave();if(o.onDone)o.onDone();else endGame(fin())};
+  $('#g2again').onclick=()=>{cd.remove();if(window.BandJam)BandJam.stop();if(o.onAgain)o.onAgain()};
+  if(br)$('#g2bridge').onclick=()=>{leave();handoff(()=>endGame(fin(),br.go))};
+  window.__musicCard={mode:o.mode,at:now()}}
 
 // ---------- Den Dig / Nest Weave state (den_dig.md) ----------
 function digState(){return S.dig=S.dig||{games:0,rows:0,best:0}}   // den_dig: replaces S.fort (old saves keep S.fort / S.homesBuilt, unused)
@@ -1694,7 +1756,8 @@ function linesGame(){
     SFX('blocks_floor_done');setTimeout(()=>SFX('blocks_row_glow'),400);
     remember(DW.memory.replace('{n}',lines),'dig_rows_'+lines);
     setExpr('happy');react('happy');talk(B(r.isBest&&!firstEver?'dig_end_best':'dig_end',{rows:lines}),2200);save();lullaby();
-    const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({linesRows:lines}):{newlyUnlocked:[]};setTimeout(()=>endCard({game:'dig',unit:'points',score:R.score,was:r.was,best:Math.max(R.score,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`${lines} rows ${DW.done}`,`level ${R.level}`],jamUnlock:jamRes.next||null,tune:window.MusicFX&&MusicFX.ladderSteps?{label:'Hear your rows',title:'My Dig Tune',steps:MusicFX.ladderSteps(FID(),Math.min(lines,8)),bpm:112,band:true,min:3}:null,onAgain:()=>linesGame()}),900)}
+    const jarPh=lines>=2?jarFind('dig'):null;   // Cohesion P2: found tunes in all 5 games
+    const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({linesRows:lines}):{newlyUnlocked:[]};setTimeout(()=>endCard({game:'dig',jarPhrase:jarPh,unit:'points',score:R.score,was:r.was,best:Math.max(R.score,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`${lines} rows ${DW.done}`,`level ${R.level}`],jamUnlock:jamRes.next||null,tune:window.MusicFX&&MusicFX.ladderSteps?{label:'Hear your rows',title:'My Dig Tune',steps:MusicFX.ladderSteps(FID(),Math.min(lines,8)),bpm:112,band:true,min:3}:null,onAgain:()=>linesGame()}),900)}
   // touch: drag the piece sideways, tap it to turn, swipe down to drop
   let pd=null;cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect(),k=r.width/W;pd={x:e.clientX,y:e.clientY,t:Date.now(),k,r,moved:false,off:g.piece?Math.floor((e.clientX-r.left)/k/16)-g.piece.x:0};cv.setPointerCapture&&cv.setPointerCapture(e.pointerId)});
   cv.addEventListener('pointermove',e=>{if(!pd||!g.piece)return;const col=Math.floor((e.clientX-pd.r.left)/pd.k/16)-pd.off;if(Math.abs(e.clientX-pd.x)>pd.k*6)pd.moved=true;if(col!==g.piece.x){LinesEngine.moveTo(g,col);draw()}});
@@ -1780,7 +1843,7 @@ function catchGame(){
     if(n>=5)remember(`We caught ${n} ${G.units.catch}`,'catch_'+n);react('happy');setExpr('happy');
     g2Banner(gs,G.catchBanner);talk(B(r.isBest&&!firstEver?'catch_best':'catch_end',{n}),2400);
     const jarAdd=window.SongJar?SongJar.addNotes(Math.max(1,Math.floor(n/3)+g.golds),(GG().titles||{}).catch||'Catch'):{added:0,unlockedVoices:[]};
-    let jarPh=null;if(window.SongJar&&(g.longest>=10||g.golds>=1)){const d=SongJar.discoverPhrase({source:GG().titles.catch});if(d.isNew)jarPh=d.phrase}
+    let jarPh=null;if(window.SongJar&&(g.longest>=10||g.golds>=1)){const d=SongJar.discoverPhrase({fam:FID(),source:GG().titles.catch});if(d.isNew)jarPh=d.phrase}
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({catchTotal:n,catchGolden:g.golds||0,catchBestStreak:g.longest||0}):{newlyUnlocked:[]};setTimeout(()=>{draw();stop();endCard({game:'catch',unit:G.units.catch,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`longest streak ${g.longest}`,`goldens ${g.golds}`],jarNotes:jarAdd.added,jarPhrase:jarPh,jarVoices:jarAdd.unlockedVoices,jamUnlock:jamRes.next||null,tune:{label:'Hear your streak',title:'My Catch Tune',steps:bestNotes.slice(0,8),bpm:112,band:true,min:4},onAgain:catchGame})},900)}
   const xOf=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(180,(e.clientX-r.left)*180/r.width))};   // LIST2 #4: edge to edge
   // C4 touch: the body follows ONE finger (the newest; other/stale pointer ids are ignored) and the target is re-aimed every frame from it.
@@ -1855,8 +1918,9 @@ function stackGame(){
   function finish(){if(ended)return;ended=true;const R=StackEngine.result(g),n=R.h;v2Count('stack',n,StackEngine.success(g));const r=bestPut('stack',level,n);
     if(n>=5)remember(`We stacked ${n} ${G.units.stack}`,'stack_'+n);react('happy');setExpr('happy');talk(B(r.isBest&&!firstEver?'tower_best':'tower_end',{n}),2400);
     if(n>0&&window.MusicFX&&MusicFX.stackPlay){setTimeout(()=>MusicFX.stackPlay(FID(),n),1000);if(window.DialogueEngine)DialogueEngine.noteEvent(S,'stack_tune',now())}   // step 3: the end card plays the tower back as a rising tune
+    const jarPh=n>=6||R.perfects>=2?jarFind('stack'):null;   // Cohesion P2: found tunes in all 5 games
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({stackPerfects:R.perfects}):{newlyUnlocked:[]};
-    setTimeout(()=>{draw();stop();endCard({game:'stack',unit:G.units.stack,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`perfect drops ${R.perfects}`],jamUnlock:jamRes.next||null,tune:window.MusicFX&&MusicFX.ladderSteps?{label:'Hear your tower',title:'My Tower Tune',steps:MusicFX.ladderSteps(FID(),Math.min(n,8)),bpm:120,band:true,min:3}:null,onAgain:stackGame})},900)}
+    setTimeout(()=>{draw();stop();endCard({game:'stack',jarPhrase:jarPh,unit:G.units.stack,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`perfect drops ${R.perfects}`],jamUnlock:jamRes.next||null,tune:window.MusicFX&&MusicFX.ladderSteps?{label:'Hear your tower',title:'My Tower Tune',steps:MusicFX.ladderSteps(FID(),Math.min(n,8)),bpm:120,band:true,min:3}:null,onAgain:stackGame})},900)}
   cv.addEventListener('pointerdown',e=>{e.preventDefault();press()});
   function key(e){if(!document.getElementById('stc')){stop();return}const k=e.key.toLowerCase();if((k===' '||k==='a'||k==='enter')&&!e.repeat){press();e.preventDefault()}}
   document.addEventListener('keydown',key);
@@ -1934,16 +1998,18 @@ function memoryGame(forcedMode){
     const nextLbl=nextM==='big'?'Try Big Set!':nextM==='listen'?'Try Listen! ♪':'';
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({pairsBoards:1,pairsListenBoards:mode==='listen'?1:0}):{newlyUnlocked:[]};
     const jamU=jamRes.next||null;
-    const jamHtml=unlockHTML(jamU);
+    const ph=jarFind('pairs'),br=gameBridge({game:'pairs',jamUnlock:jamU},ph);   // Cohesion P2: a finished board finds one of the family's tunes
+    const jamHtml=(ph?`<button type="button" class="g2jar" id="g2jar">✨ Found ${ph.title}!</button>`:'')+(br?br.html:'');
     const lt=isListen?{label:'Hear your Listen song',title:'My Listen Song',steps:listenSong.slice(0,6),bpm:100,min:3}:null,ltHtml=tuneHTML(lt);   // Phase 2: the order the child matched the notes, by ear
-    gs.insertAdjacentHTML('beforeend',`<div class="fbdone memdone">${PI('✨')}<span>All ${total} pairs!</span>${PI('✨')}${g.L.stars?`<div>${Array.from({length:MemoryEngine.stars(g)},()=>PI('🌟')).join('')}</div>`:''}${ltHtml}${jamHtml}<div class="memdonebtns">${nextM?`<button type="button" class="btn" id="memnext">${nextLbl}</button>`:''}<button type="button" class="btn" id="memagain">Play Again</button><button type="button" class="btn" id="memmodesbtn">Modes</button><button type="button" class="btn" id="memdonebtn">Done</button></div></div>`);
+    gs.insertAdjacentHTML('beforeend',`<div class="fbdone memdone">${PI('✨')}<span>All ${total} pairs!</span>${PI('✨')}${g.L.stars?`<div>${Array.from({length:MemoryEngine.stars(g)},()=>PI('🌟')).join('')}</div>`:''}${ltHtml}${jamHtml}<div class="memdonebtns">${nextM?`<button type="button" class="btn" id="memnext">${nextLbl}</button>`:''}<button type="button" class="btn" id="memagain">Play again</button><button type="button" class="btn" id="memmodesbtn">Modes</button><button type="button" class="btn" id="memdonebtn">Done</button></div></div>`);
     if(ltHtml)tuneWire(gs.querySelector('.memdone'),lt);
-    if($('#g2tryjam')&&jamU)$('#g2tryjam').onclick=()=>{save();jamPadGame(jamU.id)};
+    if(br)br.wire();if($('#g2jar'))$('#g2jar').onclick=()=>openSongJar();
+    if(ph)setTimeout(()=>{if($('#g2jar')&&!handing)playJarPhrase(ph.steps,ph.bpm,ph.fam,()=>$('#g2jar'))},1600);
     if($('#memnext'))$('#memnext').onclick=()=>{p.preferredMode=nextM;save();memoryGame(nextM)};
     if($('#memagain'))$('#memagain').onclick=()=>memoryGame(mode);
     if($('#memmodesbtn'))$('#memmodesbtn').onclick=()=>memoryGame();
     if($('#memdonebtn'))$('#memdonebtn').onclick=()=>endGame(true);
-    setTimeout(()=>{roundDone(2,NEXT);lullaby()},600);document.removeEventListener('keydown',key)}
+    setTimeout(()=>{roundDone(2,NEXT,!!br);lullaby()},600);document.removeEventListener('keydown',key)}   // a bridge on the card: it waits for a tap
   B_.forEach((b,i)=>b.onclick=()=>{kbd=false;if(g.pending){MemoryEngine.resolve(g);handle();return}tap(i)});
   function key(e){if(!document.getElementById('mg')){document.removeEventListener('keydown',key);return}const k=e.key.toLowerCase();
     const known=['arrowleft','arrowright','arrowdown','a','z',' ','enter','b','x'];if(!known.includes(k))return;e.preventDefault();kbd=true;
@@ -2219,7 +2285,9 @@ function runGame(){
         pops.push({s:e.gold?'✨♪':'♪',x:58,y:g.y-52,t:1,c:'#FFD27A'});if(treN%4===0)say('*')}
       if(e.type==='burst'&&g.musical){happy=1.2;SFX('run_finale',{vol:.75});react('excited');
         let btxt='✨ 10-note burst!';
-        if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:(GG().titles||{}).run||'Dash'});
+        if(window.SongJar&&e.phrase){let d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,fam:FID(),source:(GG().titles||{}).run||'Dash'});
+          // Cohesion P2: a burst of a tune already in the Song Jar still finds the family's next unfound tune, so Dash keeps finding its own tunes.
+          if(d.phrase&&!d.isNew){const nxt=SongJar.discoverPhrase({fam:FID(),source:(GG().titles||{}).run||'Dash'});if(nxt.isNew)d=nxt}
           if(d.phrase){if(d.isNew)runPhrase=d.phrase;btxt=d.isNew?`✨ Found tune: ${d.phrase.title}!`:`✨ 10-note burst: ${d.phrase.title}!`}}
         burstBannerTxt=btxt;burstBannerT=2.6;pops.push({s:'✨10!',x:62,y:g.y-64,t:1.3,c:'#7BE0A8'})}
       if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover||g.glim?'oops!':g.tide?'bloop!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}

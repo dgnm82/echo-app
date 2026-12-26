@@ -108,7 +108,7 @@ async def run(b,w,h):
      const ok=await Promise.all(urls.map(u=>new Promise(r=>{if(!u)return r(0);const im=new Image();im.onload=()=>r(im.naturalWidth===16&&im.naturalHeight===16?1:0);im.onerror=()=>r(0);im.src=u})));
      const emo=/\p{Extended_Pictographic}|♪/u.test(ch.innerText);
      const fit=B.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight});return {ic,ok,emo,fit,labels:B.map(b=>b.innerText.trim())}})()""")
-  check(mu and mu['ic']==['echoback','jampad','duet','harmonies','songjar'],f'{tag}: Play -> Music items each have their own pixel icon ({mu and mu["ic"]})')
+  check(mu and mu['ic']==['echoback','jampad','duet','harmonies'],f'{tag}: Play -> Music items each have their own pixel icon ({mu and mu["ic"]})')
   check(mu and all(mu['ok']),f'{tag}: every Play -> Music icon is a crisp 16x16 PNG that loads ({mu and mu["ok"]})')
   check(mu and not mu['emo'] and mu['fit'],f'{tag}: no emoji in Play -> Music and every item fits ({mu})')
   await shot(pg,'play_music_390.png',w);await clean(pg)

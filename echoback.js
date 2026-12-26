@@ -474,7 +474,11 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
     // the new-note intro only counts the child's own pads (an Ancient Echo's extra pads are just for that tune)
     const own=basePads;R.anc=planAnc(len,chosen);
     R.jar={};
-    if(W.SongJar){const jt=SongJar.eibTunes(basePads);   // only tunes whose notes are all on the current pads (sparkle notes included only while switched on)
+    // Cohesion P2: "Sing it back to me?" from a game's end card opens the round with that exact found tune (api.firstJar = 'jar:<id>').
+    // A tune that needs a note the child's pads don't have yet gets it for this round only (like an Ancient Echo's extra pads).
+    const fj=W.SongJar&&api.firstJar?SongJar.eibTunes(null).find(t=>t.id===api.firstJar):null;api.firstJar=null;
+    if(fj){if(R.anc)delete R.anc[0];R.jar[0]=fj;const L=[...new Set(pads.concat(fj.n.map(x=>step(x))))].sort((a,b)=>a-b);if(L.length!==pads.length)setPads(L)}
+    else if(W.SongJar){const jt=SongJar.eibTunes(basePads);   // only tunes whose notes are all on the current pads (sparkle notes included only while switched on)
       if(jt.length){
       const slot=[1,2,0,3,4].find(i=>!(R.anc&&R.anc[i]));
       if(slot!=null)R.jar[slot]=jt[(P.roundsDone||0)%jt.length]}}
@@ -566,7 +570,7 @@ function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier
   micRender();
 
   cur={root,input,api,get pads(){return pads},get phase(){return phase},get asked(){return asked},get tune(){return tune},get round(){return R},get grooveLog(){return GLOG},get grooveOn(){return !!GH},get groovePaused(){return gPaused},fitRows:()=>{fitRow(ask);fitRow(ans)},get stage(){return stageOn},get micOn(){return micOn},get progress(){return P},get phraseIdx(){return ph},get voice(){return W.SongJar?SongJar.activeVoice().id:'natural'},syncVoice:syncVoiceBtn,finish,lastCopy:null};
-  if(api.mode==='invite'||!P.roundsDone)newRound(P.len,false);else showTiles();
+  if(api.mode==='invite'||!P.roundsDone||api.firstJar)newRound(P.len,false);else showTiles();
   api.save&&api.save();return cur}
 // grown-ups + age band hooks (game.js) and the Memory Book sticker tune
 EB.progressFor=(kid,band)=>{const b=Songbook.load(),p=Progress.get(b,kid,band);Songbook.save(b);return p};

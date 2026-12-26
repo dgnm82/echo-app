@@ -34,7 +34,8 @@ const DEFAULT_PHRASES=[
   {id:'firefly',   title:'Firefly Glow',   steps:[4,5,4,2], bpm:100},
   {id:'rainbow',   title:'Rainbow Arc',    steps:[0,2,4,5], bpm:104}
 ];
-function phrasePool(){return (W.SongJar&&W.SongJar.PHRASES)||(SJ_REF&&SJ_REF.PHRASES)||DEFAULT_PHRASES}
+function phrasePool(fam){const J=(W.SongJar&&W.SongJar.PHRASES)?W.SongJar:SJ_REF;   // Cohesion P2: the family's own 10 found tunes
+  if(fam&&J&&J.phrasesFor&&J.FAM_PHRASES&&J.FAM_PHRASES[fam])return J.FAM_PHRASES[fam];return (J&&J.PHRASES)||DEFAULT_PHRASES}
 function lvFor(kind,level,o){const t=Object.assign({},((o&&o.T)||TUN).RUN[kind][level]);if(typeof t.hitE==='number')t.hitE=[t.hitE,t.hitE+.05];return Object.assign({},LV[kind][level],t)}
 function speedAt(L,m){return m<=L.dKid?L.v0+(L.vKid-L.v0)*m/L.dKid:Math.min(L.vMax,L.vKid+L.creep*(m-L.dKid)/100)}
 function two(L,m,a,b,c){const vAt=L.dKid+100*(L.vMax-L.vKid)/L.creep;if(m<=L.dKid)return L[a]+(L[b]-L[a])*m/L.dKid;const f=Math.min(1,(m-L.dKid)/(vAt-L.dKid));return L[b]+(L[c]-L[b])*f}
@@ -134,7 +135,7 @@ function spawnObs(g,at){const r=g.r,L=g.L;
   else{const h=Math.min(span-gap,Math.round(50+r()*(70+130*dens)));cloud(h)}}
 // Musical phrase trail spawner for all 3 family modes (Purrling, Wingsong, Howling)
 function spawnPhraseTrail(g,at){
-  const pool=phrasePool();
+  const pool=phrasePool(g.family);
   const pick=pool[(g.phraseIdx++)%pool.length];
   const steps=pick.steps;
   const dx=Math.round((g.wings||g.howl?32:28)+10*g.momentum);
@@ -407,7 +408,7 @@ function step(g,dt){g.t+=dt;const L=g.L;
       g.ev.push({type:'note',step:t.step!=null?t.step:pitchForY(t.y,refY),gold:!!t.gold,n:g.notesCollected,burstCount:g.burstCount,phraseId:t.phraseId,phraseTitle:t.phraseTitle});
       if(g.burstCount>=10){
         g.burstCount=0;g.bursts++;g.momentum=Math.min(1,g.momentum+.18);
-        const ph=g.lastPhrase||phrasePool()[(g.bursts-1)%phrasePool().length];
+        const ph=g.lastPhrase||phrasePool(g.family)[(g.bursts-1)%phrasePool(g.family).length];
         g.ev.push({type:'burst',bursts:g.bursts,totalNotes:g.notesCollected,phrase:{id:ph.id,title:ph.title,steps:ph.steps.slice(),bpm:ph.bpm}});
       }
     }else{

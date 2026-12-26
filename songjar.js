@@ -64,6 +64,35 @@ const PHRASES=[
   {id:'rainbow',   title:'Rainbow Arc',    steps:[0,2,4,5], bpm:104}
 ];
 
+
+// Cohesion Phase 2 (Dec 25): every family has its own 10 found tunes, named with its own words. Steps stay on 0..5 (diatonic, like
+// PHRASES) so every pad tier can play them; they sound in the family's own scale colour (FamilyMusic) through its own voice.
+// Old saves keep their shared PHRASES (same ids); a found tune now remembers its family (fam) so it always plays in that family's voice.
+const FAM_PHRASES={
+  twitchel:[['purr_hop','Purr Hop',[0,2,4,2],104],['whisker_twirl','Whisker Twirl',[0,1,2,4],106],['sunny_nap','Sunny Nap',[4,2,1,0],96],
+    ['yarn_roll','Yarn Roll',[2,3,4,2],108],['paw_pat','Paw Pat',[0,2,0,4],104],['tail_swish','Tail Swish',[4,3,2,4],106],
+    ['kitten_pounce','Kitten Pounce',[0,4,2,5],110],['cozy_basket','Cozy Basket',[2,1,0,2],98],['moonbeam_stretch','Moonbeam Stretch',[0,2,3,5],100],['meow_song','Meow Song',[5,4,3,2],102]],
+  whimber:[['feather_flutter','Feather Flutter',[0,2,4,5],108],['twig_hop','Twig Hop',[0,1,2,0],106],['sky_swoop','Sky Swoop',[5,4,2,0],104],
+    ['nest_lullaby','Nest Lullaby',[2,1,0,1],96],['branch_bounce','Branch Bounce',[0,2,1,4],108],['dawn_chirp','Dawn Chirp',[4,5,4,2],110],
+    ['breezy_glide','Breezy Glide',[0,2,3,4],100],['wing_wave','Wing Wave',[2,4,2,5],104],['cloud_hop','Cloud Hop',[0,4,5,4],106],['treetop_trill','Treetop Trill',[4,3,4,5],112]],
+  slyte:[['moon_howl','Moon Howl',[0,4,5,4],96],['leaf_pounce','Leaf Pounce',[2,4,2,0],106],['twilight_trot','Twilight Trot',[0,2,3,4],104],
+    ['fern_hollow','Fern Hollow',[4,2,1,0],100],['ember_glow','Ember Glow',[0,3,2,0],98],['pine_path','Pine Path',[0,1,2,4],104],
+    ['fox_fire','Fox Fire',[2,3,4,5],110],['starry_sniff','Starry Sniff',[5,4,2,4],102],['cozy_den','Cozy Den',[4,3,2,0],96],['pawprint_dance','Pawprint Dance',[0,2,4,2],108]],
+  cloverkin:[['barn_dance','Barn Dance',[0,2,4,2],110],['hay_hop','Hay Hop',[0,4,2,4],108],['clover_patch','Clover Patch',[2,4,5,4],104],
+    ['puddle_stomp','Puddle Stomp',[0,2,0,2],106],['sunny_fence','Sunny Fence',[4,5,4,2],104],['duckling_waddle','Duckling Waddle',[2,1,2,0],100],
+    ['apple_bounce','Apple Bounce',[0,2,3,4],108],['haystack_climb','Haystack Climb',[0,1,2,5],104],['rooster_call','Rooster Call',[4,4,5,4],112],['meadow_fiddle','Meadow Fiddle',[5,4,2,1],106]],
+  tidelings:[['kelp_sway','Kelp Sway',[0,2,1,2],98],['shell_song','Shell Song',[2,4,2,0],102],['tide_roll','Tide Roll',[0,2,4,5],104],
+    ['bubble_rise','Bubble Rise',[0,1,2,4],106],['wave_hug','Wave Hug',[4,2,4,5],100],['coral_hop','Coral Hop',[2,3,4,2],108],
+    ['pebble_splash','Pebble Splash',[4,5,4,2],106],['moon_tide','Moon Tide',[5,4,2,0],96],['sandy_shore','Sandy Shore',[0,4,3,2],100],['starfish_twirl','Starfish Twirl',[2,4,5,4],104]],
+  glimmerlings:[['crystal_chime','Crystal Chime',[0,4,5,4],100],['gem_sparkle','Gem Sparkle',[2,3,4,2],108],['drip_drop','Drip Drop',[4,2,4,2],104],
+    ['glow_path','Glow Path',[0,2,4,5],104],['cave_echo','Cave Echo',[4,2,0,2],98],['prism_twinkle','Prism Twinkle',[0,3,4,5],110],
+    ['moonstone_hum','Moonstone Hum',[2,1,0,1],96],['shimmer_steps','Shimmer Steps',[0,1,2,4],106],['lantern_glow','Lantern Glow',[4,5,4,2],102],['geode_lullaby','Geode Lullaby',[5,4,3,2],96]]
+};
+const FAM_LIST={};
+for(const f in FAM_PHRASES)FAM_LIST[f]=FAM_PHRASES[f].map(([id,title,steps,bpm])=>({id:f+'_'+id,title,steps,bpm,fam:f}));
+const ALL_PHRASES=PHRASES.concat(...Object.values(FAM_LIST));
+function phrasesFor(fam){return fam&&FAM_LIST[fam]?FAM_LIST[fam].slice():PHRASES.slice()}
+
 // Phase 2 bonus notes, as diatonic steps (do 0, do' 7, low sol -3). Only steps with a recorded note for that family.
 const SPARKLE={need:3,label:'Sparkle Notes',
   high:{slyte:[7,8,9],twitchel:[7,8,9],whimber:[7,8],cloverkin:[7,8,9],tidelings:[7,8,9],glimmerlings:[7,8,9]},
@@ -90,7 +119,7 @@ function empty(){
 
 function voiceIds(){return VOICES.map(v=>v.id)}
 function voiceById(id){return VOICES.find(v=>v.id===id)||VOICES[0]}
-function phraseById(id){return PHRASES.find(p=>p.id===id)||null}
+function phraseById(id){return ALL_PHRASES.find(p=>p.id===id)||null}
 function jamUnlockInfo(id){return JAM_UNLOCKS.find(u=>u.id===id)||null}
 
 function normPhrase(p){
@@ -105,7 +134,8 @@ function normPhrase(p){
     steps,
     bpm:Math.max(60,Math.min(160,(p.bpm||(base&&base.bpm)||104)|0)),
     source:String(p.source||'Meadow Dash'),
-    foundAt:typeof p.foundAt==='number'?p.foundAt:Date.now()
+    foundAt:typeof p.foundAt==='number'?p.foundAt:Date.now(),
+    ...((p.fam||(base&&base.fam))?{fam:String(p.fam||base.fam)}:{})   // Cohesion P2: the family whose voice and scale the tune is in
   };
 }
 
@@ -252,7 +282,8 @@ function discoverPhrase(opts){
   }else if(Array.isArray(opts.steps)&&opts.steps.length>=3){
     pick=normPhrase(opts);
   }else{
-    pick=PHRASES.find(p=>!have.has(p.id))||PHRASES[jar.phrases.length%PHRASES.length];
+    const pool=phrasesFor(opts.fam);   // Cohesion P2: opts.fam = the Echo's family -> that family's own 10 tunes
+    pick=pool.find(p=>!have.has(p.id))||pool[jar.phrases.length%pool.length];
   }
   if(!pick)return {phrase:null,isNew:false,jar};
   const existing=jar.phrases.find(p=>p.id===pick.id);
@@ -263,7 +294,8 @@ function discoverPhrase(opts){
     steps:pick.steps,
     bpm:pick.bpm,
     source:opts.source||'Meadow Dash',
-    foundAt:typeof opts.now==='number'?opts.now:Date.now()
+    foundAt:typeof opts.now==='number'?opts.now:Date.now(),
+    fam:pick.fam||opts.fam||undefined
   });
   jar.phrases.push(entry);
   const saved=repair(jar);
@@ -470,7 +502,7 @@ function removeJamSong(id){
   return {removed:jar.jamSongs.length<before,jar:saved};
 }
 
-const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,SPARKLE,MAX_MY_TUNES,MAX_JAM_SONGS,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
+const SJ={KEY,VOICES,JAM_UNLOCKS,PHRASES,FAM_PHRASES:FAM_LIST,ALL_PHRASES,phrasesFor,SPARKLE,MAX_MY_TUNES,MAX_JAM_SONGS,sparkleSteps,sparkleUnlocked,sparkleOn,setSparkle,bonusPads,empty,repair,load,save,clear,addNotes,discoverPhrase,
   recordGameStats,jamUnlocks,jamUnlockInfo,unlockJam,UNLOCK_GAME,myMusicSource,myMusicOn,setMyMusic,duetTunes,
   myTunes,saveMyTune,removeMyTune,
   jamSongs,saveJamSong,removeJamSong,jamTrackCount,
