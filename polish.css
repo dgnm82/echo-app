@@ -469,3 +469,5 @@
 #screen .top:has(.helpq):has(.jp-topbtn) b{font-size:7px;overflow:visible;text-overflow:clip;flex:none}
 #screen .top:has(.helpq) .jp-topbtn{padding-left:3px;padding-right:3px}
 #gs:has(.gexplain) > .bubble{visibility:hidden}
+#screen .top:has(.helpq):has(.jp-topbtn) .btn.small.helpq{width:20px;height:20px;min-width:20px!important;min-height:20px!important;font-size:10px}
+#screen .top:has(.helpq):has(.jp-topbtn) #quit{flex:none;white-space:nowrap;padding:0 6px;min-width:auto;font-size:8px}
