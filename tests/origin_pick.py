@@ -53,7 +53,7 @@ async def through_invite(pg,until='name'):
   if beat=='who' and until in ('glow','name'):
     await pg.locator('#orgo').wait_for(timeout=8000)
     await _click(pg,'#orgo',400)
-    beat='glow'
+    beat=await _beat(pg) or 'glow'   # Cohesion P3: Echo #2+ skips the glow strip and goes straight to naming
   if until=='glow':return
   if beat=='glow' and until=='name':
     await pg.locator('#ornm').wait_for(timeout=8000)

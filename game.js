@@ -410,13 +410,31 @@ async function setup(){
   obWireLock(setup);
   $('#obgo').onclick=()=>{SFX('ui_tap');if(window.Music)Music.title();obWelcome()};
 }
-// welcome: tagline reveal word by word (4 ticks/word), then the origin welcome beat (replaces the listening star)
-function obWelcome(){const words=U('ui_tagline').split(' '),beats=UA('ui_or_welcome');
-  obScene('obwelcome',`<div class="obpanel big" id="obw"></div><div class="obhint">Tap to go on</div>`);
-  const el=$('#obw');let i=0,step=0,tm=null;
-  const tick=()=>{el.textContent=words.slice(0,++i).join(' ');if(i<words.length)tm=setTimeout(tick,lowFx()?0:333)};tick();
-  $('.scene.ob').onclick=()=>{if(i<words.length){clearTimeout(tm);i=words.length;el.textContent=words.join(' ');return}
-    if(step<beats.length){el.textContent=beats[step++];return}obName()}}
+// Cohesion P3: the first Echo opens with a 3-beat illustrated pixel cutscene (Echo #1 only: obWelcome is only reached from the first-run title).
+// Beat 1 wild creatures sing, beat 2 their notes gather into an Echo, beat 3 the Echo arrives paws-up. Tap to go on, Skip jumps to the name.
+const CUT_BEATS=['Every creature has a little song.','When a song wants a friend, it gathers into an Echo.','Play and sing together to help its song grow.'];
+const CUT_NOTES=[[0,2,4],[4,5,7],[0,4,7,12]];
+function obWelcome(){
+  const spr=(sp,g)=>window.PIXEL?PIXEL.echo(sp,g,2):'';
+  const wild=[['slyte',{seed:3,look:'fox'},'a'],['whimber',{seed:4,look:'owl'},'b'],['cloverkin',{seed:5,look:'bunny'},'c']];
+  obScene('obwelcome obcut',`<div class="bg cutbg"></div><button type="button" class="btn small cutskip" id="cutskip">Skip</button>
+   <div class="cutstage" id="cutstage" data-beat="1">
+     <div class="cutwild">${wild.map(([sp,g,k])=>`<div class="cutcr cut${k}">${spr(sp,g)}<span class="cutnotes" aria-hidden="true"><i>&#9834;</i><i>&#9835;</i><i>&#9834;</i></span></div>`).join('')}</div>
+     <div class="cutgather" aria-hidden="true">${[0,1,2,3,4,5,6,7,8].map(i=>`<i style="--a:${i*40}deg;--d:${i*70}ms">${i%2?'&#9835;':'&#9834;'}</i>`).join('')}<b class="cutaura"></b></div>
+     <div class="cutecho" id="cutecho">${spr('slyte',{seed:7,look:'fox'})}</div>
+   </div>
+   <div class="obpanel big cutcap" id="obw" aria-live="polite"></div><div class="obhint">Tap to go on</div>`);
+  const sc=$('.scene.ob'),stage=$('#cutstage'),cap=$('#obw');let beat=0,tm=null,gone=false;
+  const low=lowFx();if(low)sc.classList.add('cutlow');
+  const sound=n=>{if(!window.EchoBack||(S&&S.music===false))return;CUT_NOTES[n].forEach((s,i)=>setTimeout(()=>{if(!gone)try{EchoBack.playNote('slyte',s,{vol:n===1?.55:.7})}catch(e){}},i*(low?120:230)))};
+  const show=n=>{beat=n;stage.dataset.beat=String(n+1);cap.textContent=CUT_BEATS[n];sound(n);
+    if(n===2){const el=$('#cutecho .px-echo');if(el&&window.NoteFX&&NoteFX.arrive&&!low){try{NoteFX.arrive({el,fam:'slyte',pal:el.dataset.pal,seed:22,onDone:()=>{try{window.PIXEL&&PIXEL.react&&PIXEL.react(el,'happy')}catch(e){}}})}catch(e){}}}
+    clearTimeout(tm);if(n<2)tm=setTimeout(()=>{if(!gone&&beat===n)next()},3400)};   // ~10 s across the 3 beats; the last beat waits for a tap
+  const leave=()=>{gone=true;clearTimeout(tm);obName()};
+  const next=()=>{if(beat<2)show(beat+1);else leave()};
+  $('#cutskip').onclick=e=>{e.stopPropagation();SFX('ui_tap');leave()};
+  sc.onclick=()=>{if(gone)return;clearTimeout(tm);next()};
+  show(0)}
 function obName(val){
   obScene('obname',`<div class="obpanel"><b>${U('ui_ob_name_ask')}</b><small id="obnh" hidden></small></div>
    <div class="obfield"><input id="obnm" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="next" aria-label="Name or nickname" value="${(val||'').replace(/"/g,'')}"><span id="obct">0/10</span></div>
@@ -536,7 +554,7 @@ function orBeatYes(){orSetBeat('yes');orSetPanel('');orSetBr('');const F=FAM(),o
   SFX(f.music.arrival);if(el&&window.PIXEL){el.dataset.stage=1;obArrive(el,f.kind)}
   const show=()=>{const l=orLine('invite_yes');if(l)obTalk(l);orGoOn(orBeatWho)};if(lowFx())show();else setTimeout(show,900)}
 function orBeatWho(){orSetBeat('who');orSetPanel('');const fid=S.origin.family,b=$('#obb');
-  if(b){orBubShow(1);b.classList.add('orfamline');b.textContent=U('ui_or_family',0,orFamVars(fid));say(b.textContent)}orGoOn(orBeatGlow)}
+  if(b){orBubShow(1);b.classList.add('orfamline');b.textContent=U('ui_or_family',0,orFamVars(fid));say(b.textContent)}orGoOn(returningChild()?orName:orBeatGlow)}   // Cohesion P3: Echo #2+ skips the glow-colour strip
 function orBeatGlow(){orSetBeat('glow');const F=FAM(),o=S.origin,fid=o.family,f=F[fid],b=$('#obb');if(b){orBubShow(0);b.classList.remove('orfamline')}
   const lk=(o.animal&&F.animals[o.animal]&&F.animals[o.animal].look)||f.look_default,fl=window.PIXEL?PIXEL.variant(o.seed,f.sprite,o.ramp,o.fluff).fluff:0;
   orSetPanel(`${U('ui_or_keep_colours')}<div class="orstrip">${[1,2,3,5].map(l=>`<span>${obGlow(fid,o.seed,o.ramp,l,lk,fl)}</span>`).join('')}</div>`);
@@ -603,7 +621,12 @@ function deliverPastPostcards(){if(!S||!Array.isArray(S.echoHistory))return;let 
 const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy','mlSeeded','voice','bandStyle','music','musicQuiet','lowfx','quietHours','alwaysYes','fwShared','parallaxDen','camOrigin','weatherOverride','calm',
   'vars','songs','oseed','originIdx','gv','best','v2','pairs','run','dig','fort','homesBuilt','hillStars','gameCounts',
   'pairsLevel','digLevel','fortLevel','runLevel','catchLevel','stackLevel','eib','eibSongs','firstSong','foods','foodTiers',
-  'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset'];
+  'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset','unlockedGames'];
+// Cohesion P3: games a child unlocked stay unlocked for every later Echo (the new Echo's own song starts again at 0)
+const LOCKED_GAMES=['catch','run','stack'];
+function earnedGames(){const L=Array.isArray(S.unlockedGames)?S.unlockedGames.filter(k=>LOCKED_GAMES.includes(k)):[];
+  for(const k of LOCKED_GAMES)if((S.bond||0)>=C.unlock[k]&&!L.includes(k))L.push(k);return L}
+function gameOpen(k){return (S.bond||0)>=C.unlock[k]||(Array.isArray(S.unlockedGames)&&S.unlockedGames.includes(k))}
 // Cohesion P1 (Memory Book "Us"): the lists that belong to the child carry to every new Echo, but "Us" shows only the share of this Echo: what was
 // added after the newest past Echo was archived (archiveEcho keeps a copy of each list). Older saves need no migration.
 function pastEchoes(){return (S.echoHistory||[]).filter(e=>e&&!(S.released&&e.key===echoKey(S.g&&S.g.name,S.released)))}
@@ -611,12 +634,20 @@ function ours(k,hk){const L=S[k]||[],n=Math.max(0,...pastEchoes().map(e=>(e[hk||
 function tasteNote(l){S.tasted=S.tasted||ours('foods');if(!S.tasted.includes(l))S.tasted.push(l)}   // foods are listed once per child: the tastes of this Echo
 const DEVQ=()=>{try{return /[?&]dev=1(&|$)/.test(location.search)}catch(e){return false}};
 function placesOk(){return S.badges.includes('place')&&scUnlocked().length>1}
-function carryOver(){const keep={};for(const k of CARRY_KEYS)if(S[k]!==undefined)keep[k]=S[k];return keep}
+// Cohesion P3: Echo #2+ hello. "Your music came with you!" + one of the child's saved / found tunes, with floating note sparkles.
+function cameWithYou(){const line='Your music came with you!';talk({text:line,expr:'happy'},4200);
+  const tunes=ourSongTunes(),t=tunes[0]||null;let ms=0;
+  if(t)ms=playJarPhrase(t.steps,104,FID(),()=>document.querySelector('#cr .px-echo'))||0;else ms=(ourSongPlay(1,{where:'hello'})||{ms:0}).ms;
+  if(!t&&!lowFx()){const el=document.querySelector('#cr .px-echo');[0,1,2].forEach((k,i)=>setTimeout(()=>noteSpark(()=>document.querySelector('#cr .px-echo'),i/2,i*2),i*260))}
+  window.__cameWithYou={line,tune:t?t.title:null,kind:t?t.kind:null,ms,at:Date.now()}}
+function returningChild(){return !!(S&&((S.echoHistory&&S.echoHistory.length>0)||(S.pastEchoesCount||0)>0||(S.wild&&S.wild.length>0)||S.released||S.left||(S.kind&&S.g&&S.setupDone===0)))}
+function carryOver(){S.unlockedGames=earnedGames();const keep={};for(const k of CARRY_KEYS)if(S[k]!==undefined)keep[k]=S[k];return keep}
 function newEchoReset(prev){   // prev = is this a returning child (had an earlier Echo)?
   return {needs:prev?{food:80,play:80,rest:80,comfort:80}:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],tasted:[],seen:[],chatHistory:[],met:now(),days:1,lastHello:new Date(now()).toDateString(),setupDone:1}}
 // P6: the Echo exists now. named_reply -> Home -> *_where_from_v2 -> tip. S.setupDone = 1.
 function orFinish(name,kept){const F=FAM(),o=S.origin,f=F[o.family],kind=f.kind;
   const prevEcho=!!(S.kind&&S.g);if(prevEcho&&(S.released||S.left))archiveEcho(S.released?'farewell':'left');histSync();   // Wave 4.1: archive the Echo that left, then carry the child's progress
+  const returning=prevEcho||returningChild();   // Cohesion P3: Echo #2+ for this child
   const keep=carryOver();keep.wild=keep.wild||[];keep.vars=keep.vars||{};
   const g=genEcho(kind);g.seed=o.seed;if(o.ramp)g.pal=o.ramp;g.look=F.animals[o.animal].look||f.look_default;const _v=window.PIXEL?PIXEL.variant(g.seed,f.sprite,g.pal,o.fluff!=null?o.fluff:undefined):{pal:g.pal,fluff:0};g.pal=g.pal||_v.pal;g.fluff=_v.fluff;g.name=name;g.family=f.label;
   keep.stickers=keep.stickers||[];keep.treasures=keep.treasures||[];keep.memories=keep.memories||[];keep.memTags=keep.memTags||[];keep.foods=keep.foods||[];
@@ -625,6 +656,7 @@ function orFinish(name,kept){const F=FAM(),o=S.origin,f=F[o.family],kind=f.kind;
   S.vars.origin_animal=F.animals[o.animal].word;S.vars.family=f.label;S.vars.family_plural=f.plural;S.vars.default_name=F.animals[o.animal].default_name||f.default_name;S.originIdx=(o.idx||0)+1;
   initDialogue();save();remember('The day we met in the meadow','met');
   wuRun(null,()=>{home();if(window.Music)Music.home(kind,glowNow());const l=B(kept?'named_kept':'named_reply');talk(l,3200);
+    if(returning){sess.fwBusy=0;setTimeout(()=>{if(document.getElementById('feed'))cameWithYou()},3400);return}   // Cohesion P3: no beginner chat or care tip on Echo #2+
     sess.fwBusy=1;setTimeout(()=>runConv(FUI(kind).conversations.where_from,()=>{sess.fwBusy=0;tip('Tip: tap the buttons below to care for '+S.g.name)}),3400)})}
 // ---------- Music School Phase 1, step 1: the hatching-song warm-up (warmup.js) + the child's quiet music level (musiclevel.js) ----------
 // Test hook: automated browsers (navigator.webdriver) skip the warm-up and its invite unless localStorage echo-dev-wu = '1'
@@ -926,6 +958,37 @@ function lvStart(found,firstScene){LIVE.pos=null;LIVE.st='present';LIVE.band=tod
 function denOn(){return S.parallaxDen!==false&&!lowFx()}   // H6: 5-layer den on by default (Grown-Ups can turn it off; lowFx keeps the flat scene)
 function lowFx(){return !!(S&&S.lowfx)||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}
 function bondTarget(){return S.bond>=500?5:PIXEL.stageFromBond(S.bond)}
+// ---------- Cohesion P3: "Our song", the song the child and the Echo grow together (audible at every song stage) ----------
+// Stage 1: the family's starter phrase (its motif). Stage 2: + 1 saved / found tune (or the family's 2nd tune if none yet).
+// Stage 3: + up to 2 tunes, with a light harmony. Stage 4: + up to 3 tunes, with a warm backing pulse. Stage 5: the child's own tunes
+// + the family finale cadence (the motif ends on do). Saved tunes ("My tunes") come first, newest first, then found tunes.
+const OS_MOTIF={slyte:[[5,0,6],[6,0,6],[5,0,12],[2,0,12]],whimber:[[5,0,12],[3,0,12],[2,0,12],[1,0,24]],twitchel:[[3,0,12],[5,0,6],[6,0,6],[5,0,12]],
+  cloverkin:[[1,0,6],[3,0,6],[5,0,12],[6,0,6],[5,0,18]],tidelings:[[1,0,6],[2,0,6],[3,0,6],[5,0,12],[6,0,6],[5,0,18]],glimmerlings:[[1,0,6],[2,0,6],[3,0,6],[5,0,12],[6,0,6],[5,0,18]]};   // music/motif.json (approved family motifs)
+const OS_BPM=96;
+function ourSongStage(){return Math.max(1,Math.min(5,bondTarget()))}
+function ourSongTunes(){if(!window.SongJar)return [];const j=SongJar.load(),seen=new Set(),out=[];
+  const add=(t,kind)=>{if(!t||!Array.isArray(t.steps)||t.steps.length<2)return;const k=t.steps.join(',');if(seen.has(k))return;seen.add(k);out.push({id:t.id,title:t.title,steps:t.steps.slice(0,8),kind})};
+  (j.myTunes||[]).forEach(t=>add(t,'saved'));(j.phrases||[]).slice().reverse().forEach(t=>add(t,'found'));return out}
+function ourSongPlan(stage,fam){stage=Math.max(1,Math.min(5,stage||1));fam=OS_MOTIF[fam]?fam:'slyte';
+  const motif=OS_MOTIF[fam].map(x=>[x[0]-1+7*(x[1]||0),x[2]]),mine=ourSongTunes(),pool=(window.SongJar&&SongJar.phrasesFor)?SongJar.phrasesFor(fam):[];
+  const want=Math.min(3,stage-1),tunes=[];   // up to 3 of the child's tunes
+  for(let i=0;i<want;i++){if(mine[i])tunes.push(mine[i]);else if(pool.length){const p=pool[(i+1)%pool.length];tunes.push({id:p.id,title:p.title,steps:p.steps.slice(),kind:'family'})}}
+  const ev=[];let t=0;const beat=60000/OS_BPM,parts=[];
+  const put=(s,ms,vol,harm)=>{ev.push({t,s,vol});if(harm&&s-2>=-3)ev.push({t,s:s-2,vol:vol*.45});t+=ms};
+  parts.push('motif');motif.forEach(([s,tk])=>put(s,tk/24*beat*1.15,.8,false));t+=beat*.5;
+  tunes.forEach(tn=>{parts.push(tn.id||tn.title);const harm=stage>=3;tn.steps.forEach(s=>put(s,beat*.5,.78,harm));t+=beat*.5});
+  if(stage>=5){parts.push('finale');[[4,12],[2,12],[0,24]].forEach(([s,tk])=>put(s,tk/24*beat*1.15,.8,true))}
+  const ms=t+400,pulses=[];
+  if(stage>=4){for(let p=0;p<t;p+=beat)pulses.push(p)}   // warm backing pulse: a soft low do on every beat
+  return {stage,name:(window.BondUp&&BondUp.NAMES[stage])||'Our song',fam,parts,tunes:tunes.map(x=>({id:x.id,title:x.title,kind:x.kind})),own:mine.length,ev,pulses,ms:Math.round(ms)}}
+let OS_T=[];
+function ourSongStop(){OS_T.forEach(clearTimeout);OS_T=[]}
+function ourSongPlay(stage,o){o=o||{};if(!window.EchoBack||S&&S.music===false)return null;const fam=o.fam||FID(),P=ourSongPlan(stage||ourSongStage(),fam),d=o.delay||0;
+  ourSongStop();
+  P.ev.forEach(e=>OS_T.push(setTimeout(()=>{try{EchoBack.playNote(fam,e.s,{vol:e.vol})}catch(x){}},d+e.t)));
+  P.pulses.forEach(p=>OS_T.push(setTimeout(()=>{try{EchoBack.playNote(fam,0,{vol:.2})}catch(x){}},d+p)));
+  window.__oursong={stage:P.stage,name:P.name,parts:P.parts,tunes:P.tunes,notes:P.ev.length,pulses:P.pulses.length,ms:P.ms,at:performance.now(),where:o.where||''};
+  return P}
 function maybeBondUp(){
   if(!S||!S.kind||S.released||S.releasePath||!window.BondUp||!document.getElementById('feed')||document.querySelector('.full,.book,.bondup')||ov.innerHTML.trim())return false;
   if(S.bondShown==null)S.bondShown=PIXEL.stageFromBond(S.bond);
@@ -958,9 +1021,9 @@ function playBondUp(from,to,live,done){
   clearTimeout(talk.t);const b=$('#b');if(b)b.style.display='none';
   Promise.all([bondBg(),new Promise(res=>{if(sheet.complete)res();else{sheet.onload=res;sheet.onerror=res}})]).then(([bg])=>{
     cr.style.visibility='hidden';if(window.Music)Music.duck(true);const pre=SFXm(FAMD().music.bondup_sting,{vol:.9});
-    let growEnd=0;{const st=window.Sound&&Sound.dur&&Sound.dur(FAMD().music.bondup_sting),dl=pre+Math.max(1500,Math.round((st||4.3)*1000)-150),gr=window.MusicFX&&MusicFX.growSong&&MusicFX.growSong(FID(),to,{delay:dl});if(gr&&window.DialogueEngine)DialogueEngine.noteEvent(S,'song_grew',now());   // step 3: after the sting, the growing song
+    let growEnd=0;{const st=window.Sound&&Sound.dur&&Sound.dur(FAMD().music.bondup_sting),dl=pre+Math.max(1500,Math.round((st||4.3)*1000)-150),gr=ourSongPlay(to,{delay:dl,where:'bondup'});if(gr&&window.DialogueEngine)DialogueEngine.noteEvent(S,'song_grew',now());   // Cohesion P3: the new stage's stitched "Our song" (the child's own tunes)   // step 3: after the sting, the growing song
       if(gr){growEnd=performance.now()+dl+gr.ms+300;window.__growsong={id:gr.id,stage:to,full:gr.full,phrases:gr.phrases,ms:gr.ms,delay:dl}}else window.__growsong=null}
-    const gl=glowNow(),gpal=cr.dataset.pal;window.__bondup=BondUp.play({parent:scr,sheet,bg,echo,from,to,aura:c=>PIXEL.aura(sheet,c*48,0,gl,gpal,{seed:S.g.seed}),line:lineObj,title:titleObj,chirp:()=>{try{window.Chirp&&Chirp.play('*',S.kind)}catch(e){}},lowfx:lowFx(),short:!!S.shortBondUp,fam:FID(),seed:(S.g.seed||1)*7+to,pal:gpal,
+    const gl=glowNow(),gpal=cr.dataset.pal;window.__bondup=BondUp.play({parent:scr,sheet,bg,echo,from,to,aura:c=>PIXEL.aura(sheet,c*48,0,gl,gpal,{seed:S.g.seed}),line:lineObj,title:titleObj,chirp:()=>{try{window.Chirp&&Chirp.play('*',S.kind)}catch(e){}},lowfx:lowFx(),short:!!S.shortBondUp,fam:FID(),seed:(S.g.seed||1)*7+to,pal:gpal,hear:()=>ourSongPlay(to,{where:'replay'}),
       onTitle:t=>{window.__butitle=t},
       onLine:o=>{say(o.text,o.expr);if(o.react)setTimeout(()=>react(o.react),50)},
       onDone:()=>{window.__bondup=null;{const t=window.__butitle;if(t&&t.gesture&&window.Alive&&Alive.act)setTimeout(()=>{try{Alive.act(t.gesture)}catch(e){}},400)}   // the title's gesture plays after the scene
@@ -1397,6 +1460,10 @@ const bkTally=L=>{const m=new Map();L.forEach(x=>m.set(x,(m.get(x)||0)+1));retur
 const bkTile=(ic,lb,n,at)=>`<span class="bktile"${at||''}>${ic}<span class="bktl">${lb}</span>${n>1?`<small>×${n}</small>`:''}</span>`;
 // Cohesion P1 (Dec 25): the Memory Book is 3 tabs. Us = this Echo only; Music = the music of the child (first song, Song Jar, Ancient Echoes,
 // Listening, tune stickers); Friends = past Echoes with their letters. Empty sections are left out (no "none yet").
+// Cohesion P3: Memory Book Music tab "Our song" card: stage name, 5-heart progress, Play
+function ourSongCardHTML(){const st=ourSongStage(),nm=(window.BondUp&&BondUp.NAMES[st])||'Our song';
+  const hearts=[1,2,3,4,5].map(i=>`<i class="${i<=st?'on':'off'}" aria-hidden="true">&#9829;</i>`).join('');
+  return `<div class="bkrow bkoursong" id="bkoursong" data-stage="${st}">${PI('🎵')}<span class="bkrt"><b>Our song</b><small>${nm}</small><span class="osh" role="img" aria-label="Song progress: ${st} of 5 hearts">${hearts}</span></span><button type="button" class="btn small" id="bkosplay">&#9654; Play</button></div>`}
 function book(tab){tab=typeof tab==='string'?tab:'us';   // tab: 'us' | 'music' | 'friends' (a click handler passes an event: Us)
   const e=E(),d=document.createElement('div');d.className='book bk3';
   const eib=S.eibSongs||{},tal=S.talents||[],bm=ours('bondMoments','songMoments'),song=bm[bm.length-1];
@@ -1424,6 +1491,7 @@ function book(tab){tab=typeof tab==='string'?tab:'us';   // tab: 'us' | 'music' 
   ${mem.length?`<h2>Things we figured out</h2>${mem.map((s,i)=>`<div class="chip bkmem"${i>2?' hidden':''}>${s}</div>`).join('')}${mem.length>3?'<button type="button" class="btn small bkmore" id="bkmore">More</button>':''}`:''}
   </section>
   <section class="bkpane" data-bkpane="music" hidden>
+  ${ourSongCardHTML()}
   ${S.firstSong?`<h2>${(wuLine('wu_book_title')||{text:'Our first song'}).text}</h2><button class="bkfirst" id="bkfirst" aria-label="${(wuLine('wu_book_title')||{text:'Our first song'}).text}">${(S.firstSong.notes||[]).slice(0,2).map((s,j)=>`<i class="wunote" style="left:${j?77:53}px;top:13px;width:12px;height:12px;--c:${window.EchoBack?EchoBack.colOf(EchoBack.nameOf(S.firstSong.fam,s)):0}"></i>`).join('')}${(S.firstSong.ticks||[]).map((t,j,a)=>`<i class="wusp wumark" style="left:${50+j*(a.length>4?11:15)}px;top:44px;width:14px;height:6px;background-position:${t>=12?-14:0}px 0"></i>`).join('')}</button>`:''}
   ${jar?`<button type="button" class="bkjar" id="bkjar">${window.PIXEL?PIXEL.icon('songjar'):'🎵'}<span class="bkrt"><b>Song Jar</b><small>${jn||'Your tunes and jams live here'}</small></span></button>`:''}
   ${sec('Tune stickers',grid(tunes.map(s=>`<button type="button" class="bktile eibchip" data-eibsong="${s}">${PI('🎵')}<span class="bktl">${s}</span></button>`)))}
@@ -1436,6 +1504,7 @@ function book(tab){tab=typeof tab==='string'?tab:'us';   // tab: 'us' | 'music' 
     d.querySelectorAll('[data-bkpane]').forEach(p=>p.hidden=p.dataset.bkpane!==k);d.scrollTop=0};
   d.querySelectorAll('[data-bktab]').forEach(t=>t.onclick=()=>{SFX('ui_tap');showTab(t.dataset.bktab)});if(d.querySelector(`[data-bktab="${tab}"]`))showTab(tab);
   {const mb=d.querySelector('#bkmore');if(mb)mb.onclick=()=>{d.querySelectorAll('.bkmem[hidden]').forEach(x=>x.hidden=false);mb.remove()}}
+  {const ob=d.querySelector('#bkosplay');if(ob)ob.onclick=()=>{const P=ourSongPlay(ourSongStage(),{where:'book'});if(P){ob.classList.add('playing');setTimeout(()=>ob.classList.remove('playing'),P.ms)}}}
   {const jb=d.querySelector('#bkjar');if(jb)jb.onclick=()=>{d.remove();openSongJar(()=>book('music'))}}   // the Song Jar; closing it comes back to the Music tab
   d.querySelectorAll('[data-replay]').forEach(btn=>btn.onclick=()=>{const m=S.bondMoments[+btn.dataset.replay];d.remove();playBondUp(m.from,m.to,false)});
   ancWire(d);{const t=d.querySelector('#msntab');if(t)t.onclick=()=>Missions.page(SCR())}
@@ -1482,9 +1551,9 @@ function musicMenu(start){const M=[];   // [emoji, label, open, pixel icon]: eve
   pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
 let GT=0;   // game token: a pending next-round timer is dropped if the child left the game
 function gamesFor(){const fox=GROUND(),G=GG(),L=[[G.icons.pairs,G.titles.pairs,memoryGame],[G.icons.dig,G.titles.dig,linesGame]];
-  if(S.bond>=C.unlock.catch)L.push([G.icons.catch||(fox?'🍓':'🌟'),G.titles.catch,catchGame]);
-  if(S.bond>=C.unlock.run)L.push([G.icons.run||(fox?'🍂':'✨'),G.titles.run,runGame]);
-  if(S.bond>=C.unlock.stack)L.push([G.icons.stack||(fox?'🥞':'☁️'),G.titles.stack,stackGame]);if(window.EchoBack)L.push(['🎵',EchoBack.title,echoBackGame]);return L}   // bond 70 (Talent 1); bond 140 unlocks no game (spec v0.6)
+  if(gameOpen('catch'))L.push([G.icons.catch||(fox?'🍓':'🌟'),G.titles.catch,catchGame]);
+  if(gameOpen('run'))L.push([G.icons.run||(fox?'🍂':'✨'),G.titles.run,runGame]);
+  if(gameOpen('stack'))L.push([G.icons.stack||(fox?'🥞':'☁️'),G.titles.stack,stackGame]);if(window.EchoBack)L.push(['🎵',EchoBack.title,echoBackGame]);return L}   // bond 70 (Talent 1); bond 140 unlocks no game (spec v0.6)
 // Batch F/G: Echo It Back (echoback.js). Always in the Play list; no fail state. A round (5 matches, or the soft stop at 10 tunes)
 // ends at Home. Bond: the first 2 finished rounds a session (and never in fun-only play). Stickers + their tunes go in the Memory Book.
 function echoBackGame(mode,opts){if(!window.EchoBack)return;gameShell(EchoBack.title);let tunes=0,stick=0;const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
@@ -1626,7 +1695,7 @@ function gameBridge(o,ph){if(sess.afterOneMore)return null;const tune=ph&&Array.
   return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${jam?'jampad':'eib'}">${jam?'🎹 Drop it in Jam Pad!':'🎤 Sing it back to me?'}</button>`,
     wire:()=>{const b=$('#g2bridge');if(b)b.onclick=()=>handoff(()=>endGame(true,()=>jam?jamPadGame(null,tune):echoBackGame('play',{firstJar:'jar:'+tune.id})))}}}
 // musicBridge: after a music mode, one gentle bridge back to the games that find new tunes
-function musicBridge(){if(sess.afterOneMore)return null;const c=S.bond>=C.unlock.catch;
+function musicBridge(){if(sess.afterOneMore)return null;const c=gameOpen('catch');
   return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${c?'catch':'pairs'}">${c?"🎮 Let's catch more tunes!":"🎮 Let's find more tunes!"}</button>`,go:()=>c?catchGame():memoryGame()}}
 // musicEndCard: the shared end card for Echo It Back, Duet, Harmonies and Jam Pad, in the same soft Fredoka grammar as the games: what we
 // did, one tune (play + optional Save), Play again / Done and at most one bridge. Top-bar Done still leaves at once.
@@ -2486,7 +2555,9 @@ async function fwCeremony0(path,resume){
   // Batch C2 (Cole art/audio v1): the Echo sings, then dissolves head-down into notes that drift off to the wild; its own goodbye melody plays once
   $('#b').style.display='none';
   const look=S.g.look,anim=Object.keys(FAMILIES.animals).find(k=>FAMILIES.animals[k].look===look)||FAMD().look_base;   // 'howling'/'wingsong' looks -> the family's base animal (fox / owl)
-  if(window.Music&&Music.once)Music.once((FAMD().music.goodbye||{})[anim]||'goodbye_'+anim);   // manifest music.goodbye
+  // Cohesion P3 bookend: as the Echo dissolves into notes, "Our song" (the child's own tunes, full stage) plays; the goodbye melody only if it cannot
+  const ours=ourSongPlay(5,{where:'farewell'});window.__fwOursong=ours?{stage:ours.stage,parts:ours.parts,ms:ours.ms}:null;
+  if(!ours&&window.Music&&Music.once)Music.once((FAMD().music.goodbye||{})[anim]||'goodbye_'+anim);   // manifest music.goodbye
   await new Promise(res=>{if(!pxe||!window.NoteFX)return res();NoteFX.release({parent:$('#sc'),el:pxe,fam:FID(),
     to:fox?[200,150]:[196,40],seed:S.g.seed||1,lowfx:lowFx(),onDone:res})});
   await fwSay(B('last_call'));closure()}
@@ -2540,6 +2611,6 @@ function afterHome(){
   $('#again').onclick=()=>{if(confirm('Start with a new Echo? Your songs, games and Memory Book stay with you.')){archiveEcho('farewell');S.setupDone=0;S.origin={};save();if(localStorage.getItem('echo-nosetup'))return discover();orSeen()}};
 }
 window.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(S&&S.last&&now()-S.last>10*60e3){sess={feeds:0,games:0,naps:0,chats:0};simulate();save();if(!S.released)home(true)}});
-window.__echo={get state(){return S},openSongJar:()=>openSongJar(),songJar:()=>window.SongJar,openJamPad:inst=>jamPadGame(inst),jamPad:()=>window.JamPad,endCard:o=>endCard(o),soundBench:()=>soundBench(),devTools:()=>dev(),orFill:(t,x)=>orFill(t,x),orInvite:()=>orInvite(),chipLift:()=>chipLift(),choices:(l,cb,o)=>choices(l,cb,o),sessGames:()=>sess.games,funOnly:()=>funOnly(),bubSync:()=>bubSync(),lvPlace:(x,y)=>lvPlace(x,y),wakeUp:()=>wakeUp(document.querySelector('#cr .px-echo')),affPick:()=>affPick(S,C.affection,Math.random),affDo:id=>affDo(id),homeIn:i=>homeIn(i),denTwitch:()=>denTwitch(),twMigrate:s=>twClearingMigrate(s),lvMove:(t,f)=>lvMove(t,null,f),lvPos:()=>LIVE.pos,homeTap:()=>homeTap(),glow:()=>glowNow(),glowLevel:()=>glowLevel(),glowSync:()=>glowSync(),toast:t=>toast(t),tip:t=>tip(t),meters:()=>NeedsV2.meter(S.needs),led:()=>{const g=glowNow(),px=PIXEL.variant(S.g&&S.g.seed,SPR(),S.g&&S.g.pal).pal,A=PIXEL.AURA,sw=sess.swell&&now()-sess.swell<2000;return NeedsV2.led(S.needs,{glow:g,echoHex:A&&A.roles[px]?A.roles[px].glow:'#FFD27A',swell:!!sw})},simulate:()=>simulate(),sess:()=>sess,leaveScreen:()=>leaveScreen(),holiday:on=>holidaySet(on),setState:x=>{S=x},orDeclines:()=>orDeclines(),hash:x=>obHash(x),band:()=>tod(),talk:(t,ms)=>talk(t,ms),hug:()=>hug(),foodTaste:f=>foodTaste(f),foodMenu:()=>foodMenu(),feed:()=>feed(),runGame:()=>runGame(),games:()=>gamesFor().map(x=>x[1]),fw:{get s(){return fw()},calm:()=>fwCalm(),start:p=>fwCeremony(p),session:()=>fwSession()},milestone:id=>{mq.push({id});flushMilestones()},scene:{home:()=>scHome(),get cur(){return curScene().id},unlocked:()=>scUnlocked().map(s=>s.id),pick:()=>scPickSession(),picker:()=>scPicker()},living:{spot:wp=>lvSpot(wp),get st(){return LIVE.st},get pos(){return LIVE.pos},get act(){return LIVE.act},get log(){return LIVE.log},get foundAct(){return LIVE.foundAct},dbg:()=>({can:!!lvCanWander(),feed:!!document.getElementById('feed'),full:!!document.querySelector('.full,.book,.bondup'),ov:ov.innerHTML.trim().slice(0,60),b:($('#b')||{}).style&&$('#b').style.display,nap:S.napUntil>now(),next:LIVE.nextIdle-now(),timer:!!LIVE.timer,st:LIVE.st}),wander:()=>lvWander(),routine:b=>lvRoutine(b),found:()=>lvFound(),present:()=>lvPresent(),start:f=>lvStart(f),move:(to,f)=>lvMove(to,null,f)},home:g=>home(g),maybeBondUp:()=>maybeBondUp(),playBondUp:(a,b)=>playBondUp(a,b,false),trailGame:()=>trailGame(),connectGame:()=>connectGame(),gamesFor:()=>gamesFor().map(x=>x[1]),migrateCheckins:()=>migrateCheckins(),buildCheckins:()=>buildCheckins(),pairsLevel:()=>pairsLevel(),levels:()=>({pairs:pairsLevel(),dig:digLevel(),run:runLevel(),catch:v2Level('catch','catchLevel'),stack:v2Level('stack','stackLevel')}),setBand:b=>{obSetBand(b);save()},pcSettings:()=>pcSettings(),memoryGame:()=>memoryGame(),catchGame:()=>catchGame(),stackGame:()=>stackGame(),obGlow:(fid,seed,pal,l,look,fluff)=>obGlow(fid,seed,pal,l,look,fluff),obGlowPaint:()=>obGlowPaint(),orFinish:(n,k)=>orFinish(n,k),genEcho:k=>genEcho(k),svg:(k,g,m)=>svg(k,g,m),fortLevel:()=>fortLevel(),linesGame:()=>linesGame(),initDialogue:()=>initDialogue(),runConv:(id,d)=>runConv(id,d),callbackLine:()=>callbackLine(),bark:(k)=>B(k),ml:()=>mlGet(),book:()=>book(),eib:m=>echoBackGame(m),wuRun:(m,d)=>wuRun(m,d||(()=>home())),wuOn:()=>wuOn(),wuLine:k=>wuLine(k),v2Params:gm=>v2Params(gm,'auto',()=>'standard')};
+window.__echo={get state(){return S},ourSong:(st,f)=>ourSongPlan(st,f),ourSongPlay:(st,o)=>ourSongPlay(st,o),ourSongStage:()=>ourSongStage(),gameOpen:k=>gameOpen(k),returning:()=>returningChild(),openSongJar:()=>openSongJar(),songJar:()=>window.SongJar,openJamPad:inst=>jamPadGame(inst),jamPad:()=>window.JamPad,endCard:o=>endCard(o),soundBench:()=>soundBench(),devTools:()=>dev(),orFill:(t,x)=>orFill(t,x),orInvite:()=>orInvite(),chipLift:()=>chipLift(),choices:(l,cb,o)=>choices(l,cb,o),sessGames:()=>sess.games,funOnly:()=>funOnly(),bubSync:()=>bubSync(),lvPlace:(x,y)=>lvPlace(x,y),wakeUp:()=>wakeUp(document.querySelector('#cr .px-echo')),affPick:()=>affPick(S,C.affection,Math.random),affDo:id=>affDo(id),homeIn:i=>homeIn(i),denTwitch:()=>denTwitch(),twMigrate:s=>twClearingMigrate(s),lvMove:(t,f)=>lvMove(t,null,f),lvPos:()=>LIVE.pos,homeTap:()=>homeTap(),glow:()=>glowNow(),glowLevel:()=>glowLevel(),glowSync:()=>glowSync(),toast:t=>toast(t),tip:t=>tip(t),meters:()=>NeedsV2.meter(S.needs),led:()=>{const g=glowNow(),px=PIXEL.variant(S.g&&S.g.seed,SPR(),S.g&&S.g.pal).pal,A=PIXEL.AURA,sw=sess.swell&&now()-sess.swell<2000;return NeedsV2.led(S.needs,{glow:g,echoHex:A&&A.roles[px]?A.roles[px].glow:'#FFD27A',swell:!!sw})},simulate:()=>simulate(),sess:()=>sess,leaveScreen:()=>leaveScreen(),holiday:on=>holidaySet(on),setState:x=>{S=x},orDeclines:()=>orDeclines(),hash:x=>obHash(x),band:()=>tod(),talk:(t,ms)=>talk(t,ms),hug:()=>hug(),foodTaste:f=>foodTaste(f),foodMenu:()=>foodMenu(),feed:()=>feed(),runGame:()=>runGame(),games:()=>gamesFor().map(x=>x[1]),fw:{get s(){return fw()},calm:()=>fwCalm(),start:p=>fwCeremony(p),session:()=>fwSession()},milestone:id=>{mq.push({id});flushMilestones()},scene:{home:()=>scHome(),get cur(){return curScene().id},unlocked:()=>scUnlocked().map(s=>s.id),pick:()=>scPickSession(),picker:()=>scPicker()},living:{spot:wp=>lvSpot(wp),get st(){return LIVE.st},get pos(){return LIVE.pos},get act(){return LIVE.act},get log(){return LIVE.log},get foundAct(){return LIVE.foundAct},dbg:()=>({can:!!lvCanWander(),feed:!!document.getElementById('feed'),full:!!document.querySelector('.full,.book,.bondup'),ov:ov.innerHTML.trim().slice(0,60),b:($('#b')||{}).style&&$('#b').style.display,nap:S.napUntil>now(),next:LIVE.nextIdle-now(),timer:!!LIVE.timer,st:LIVE.st}),wander:()=>lvWander(),routine:b=>lvRoutine(b),found:()=>lvFound(),present:()=>lvPresent(),start:f=>lvStart(f),move:(to,f)=>lvMove(to,null,f)},home:g=>home(g),maybeBondUp:()=>maybeBondUp(),playBondUp:(a,b)=>playBondUp(a,b,false),trailGame:()=>trailGame(),connectGame:()=>connectGame(),gamesFor:()=>gamesFor().map(x=>x[1]),migrateCheckins:()=>migrateCheckins(),buildCheckins:()=>buildCheckins(),pairsLevel:()=>pairsLevel(),levels:()=>({pairs:pairsLevel(),dig:digLevel(),run:runLevel(),catch:v2Level('catch','catchLevel'),stack:v2Level('stack','stackLevel')}),setBand:b=>{obSetBand(b);save()},pcSettings:()=>pcSettings(),memoryGame:()=>memoryGame(),catchGame:()=>catchGame(),stackGame:()=>stackGame(),obGlow:(fid,seed,pal,l,look,fluff)=>obGlow(fid,seed,pal,l,look,fluff),obGlowPaint:()=>obGlowPaint(),orFinish:(n,k)=>orFinish(n,k),genEcho:k=>genEcho(k),svg:(k,g,m)=>svg(k,g,m),fortLevel:()=>fortLevel(),linesGame:()=>linesGame(),initDialogue:()=>initDialogue(),runConv:(id,d)=>runConv(id,d),callbackLine:()=>callbackLine(),bark:(k)=>B(k),ml:()=>mlGet(),book:()=>book(),eib:m=>echoBackGame(m),wuRun:(m,d)=>wuRun(m,d||(()=>home())),wuOn:()=>wuOn(),wuLine:k=>wuLine(k),v2Params:gm=>v2Params(gm,'auto',()=>'standard')};
 start();
 })();

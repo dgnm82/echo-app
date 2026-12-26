@@ -14,7 +14,7 @@ for(const f of fs.readdirSync(path.join(APP,'dialogue')).filter(f=>f.endsWith('.
 // 2) the song-grew moment
 global.window=global;require(path.join(APP,'bondup.js'));const B=global.BondUp;
 T(Object.values(B.NAMES).every(x=>!BOND.test(x)),'BondUp.NAMES are song stages: '+JSON.stringify(B.NAMES));
-T(JSON.stringify(B.NAMES)===JSON.stringify({2:'First notes',3:'Song growing',4:'Song in bloom',5:'Ready to sing'}),'song stage names');
+T(JSON.stringify(B.NAMES)===JSON.stringify({1:'Little song',2:'First notes',3:'Song growing',4:'Song in bloom',5:'Ready to sing'}),'song stage names');
 const bu=fs.readFileSync(path.join(APP,'bondup.js'),'utf8');T(/Our song grew!/.test(bu)&&!/'Closer!?'/.test(bu),'bond-up fallback title + aria-label = "Our song grew!"');
 // 3) visible literals in code (comments stripped)
 const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:'"`\\])\/\/.*$/gm,'$1');

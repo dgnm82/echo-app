@@ -371,3 +371,56 @@
 /* Catch end card: breathing room so "Hear your streak" does not crowd the pill edge */
 .g2card .g2runsong .g2rs-play{flex:1.55 1 auto!important;padding:3px 9px!important}
 .g2card .g2runsong .g2rs-save{flex:1 1 auto!important;padding:3px 8px!important}
+
+/* ---- Cohesion P3 (Dec 26): first-Echo opening cutscene, "Our song" card + celebration replay, Echo #2+ hello ---- */
+#screen .scene.ob.obcut{display:block;position:absolute;inset:0;padding:0;overflow:hidden}
+#screen .scene.ob.obcut>.bg.cutbg{position:absolute;inset:0;z-index:0;background:#A9DCF7 url(px/scenes/meadow_day.png) center bottom/100% auto no-repeat;image-rendering:pixelated}
+#screen .scene.ob.obcut>*:not(.bg){position:absolute;z-index:2}
+#screen .obcut .cutskip{right:5px;top:5px;z-index:4;min-height:18px;padding:1px 9px;font-size:var(--toy-fs-small);line-height:var(--toy-lh-small);opacity:.92}
+#screen .obcut .cutcap{left:8px;right:8px;top:34px;max-width:none;margin:0;min-height:0;padding:6px 8px;font-style:normal;font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);text-align:center;background:#23183ad9;color:#fff6e6;border-radius:var(--toy-r-card)}
+#screen .obcut .obhint{left:0;right:0;bottom:8px;text-align:center}
+#screen .obcut .cutstage{left:0;right:0;top:0;bottom:0;pointer-events:none}
+#screen .obcut .cutwild{position:absolute;left:0;right:0;bottom:62px;height:60px}
+#screen .obcut .cutcr{position:absolute;bottom:0;width:48px;height:48px;transition:opacity 500ms steps(5),transform 500ms steps(5)}
+#screen .obcut .cuta{left:12px}#screen .obcut .cutb{left:66px;bottom:8px}#screen .obcut .cutc{left:120px}
+#screen .obcut .cutcr .px-echo{transform:scale(1);transform-origin:bottom center}
+#screen .obcut .cutnotes{position:absolute;left:14px;bottom:44px;width:24px;height:30px}
+#screen .obcut .cutnotes i{position:absolute;bottom:0;font-style:normal;font-size:14px;line-height:14px;color:#FFF6C2;text-shadow:0 0 3px #FFB020,1px 1px 0 #8A4E0A,-1px -1px 0 #8A4E0A,1px -1px 0 #8A4E0A,-1px 1px 0 #8A4E0A;opacity:0}
+#screen .obcut .cutnotes i:nth-child(1){left:0}#screen .obcut .cutnotes i:nth-child(2){left:9px}#screen .obcut .cutnotes i:nth-child(3){left:17px}
+#screen .obcut .cutstage[data-beat="1"] .cutnotes i{animation:cutrise 2200ms steps(8) infinite}
+#screen .obcut .cutstage[data-beat="1"] .cutnotes i:nth-child(2){animation-delay:500ms}
+#screen .obcut .cutstage[data-beat="1"] .cutnotes i:nth-child(3){animation-delay:1000ms}
+@keyframes cutrise{0%{opacity:0;transform:translateY(4px)}20%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+#screen .obcut .cutgather{position:absolute;left:50%;top:52%;width:0;height:0;opacity:0}
+#screen .obcut .cutgather i{position:absolute;left:-6px;top:-7px;font-style:normal;font-size:14px;line-height:14px;color:#FFF6C2;text-shadow:0 0 3px #FFB020,1px 1px 0 #8A4E0A,-1px -1px 0 #8A4E0A,1px -1px 0 #8A4E0A,-1px 1px 0 #8A4E0A}
+#screen .obcut .cutaura{position:absolute;left:-22px;top:-22px;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,#FFFBE0 0,#FFE08A 35%,rgba(255,200,90,.45) 60%,rgba(255,200,90,0) 75%);opacity:0}
+#screen .obcut .cutecho{position:absolute;left:66px;bottom:70px;width:48px;height:48px;opacity:0}
+#screen .obcut .cutecho .px-echo{transform:scale(1.25);transform-origin:bottom center;margin-left:-6px}
+/* beat 2: creatures fade back, notes swirl into the centre glow */
+#screen .obcut .cutstage[data-beat="2"] .cutcr{opacity:.35}
+#screen .obcut .cutstage[data-beat="2"] .cutgather{opacity:1}
+#screen .obcut .cutstage[data-beat="2"] .cutgather i{animation:cutswirl 2400ms steps(12) infinite;animation-delay:var(--d)}
+#screen .obcut .cutstage[data-beat="2"] .cutaura{animation:cutglow 1800ms steps(6) 500ms both}
+@keyframes cutswirl{0%{opacity:0;transform:rotate(var(--a)) translateX(64px) rotate(calc(-1*var(--a)))}25%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--a) + 200deg)) translateX(4px)}}
+@keyframes cutglow{0%{opacity:0;transform:scale(.3)}60%{opacity:1;transform:scale(1.1)}100%{opacity:.9;transform:scale(1)}}
+/* beat 3: the Echo stands in the meadow */
+#screen .obcut .cutstage[data-beat="3"] .cutcr{opacity:0}
+#screen .obcut .cutstage[data-beat="3"] .cutecho{opacity:1;transition:opacity 300ms steps(3)}
+#screen .obcut .cutstage[data-beat="3"] .cutgather{opacity:1}
+#screen .obcut .cutstage[data-beat="3"] .cutaura{opacity:.55;transform:scale(1.3)}
+/* low effects: gentle, no drifting or swirling motion */
+#screen .obcut.cutlow .cutnotes i,#screen .obcut.cutlow .cutgather i,#screen .obcut.cutlow .cutaura{animation:none!important}
+#screen .obcut.cutlow .cutstage[data-beat="1"] .cutnotes i{opacity:1}
+#screen .obcut.cutlow .cutstage[data-beat="2"] .cutgather i{opacity:1;transform:rotate(var(--a)) translateX(22px)}
+#screen .obcut.cutlow .cutstage[data-beat="2"] .cutaura{opacity:.9}
+#screen .obcut.cutlow .cutcr,#screen .obcut.cutlow .cutecho{transition:none}
+@media (prefers-reduced-motion:reduce){#screen .obcut .cutnotes i,#screen .obcut .cutgather i,#screen .obcut .cutaura{animation:none!important}}
+/* "Our song grew!" banner: stage name + replay */
+#screen .bondup-ui .bustage{display:block;font-size:var(--toy-fs-body);line-height:var(--toy-lh-body);color:#7A5AC8;font-weight:600}
+#screen .bondup-ui .buhear{pointer-events:auto;align-self:center;margin-top:2px;min-height:20px;padding:1px 10px;font-size:var(--toy-fs-small)}
+/* Memory Book Music tab: Our song card */
+#screen .book .bkoursong{background:linear-gradient(#FFF8FC,#FFE3F0);box-shadow:inset 0 0 0 1px #F2B8D0}
+#screen .book .bkoursong .osh{display:flex;gap:3px;margin-top:1px}
+#screen .book .bkoursong .osh i{font-style:normal;font-size:15px;line-height:16px;color:#D9C3CF;text-shadow:0 1px 0 #fff}
+#screen .book .bkoursong .osh i.on{color:#FF6FA5}
+#screen .book .bkoursong #bkosplay.playing{filter:brightness(1.06)}
