@@ -22,7 +22,7 @@ const COPY={pick:'Pick a game!',listen:'Listen to me!',turn:'Your turn! Sing it 
 const mod7=x=>((x%7)+7)%7;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
 let TOK=0,cur=null,SEQS=[];
-function stop(){TOK++;SEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
+function stop(){TOK++;if(cur&&cur.stopHold)cur.stopHold();SEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   if(typeof document==='undefined')return;const vb=document.getElementById('eibvoice');if(vb&&vb.dataset.harm)vb.remove();
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();const gs=document.getElementById('gs');if(gs)gs.classList.remove('harmgame');cur=null}}
 // ---- pure helpers
@@ -54,7 +54,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   root.innerHTML='<div class="eibmid">'+
       '<div class="harmmodes'+(mine?' three':'')+'" role="group" aria-label="Harmonies games"><button type="button" class="harmmode on" data-hm="echo" aria-pressed="true">🎵 Sing it back</button><button type="button" class="harmmode" data-hm="harmony" aria-pressed="false">🌸 Play harmony</button>'+(mine?'<button type="button" class="harmmode" data-hm="mine" aria-pressed="false">🎶 My tune</button>':'')+'</div>'+
       '<div class="eibstrip" aria-live="polite"><div class="eibrow eibask" aria-label="Echo\'s notes"></div><div class="eibdiv" aria-hidden="true"><span>Echo</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your notes"></div><i class="eibspark"></i><i class="harmbloom" aria-hidden="true"></i></div>'+
-      '<div class="harmacts"><button type="button" class="harmbtn" id="harmagain" hidden>🔁 Hear it again</button><button type="button" class="harmbtn next" id="harmnext" hidden>Next ▶</button><button type="button" class="eibsave" id="harmsave" hidden>✨ Save tune</button></div>'+
+      '<div class="harmacts"><button type="button" class="harmbtn" id="harmagain" hidden>🔁 Hear it again</button><button type="button" class="harmbtn next" id="harmnext" hidden>Next ▶</button><button type="button" class="harmbtn pick" id="harmpick" hidden>✨ Pick this one!</button><button type="button" class="eibsave" id="harmsave" hidden>✨ Save tune</button></div>'+
       '<button type="button" class="harmhint" id="harmhint" aria-pressed="false">💡 Glow hints</button>'+
     '</div>'+
     '<div class="eibpads listen" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>'+
@@ -71,7 +71,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   syncVoiceBtn();voiceBtn.onclick=()=>{if(!W.SongJar)return;SongJar.cycleVoice();syncVoiceBtn();EB.playNote(fam,4,{vol:.75})};
   const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
     bloomEl=root.querySelector('.harmbloom'),tiles=root.querySelector('#harmtiles'),againBtn=root.querySelector('#harmagain'),nextBtn=root.querySelector('#harmnext'),
-    saveBtn=root.querySelector('#harmsave'),hintBtn=root.querySelector('#harmhint');
+    saveBtn=root.querySelector('#harmsave'),hintBtn=root.querySelector('#harmhint'),pickBtn=root.querySelector('#harmpick');
   EB._pure.padsLayout(padBox,pads.length);
   const padEl=s=>padBox.querySelector('[data-pad="'+s+'"]');
   const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),ms||260)};
@@ -85,6 +85,24 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const turnDone=()=>{round++;turns++;if(api.onTurn)try{api.onTurn()}catch(e){}
     if(turns%4===0&&api.onDone){const t=turns;later(2200,()=>{if(phase==='done'&&turns===t)try{api.onDone({turns:t,steps:lastSteps,mode})}catch(e){}})}};
   let mode=null,phase='pick',round=0,asked=[],answer=[],held=null,hints=false,lastBloom=null,gapT=null,cheerN=0,blooms=0,log=[];
+  // Cohesion P4: Play harmony holds Echo's note for the whole child turn (Sound.drone), and a pad tap only previews a note beside it;
+  // the child locks in with "Pick this one!". previewNote = the last note tried (not Echo's own note).
+  let holdH=null,holding=false,previewNote=null,tried=[];
+  function startHold(){stopHold();if(held==null)return;holdH=W.Sound&&Sound.drone?Sound.drone(midiOf(fam,held)):null;holding=true;
+    const p=padEl(held);if(p){p.classList.add('held');if(!p.querySelector('.echonote'))p.insertAdjacentHTML('beforeend','<b class="echonote" aria-hidden="true">Echo\'s note</b>')}}
+  function stopHold(){if(holdH){try{holdH.stop()}catch(e){}holdH=null}holding=false;
+    padBox.querySelectorAll('.held').forEach(p=>p.classList.remove('held'));padBox.querySelectorAll('.echonote').forEach(b=>b.remove());clearTry()}
+  function clearTry(){padBox.querySelectorAll('.trysweet,.tryrub,.trysame').forEach(p=>p.classList.remove('trysweet','tryrub','trysame'));padBox.querySelectorAll('.tryspark').forEach(b=>b.remove())}
+  function hidePick(){pickBtn.hidden=true}
+  function harmonyPreview(s){if(phase!=='child'||mode!=='harmony')return;clearTry();const p=padEl(s);
+    if(s===held){if(p)p.classList.add('trysame');say(COPY.sameNote,2400);log.push({mode:'harmony',held,preview:s,same:true});return}
+    previewNote=s;tried.push(s);const iv=sweet(fam,held,s);
+    if(p){p.classList.add(iv!=null?'trysweet':'tryrub');if(iv!=null&&!RM)p.insertAdjacentHTML('beforeend','<i class="tryspark" aria-hidden="true">♪</i>')}
+    layoutRow(ans,1);ans.innerHTML=EB.noteHTML(fam,s,12,'lit');
+    log.push({mode:'harmony',held,preview:s,sweet:iv});pickBtn.hidden=false;
+    say(iv!=null?'Ooh, those blend together! Try another, or tap Pick this one!':'Hmm, that one rubs a little. Try another note!',2400)}
+  function lockPick(){if(phase!=='child'||mode!=='harmony'||previewNote==null)return;const s=previewNote;hidePick();clearTry();stopHold();harmonyPick(s)}
+  pickBtn.onclick=()=>lockPick();
   const pickLine=L=>L[(cheerN++)%L.length];
   // Cohesion P2: musical visual feedback. Each sung note sends a pitch-coloured note sparkle up from its note, the stage glows softly on
   // the beat and the Echo sways / bops with it (Tier 2 dance frames, PIXEL.dance). Calm mode: the soft glow only (GFX3.pulse skips it too).
@@ -96,7 +114,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   function showHints(){clearHints();if(!hints||phase!=='child')return;
     if(mode==='echo'||mode==='mine'){const s=asked[answer.length];const p=s!=null&&padEl(s);if(p)p.classList.add('hintglow')}
     else if(mode==='harmony'&&held!=null)pads.forEach(s=>{if(sweet(fam,held,s)!=null)padEl(s).classList.add('hintglow')})}
-  function hideActs(){againBtn.hidden=true;nextBtn.hidden=true;saveBtn.hidden=true;saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune'}
+  function hideActs(){pickBtn.hidden=true;againBtn.hidden=true;nextBtn.hidden=true;saveBtn.hidden=true;saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune'}
   function showActs(steps){againBtn.hidden=false;nextBtn.hidden=false;if(steps&&steps.length>=2)lastSteps=steps.slice();
     const canSave=W.SongJar&&SongJar.saveMyTune&&steps&&steps.length>=2;saveBtn.hidden=!canSave;saveBtn.dataset.steps=canSave?steps.join(','):''}
   saveBtn.onclick=()=>{const steps=(saveBtn.dataset.steps||'').split(',').filter(x=>x!=='').map(Number);if(steps.length<2||!W.SongJar)return;
@@ -137,7 +155,8 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   // ---- Play harmony
   function harmonyRound(){hideActs();answer=[];ans.innerHTML='';held=heldFor(fam,pads,round);
     log.push({mode:'harmony',held});say(COPY.listen,1800);
-    sing([{s:held,hold:true}],ask,()=>{childTurn();const p=padEl(held);if(p)p.classList.add('held')})}
+    previewNote=null;tried=[];stopHold();
+    sing([{s:held,hold:true}],ask,()=>{childTurn();startHold()})}
   function harmonyPick(s){if(phase!=='child')return;phase='react';clearHints();padBox.classList.remove('turn');padBox.querySelectorAll('.held').forEach(p=>p.classList.remove('held'));
     answer=[s];layoutRow(ans,1);ans.innerHTML=EB.noteHTML(fam,s,12,'lit');
     const iv=sweet(fam,held,s);log.push({mode:'harmony',held,played:s,sweet:iv});
@@ -158,8 +177,8 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     ev.push({t:.05+chord.length*.16+.25,fn:w=>{if(my!==singing)return null;chord.forEach(s=>EB.playNote(fam,s,{vol:.55,when:w}));chord.forEach(s=>{if(pads.includes(s+7))EB.playNote(fam,s+7,{vol:.22,when:w})});   // a soft shimmer an octave up when that note is on the pads
       return null}});
     seq(ev);later(700+chord.length*160+900,()=>{if(e)e.classList.remove('eibsing');done&&done()})}
-  function next(){if(!mode)return;hideActs();if(mode==='harmony')harmonyRound();else echoRound(false)}
-  function setMode(m){mode=m;round=0;tiles.hidden=true;root.querySelectorAll('.harmmode').forEach(b=>{const on=b.dataset.hm===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
+  function next(){if(!mode)return;stopHold();hideActs();if(mode==='harmony')harmonyRound();else echoRound(false)}
+  function setMode(m){stopHold();hidePick();previewNote=null;mode=m;round=0;tiles.hidden=true;root.querySelectorAll('.harmmode').forEach(b=>{const on=b.dataset.hm===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
     ask.innerHTML='';ans.innerHTML='';next()}
   tiles.querySelectorAll('[data-hm]').forEach(b=>b.onclick=()=>setMode(b.dataset.hm));
   root.querySelectorAll('.harmmode').forEach(b=>b.onclick=()=>{if(b.dataset.hm!==mode||phase==='done')setMode(b.dataset.hm)});
@@ -169,14 +188,14 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     else chordBloom(lastBloom.chord,()=>{phase='done';againBtn.hidden=false;nextBtn.hidden=false})};
   const input=EB.PadInput(padBox,{down(s){EB.playNote(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);
       if(phase!=='child')return;
-      if(mode==='harmony')return harmonyPick(s);
+      if(mode==='harmony')return harmonyPreview(s);
       answer.push(s);layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',EB.noteHTML(fam,s,12,'lit'));
       const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');showHints();
       clearTimeout(gapT);if(answer.length>=asked.length+2)return echoEnd();
       gapT=later(answer.length>=asked.length?1100:1900,echoEnd)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
   cur={root,input,api,get mode(){return mode},get phase(){return phase},get pads(){return pads.slice()},get asked(){return asked.slice()},get answer(){return answer.slice()},
-    get held(){return held},get hints(){return hints},get turns(){return turns},get fx(){return Object.assign({},fx)},get mine(){return mine},get blooms(){return blooms},get round(){return round},log,setMode,next,sweet:s=>held==null?null:sweet(fam,held,s)};
+    get held(){return held},get holding(){return holding},get droneOn(){return !!(holdH&&holdH.on)},get previewNote(){return previewNote},get tried(){return tried.slice()},lockPick,stopHold,preview:s=>harmonyPreview(s),get hints(){return hints},get turns(){return turns},get fx(){return Object.assign({},fx)},get mine(){return mine},get blooms(){return blooms},get round(){return round},log,setMode,next,sweet:s=>held==null?null:sweet(fam,held,s)};
   // family colour hello: Echo plays its family's own colour tone once (soft), so every family opens in its own scale colour
   function colourHello(){const F=F6();if(!F||!F.colourNote)return;const m=F.colourNote(fam,0);if(m==null)return;EB.playNote(fam,0,{midi:m,vol:.45});log.push({colour:m})}
   later(350,colourHello);say(COPY.pick,2200);return cur}

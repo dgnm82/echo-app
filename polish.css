@@ -424,3 +424,48 @@
 #screen .book .bkoursong .osh i{font-style:normal;font-size:15px;line-height:16px;color:#D9C3CF;text-shadow:0 1px 0 #fff}
 #screen .book .bkoursong .osh i.on{color:#FF6FA5}
 #screen .book .bkoursong #bkosplay.playing{filter:brightness(1.06)}
+
+/* Cohesion P4: Harmonies Play harmony. Echo's held note gets a glowing ring + "Echo's note" badge; tried notes glow warm gold (sweet) or pulse gently (rubs). */
+#gs.eibgame .eibpad{overflow:visible}
+#gs.eibgame .eibpad.held{box-shadow:0 0 0 3px #8FD3FF,0 0 14px 6px rgba(120,200,255,.85)!important;animation:harmhold 1.6s ease-in-out infinite}
+@keyframes harmhold{0%,100%{box-shadow:0 0 0 3px #8FD3FF,0 0 10px 4px rgba(120,200,255,.7)}50%{box-shadow:0 0 0 3px #C9ECFF,0 0 18px 8px rgba(120,200,255,.95)}}
+#gs.eibgame .eibpad .echonote{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font-size:8px;font-weight:600;line-height:1;color:#1D4E78;background:#E6F5FF;border:1.5px solid #8FD3FF;border-radius:999px;padding:2px 5px;pointer-events:none;z-index:3}
+#gs.eibgame .eibpad.trysweet{box-shadow:0 0 0 3px #FFD86B,0 0 16px 7px rgba(255,206,84,.95)!important;animation:harmsweet .9s ease-in-out infinite}
+@keyframes harmsweet{50%{filter:brightness(1.18)}}
+#gs.eibgame .eibpad.tryrub{box-shadow:0 0 0 2px #D9D2EA,0 0 8px 3px rgba(190,180,215,.7)!important;animation:harmrub 1.2s ease-in-out 2}
+@keyframes harmrub{50%{transform:scale(.96)}}
+#gs.eibgame .eibpad.trysame{box-shadow:0 0 0 3px #8FD3FF,0 0 12px 5px rgba(120,200,255,.8)!important}
+#gs.eibgame .eibpad .tryspark{position:absolute;left:50%;top:-4px;transform:translate(-50%,0);font-style:normal;font-size:13px;color:#FFC93C;text-shadow:0 1px 0 #fff,0 0 6px rgba(255,210,90,.9);pointer-events:none;animation:tryspark .9s ease-out forwards;z-index:3}
+@keyframes tryspark{0%{opacity:0;transform:translate(-50%,4px) scale(.6)}30%{opacity:1}100%{opacity:0;transform:translate(-30%,-22px) scale(1.1)}}
+.harmbtn.pick{font-size:10px;padding:5px 12px;background:linear-gradient(#FFF6D6,#FFD86B);box-shadow:0 2px 0 #D9A62E;color:#5A3E00}
+.harmbtn.pick[hidden]{display:none}
+.rm .eibpad.held,.rm .eibpad.trysweet,.rm .eibpad.tryrub,.rm .tryspark{animation:none}
+@media (prefers-reduced-motion:reduce){.eibpad.held,.eibpad.trysweet,.eibpad.tryrub,.tryspark{animation:none}}
+/* Cohesion P4: ? replay buttons in the top bar, music mini-lesson card, game explainer card */
+#screen .top .btn.small.helpq{flex:none;width:28px;height:28px;min-width:28px!important;min-height:28px!important;padding:0;border-radius:50%;font-size:14px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+#gs .mlesson{position:absolute;left:50%;top:31%;transform:translateX(-50%);width:min(300px,88%);z-index:30;box-sizing:border-box;padding:10px 12px 9px;border-radius:18px;background:linear-gradient(#FFFDF6,#FFF1D2);box-shadow:0 3px 0 #E2BE74,0 8px 18px rgba(60,40,20,.22),inset 0 0 0 2px #fff;color:#4A3520;text-align:center;pointer-events:auto}
+#gs .mlesson p{margin:0 0 8px;font-size:14px;line-height:1.3;font-weight:500}
+#gs .mlesson .mlsteps{display:flex;gap:6px;justify-content:center;margin:0 0 8px}
+#gs .mlesson .mlsteps span{font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1.5px #E2BE74}
+#gs .mlesson .mlacts{display:flex;gap:8px;justify-content:center}
+#gs .mlesson button,#gs .gexplain button{font:inherit;font-weight:600;border:0;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;color:#3B2A5C}
+#gs .mlesson .mlskip,#gs .gexplain .gxskip{background:linear-gradient(#FFFFFF,#F1EAFB);box-shadow:0 2px 0 #B9A8D8}
+#gs .mlesson .mlgot,#gs .gexplain .gxplay{background:linear-gradient(#E8FBE8,#B9F0C4);box-shadow:0 2px 0 #6BB37E;color:#1E5B32}
+.jp-inst.lessonhi,.jp-pad.lessonhi{outline:3px solid #FFD86B;outline-offset:1px;box-shadow:0 0 12px 4px rgba(255,206,84,.8)}
+#gs .gexplain{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;background:rgba(30,24,50,.38);pointer-events:auto}
+#gs .gexplain .gxcard{width:min(290px,86%);box-sizing:border-box;padding:14px 14px 12px;border-radius:20px;background:linear-gradient(#FFFDF6,#FFF1D2);box-shadow:0 4px 0 #E2BE74,0 10px 22px rgba(20,10,30,.3),inset 0 0 0 2px #fff;color:#4A3520;text-align:center}
+#gs .gexplain .gxart{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;margin-bottom:6px;font-size:30px;line-height:1}
+#gs .gexplain .gxart i{font-style:normal}
+#gs .gexplain .gxart .gxa{image-rendering:pixelated;width:40px;height:40px;background-size:contain;background-repeat:no-repeat;background-position:center}
+#gs .gexplain h3{margin:0 0 4px;font-size:17px;font-weight:600}
+#gs .gexplain p{margin:0 0 10px;font-size:15px;line-height:1.3;font-weight:500}
+#gs .gexplain .gxacts{display:flex;gap:8px;justify-content:center}
+/* Cohesion P4: farewell list rows are soft tappable buttons; done rows keep their stamp */
+.mcard.fwlist button.fwrow{width:100%;font:inherit;font-size:8px;line-height:10px;color:inherit;border:0;border-bottom:1px solid #E6D8B8;border-radius:10px;background:linear-gradient(#FFFDF6,#FFF1D6);box-shadow:0 1.5px 0 #E2BE74;margin:2px 0;padding:5px 6px;cursor:pointer}
+.mcard.fwlist button.fwrow:active{transform:translateY(1px);box-shadow:0 0 0 #E2BE74}
+.mcard.fwlist .fwrow .fwgo{margin-left:auto;font-style:normal;font-size:8px;color:#C99D44}
+/* Cohesion P4: keep "Jam Pad" readable beside the ? button */
+#screen .top:has(.helpq):has(.jp-topbtn){gap:3px;padding-left:4px;padding-right:4px}
+#screen .top:has(.helpq):has(.jp-topbtn) b{font-size:7px;overflow:visible;text-overflow:clip;flex:none}
+#screen .top:has(.helpq) .jp-topbtn{padding-left:3px;padding-right:3px}
+#gs:has(.gexplain) > .bubble{visibility:hidden}

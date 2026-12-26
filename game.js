@@ -621,7 +621,7 @@ function deliverPastPostcards(){if(!S||!Array.isArray(S.echoHistory))return;let 
 const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy','mlSeeded','voice','bandStyle','music','musicQuiet','lowfx','quietHours','alwaysYes','fwShared','parallaxDen','camOrigin','weatherOverride','calm',
   'vars','songs','oseed','originIdx','gv','best','v2','pairs','run','dig','fort','homesBuilt','hillStars','gameCounts',
   'pairsLevel','digLevel','fortLevel','runLevel','catchLevel','stackLevel','eib','eibSongs','firstSong','foods','foodTiers',
-  'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset','unlockedGames'];
+  'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset','unlockedGames','lessonCounts','gameSeen'];
 // Cohesion P3: games a child unlocked stay unlocked for every later Echo (the new Echo's own song starts again at 0)
 const LOCKED_GAMES=['catch','run','stack'];
 function earnedGames(){const L=Array.isArray(S.unlockedGames)?S.unlockedGames.filter(k=>LOCKED_GAMES.includes(k)):[];
@@ -1134,11 +1134,12 @@ function foodMenu(){const L=foodList(),tried=new Set(S.foods),pick=a=>a.length?a
   const c=pick(fresh)||pick(L.filter(f=>f!==a&&f!==b&&foodTaste(f)!=='not_for_me'));if(c&&foodTaste(c)==='not_for_me')sess.lastDislikeMenu=sess.dmenu;
   return [a,b,c].filter(Boolean).sort(()=>Math.random()-.5)}
 function foodIcon(f){return `<i class="pxi" data-icon="${f.icon.slice(2)}" style="background-image:url(px/${f.icon}.png)"></i>`}
+function fwSnackOpen(){const f=fw();return fwShowPath()&&Array.isArray(f.list)&&f.list.some(x=>x.id==='food'&&!x.done)}   // Cohesion P4: a farewell snack still to share is never blocked by a full tummy
 function feed(){
   if(asleep())return;
-  if(!NeedsV2.wants(S.needs,'food',sess.wantShown)&&(S.needs.food>=NeedsV2.full||sess.feeds>=C.sessionLimits.feeds))return talk(B('feed_full_play'));   // Nov 3 (LIST #2): a hungry Echo (the bubble's own rule) always eats   // E7: full politely declines, no bond, and says why   // needs v2: full (>= 90) politely declines, no bond
+  if(!fwSnackOpen()&&!NeedsV2.wants(S.needs,'food',sess.wantShown)&&(S.needs.food>=NeedsV2.full||sess.feeds>=C.sessionLimits.feeds))return talk(B('feed_full_play'));   // Nov 3 (LIST #2): a hungry Echo (the bubble's own rule) always eats   // E7: full politely declines, no bond, and says why   // needs v2: full (>= 90) politely declines, no bond
   if(!foodList().length)return feedOld();
-  const pool=foodMenu();
+  const pool=foodMenu();if(fwSnackOpen()){const fav=foodList().find(f=>foodTaste(f)==='favorite');if(fav&&!pool.includes(fav))pool[0]=fav}   // Cohesion P4: the farewell snack is always on the menu
   ov.innerHTML=`<div class="choices">${pool.map((f,i)=>`<button class="btn" data-i="${i}">${foodIcon(f)}<span class="lbl">${f.name}</span></button>`).join('')}<div class="hint">Tap a food to feed</div></div>`;
   chDismiss(ov.querySelector('.choices')); ov.querySelectorAll('button').forEach(b=>b.onclick=()=>{ov.innerHTML='';const f=pool[+b.dataset.i],tier=foodTaste(f),T=FOODS.tiers[tier],lbl=foodLabel(f),fav=tier==='favorite',first=!S.foods.includes(lbl);sess.feeds++;
     if(window.NeedSelect){NeedSelect.pressures(S.needs,CID(),tod());needMet('hungry')}
@@ -1567,7 +1568,54 @@ function echoBackGame(mode,opts){if(!window.EchoBack)return;gameShell(EchoBack.t
     onTune:r=>{tunes++;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
     onRound:o=>{done=true;sess.eibRounds=(sess.eibRounds||0)+1;if(sess.eibRounds<=2&&!funOnly())addBond(0,true,sess.eibRounds===2?'game':'care');save()},
     onDone:()=>{if($('#gs')!==gs)return;EchoBack.stop();   // Cohesion P2: the round ends on the shared music end card
-      musicEndCard({mode:'eib',did:[tunes>1?`We sang ${tunes} tunes together!`:'We sang together!',stick?'You got a new sticker!':''],onAgain:()=>echoBackGame()})}})})}
+      musicEndCard({mode:'eib',did:[tunes>1?`We sang ${tunes} tunes together!`:'We sang together!',stick?'You got a new sticker!':''],onAgain:()=>echoBackGame()})}});if(mode!=='invite')musicLesson('echoback');});}
+
+// Cohesion P4: hands-on mini-lessons for the 4 music modes (first 2 visits per child, ? replays) and quick visual explainers before a
+// child's first play of each mini-game (? replays). Automated browsers (navigator.webdriver) skip the automatic ones unless
+// localStorage echo-dev-lessons = '1' ('0' turns them off anywhere), like the warm-up hook, so the older phone suites keep their flow.
+function lessonsOn(){let f=null;try{f=localStorage.getItem('echo-dev-lessons')}catch(e){}if(f==='1')return true;if(f==='0')return false;return typeof navigator!=='undefined'&&!navigator.webdriver&&typeof document!=='undefined'}
+const LESSONS={
+  harmonies:{text:"I'll hold one note. Tap other notes while I hold it to hear which ones blend together! When one sounds sweet, tap Pick this one!"},
+  echoback:{text:"First listen to my tune, then tap the same glowing pads back to me!"},
+  duet:{text:"I'll play a little line, then you answer with any notes you like. We're making a song together!"},
+  jampad:{text:"Tap a beat, add a bass, then add a melody. They loop together!",steps:['🥁 Beat','🎸 Bass','🎵 Melody']}};
+function helpBtn(kind,id){const top=document.querySelector('#app>.top'),q=top&&top.querySelector('#quit');if(!top||!q||!lessonsOn())return;
+  top.querySelectorAll('.helpq').forEach(b=>b.remove());const b=document.createElement('button');b.type='button';b.className='btn small helpq';b.id='helpq';b.textContent='?';
+  b.setAttribute('aria-label',kind==='lesson'?'Show me how to play':'How to play');top.insertBefore(b,q);
+  b.onclick=()=>{SFX('ui_tap');if(kind==='lesson')showLesson(id,true);else showExplainer(id,true)}}
+function showLesson(id,replay){const gs=$('#gs'),L=LESSONS[id];if(!gs||!L)return;gs.querySelectorAll('.mlesson').forEach(e=>e.remove());
+  if(id==='harmonies'&&window.Harmonies&&Harmonies.cur&&Harmonies.cur.mode!=='harmony')Harmonies.cur.setMode('harmony');   // the ear lesson happens on the live Play harmony pads
+  const el=document.createElement('div');el.className='mlesson';el.id='mlesson';el.dataset.lesson=id;el.setAttribute('role','dialog');
+  el.innerHTML='<p>'+L.text+'</p>'+(L.steps?'<div class="mlsteps">'+L.steps.map(s=>'<span>'+s+'</span>').join('')+'</div>':'')+'<div class="mlacts"><button type="button" class="mlskip">Skip</button><button type="button" class="mlgot">Got it!</button></div>';
+  gs.appendChild(el);
+  const hi=[];if(id==='jampad'){const d=gs.querySelector('.jp-inst[data-inst="cozy_kit"]'),b=gs.querySelector('.jp-inst[data-inst="sub_bass"]'),m=gs.querySelector('.jp-inst[data-inst="natural"]');[d,b,m].forEach(x=>{if(x){x.classList.add('lessonhi');hi.push(x)}})}
+  const close=()=>{el.remove();hi.forEach(x=>x.classList.remove('lessonhi'))};
+  el.querySelector('.mlskip').onclick=close;el.querySelector('.mlgot').onclick=close}
+function musicLesson(id){helpBtn('lesson',id);if(!lessonsOn())return;const C=S.lessonCounts=S.lessonCounts||{};C[id]=(C[id]||0)+1;save();
+  if(C[id]<=2)showLesson(id,false)}
+// ---- game explainers
+let explainPause=false;
+function runHintCopy(){const G=GG(),fox=G.runnerKind==='jump',f=FID();
+  if(f==='whimber')return 'Hold to dive down hills, let go to soar!';
+  if(f==='slyte')return 'Hold to dig underground, let go to burst up!';
+  if(f==='cloverkin')return 'Tap to hop, and tap again to double hop!';
+  if(f==='tidelings')return 'Hold to swim up, let go to drift down!';
+  if(f==='glimmerlings')return 'Tap to bounce, and hold to glide!';
+  return 'Tap to hop over bumps and catch music notes!'}
+const EXPLAIN={
+  run:{art:'<i>🏃</i><i>♪</i>',text:()=>runHintCopy()},
+  pairs:{art:'<i>🃏</i><i>🃏</i>',text:()=>'Flip two cards to find a match! In Listen mode, match by sound.'},
+  catch:{art:'<i>🧺</i><i>🍓</i>',text:()=>'Slide or tap left and right to catch falling treats and notes!'},
+  dig:{art:'<i>⛏️</i><i>✨</i>',text:()=>'Tap the glowing spots to dig up treasures and notes!'},
+  stack:{art:'<i>🧱</i><i>⬆️</i>',text:()=>'Tap when the block lines up to stack as high as you can!'}};
+function showExplainer(id,replay){const gs=$('#gs'),X=EXPLAIN[id];if(!gs||!X)return;gs.querySelectorAll('.gexplain').forEach(e=>e.remove());
+  const title=String((GG().titles||{})[id]||'How to play').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+  const el=document.createElement('div');el.className='gexplain';el.id='gexplain';el.dataset.game=id;
+  el.innerHTML='<div class="gxcard" role="dialog" aria-label="How to play"><div class="gxart" aria-hidden="true">'+X.art+'</div><h3>'+title+'</h3><p>'+X.text()+'</p><div class="gxacts"><button type="button" class="gxskip">Skip</button><button type="button" class="gxplay">Play!</button></div></div>';
+  gs.appendChild(el);explainPause=true;
+  const close=()=>{el.remove();explainPause=false};
+  el.querySelector('.gxskip').onclick=close;el.querySelector('.gxplay').onclick=close;el.onclick=e=>{if(e.target===el)close()}}
+function gameExplainer(id){explainPause=false;helpBtn('game',id);if(!lessonsOn())return;const G=S.gameSeen=S.gameSeen||{};if(G[id])return;G[id]=1;save();showExplainer(id,false)}
 function gameShell(title){GT++;if(window.MusicFX&&MusicFX.motifStop)MusicFX.motifStop();myMusicStop();if(window.BandJam)BandJam.stop();ov.innerHTML='';   // O1: a Home chooser left open in #overlay (outside #app) must not stay over a game started by script
   if(sess.gameT0)NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=now();{const t=title.toLowerCase(),TT=GG().titles||{},own=Object.keys(TT).find(k=>TT[k].toLowerCase()===t);curGame=own?own:/pairs/.test(t)?'pairs':/den dig|nest weave/.test(t)?'dig':/dash|glide/.test(t)?'run':/catch/.test(t)?'catch':/tower|steps/.test(t)?'stack':/echo it back/.test(t)?'eib':null;if(curGame)(S.gameCounts=S.gameCounts||{})[curGame]=(S.gameCounts[curGame]||0)+1}if(window.Music&&(curGame==='eib'||title==='Jam Pad'||(window.Duet&&title===(Duet.short||'Duet'))||(window.Harmonies&&title===Harmonies.title))){if(Music.fade)Music.fade(.9);else Music.stop()}   // music games (Echo It Back, Jam Pad, Duet, Harmonies): no background loop under the notes; home() brings it back on Done
   else if(window.Music){const fox=GROUND(),MG=(FAMD().music||{}).games||{},M={pairs:fox?'shiny_pairs':'starlight_pairs',dig:fox?'fort_builder':'hollow_builder',catch:fox?'berry_catch':'starfall_catch',stack:fox?'pancake_tower':'cloud_steps',run:fox?'meadow_dash':'moonlight_glide'};gameLoop=MG[curGame]||M[curGame]||M.run;if(!((curGame==='run'||curGame==='catch')&&window.SongJar&&SongJar.myMusicOn&&SongJar.myMusicOn()&&myMusicStart()))Music.game(gameLoop)}const _t=document.getElementById('toast');if(_t)_t.classList.remove('on');h(`<div class="top"><b>${title}</b><button class="btn small" id="quit">Done</button></div><div class="scene ${E().bg}" id="gs"><div class="bubble" id="b" style="top:3%"></div></div>`);$('#quit').onclick=()=>{endGame(false)}}
@@ -1580,7 +1628,7 @@ function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.shor
       return ART.creature(fid,{seed,pal:v.pal,fluff:v.fluff,look:(FAMILIES[fid]||{}).look_base},'happy')},
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
     onTurn:()=>{turns++;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
-    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();musicEndCard({mode:'duet',did:[turns>1?`We played ${turns} songs with a friend!`:'We made music with a friend!'],onAgain:()=>duetGame()})}})})}
+    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();musicEndCard({mode:'duet',did:[turns>1?`We played ${turns} songs with a friend!`:'We made music with a friend!'],onAgain:()=>duetGame()})}});musicLesson('duet');});}
 // Wave 6+: Harmonies. Gentle ear-training (Sing it back) and harmony by ear (Play harmony), in the family's own scale colour.
 function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const mine=jarTunes()[0]||null;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
@@ -1590,12 +1638,12 @@ function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const min
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
     onTurn:()=>{done=true;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
     onDone:r=>{if($('#gs')!==gs)return;Harmonies.stop();
-      musicEndCard({mode:'harmonies',did:[`We made ${r.turns} sweet harmonies!`],tune:r.steps?{steps:r.steps,bpm:96,title:'Our Harmony Tune',label:'Hear our tune',min:2}:null,onAgain:()=>harmoniesGame()})}})})}
+      musicEndCard({mode:'harmonies',did:[`We made ${r.turns} sweet harmonies!`],tune:r.steps?{steps:r.steps,bpm:96,title:'Our Harmony Tune',label:'Hear our tune',min:2}:null,onAgain:()=>harmoniesGame()})}});musicLesson('harmonies');});}
 function jamPadGame(initialInst,dropTune){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
     tunes:jarTunes(),dropTune:dropTune&&Array.isArray(dropTune.steps)?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
     onSaved:()=>{if($('#gs')!==gs)return;musicEndCard({mode:'jampad',did:['Your jam is safe in the Song Jar!'],againLbl:'Keep jamming',onAgain:()=>{},onDone:bye,stop:()=>JamPad.stop(),get finished(){return notes>=JAM_CREDIT}})},
     onNote:()=>{if(++notes%JAM_CREDIT===0&&notes<=3*JAM_CREDIT){S.needs.play=clamp(S.needs.play+C.restore.play);save()}},   // Cohesion P1: real jamming fills Play, like the turns in Duet
-    onDone:()=>{if($('#gs')!==gs)return;bye()}})}
+    onDone:()=>{if($('#gs')!==gs)return;bye()}});musicLesson('jampad');}
 const JAM_CREDIT=12;   // Jam Pad: every 12 pad notes (up to 3 times) = one Play turn; leaving after at least 12 notes = a finished session
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
@@ -1808,7 +1856,7 @@ function linesGame(){
     const sc=$('#dgs');if(!sc)return;sc.textContent=g.score;sc.className=best0&&g.score>best0?'gold':'';$('#dgl').textContent=g.lv;$('#dgr').textContent=g.lines;
     const pip=g.lines%12,wr=g.lines&&pip===0&&now()-wrapT<600;$('#dgm').innerHTML=Array.from({length:12},(_,i)=>`<i class="${i<pip||wr?'on':''}"></i>`).join('');}
   const loop=setInterval(draw,83);   // 12 fps
-  let fall=0;const sched=()=>{clearTimeout(fall);if(!alive||g.done)return;const t=now(),dt=document.hidden?0:(t-tLast)/1000;tLast=t;fall=setTimeout(()=>{LinesEngine.tick(g);after();sched()},LinesEngine.clock(g,dt))};sched();   // time creep counts only while on screen
+  let fall=0;const sched=()=>{clearTimeout(fall);if(!alive||g.done)return;const t=now(),dt=document.hidden?0:(t-tLast)/1000;tLast=t;fall=setTimeout(()=>{if(!explainPause){LinesEngine.tick(g);after()}sched()},LinesEngine.clock(g,dt))};sched();   // time creep counts only while on screen
   function stop(){alive=false;clearInterval(loop);clearTimeout(fall);document.removeEventListener('keydown',key)}
   function after(){for(const e of LinesEngine.take(g)){
       if(e.type==='settle'){if(!quiet)SFX('blocks_land',{vol:.6});react('happy')}
@@ -1842,6 +1890,7 @@ function linesGame(){
   $('#quit').onclick=()=>{if(ended)return endGame(true);finish()};
   window.__dig=g;window.__digAfter=after;
   talk(B('dig_start'),2400);draw();
+  gameExplainer('dig');
 }
 // head-touch v1: top opaque row of a sprite frame near its anchor x (±4 px), cached per image+rect
 function g2Top(im,sx,sy,sw,sh){const k=sx+','+sy;im._top=im._top||{};if(k in im._top)return im._top[k];const c=document.createElement('canvas');c.width=sw;c.height=sh;const x=c.getContext('2d');x.drawImage(im,sx,sy,sw,sh,0,0,sw,sh);let d;try{d=x.getImageData(0,0,sw,sh).data}catch(e){return null}let top=null,lo=sw,hi=-1;for(let y=0;y<sh;y++){for(let xx=0;xx<sw;xx++)if(d[(y*sw+xx)*4+3]>40){if(top==null)top=y;if(y<top+12){lo=Math.min(lo,xx);hi=Math.max(hi,xx)}}if(top!=null&&y>=top+12)break}return im._top[k]=top==null?null:{top,cx:(lo+hi)/2}}   // head = the frame's top 12 rows (the sit-engine head is the highest part)
@@ -1852,7 +1901,7 @@ function bodyR(im,sx,sy,sw,sh,ax){const k='b'+sx+','+sy;im._top=im._top||{};if(k
 function g2Frames(fox){return PIXEL.runFrames(SPR(),S.g)}
 function g2Img(IM,k,src){const im=IM[k]=new Image();im.onerror=()=>{const f=src.replace(/run\/[^/]+\/([^/]+\/)/,"run/$1");if(f!==src&&!im.src.endsWith(f))im.src=f};im.src=src;return im}   // catch ears v1: missing look frames fall back to fox
 const g2ok=im=>im&&im.complete&&im.naturalWidth;
-function g2Loop(step,draw){let acc=0,last=performance.now(),alive=true;function tick(t){if(!alive)return;acc+=Math.min(.1,(t-last)/1000);last=t;while(acc>=1/60&&alive){step(1/60);acc-=1/60}if(alive)draw();requestAnimationFrame(tick)}requestAnimationFrame(t=>{last=t;tick(t)});return ()=>{alive=false}}
+function g2Loop(step,draw){let acc=0,last=performance.now(),alive=true;function tick(t){if(!alive)return;acc+=Math.min(.1,(t-last)/1000);last=t;while(acc>=1/60&&alive){if(!explainPause)step(1/60);acc-=1/60}if(alive)draw();requestAnimationFrame(tick)}requestAnimationFrame(t=>{last=t;tick(t)});return ()=>{alive=false}}
 function g2Banner(gs,t){gs.insertAdjacentHTML('beforeend',`<div class="runbest">${PI('✨')}<span>${t}</span>${PI('✨')}</div>`);setTimeout(()=>{const b=$('.runbest');if(b)b.remove()},2000)}
 const BIRD_TOP=172;   // H18: 48 px bird sprite top -> body centre 196 (bob +/-3 -> 193..199), 32+ px above the ground line
 function catchGame(){
@@ -1927,7 +1976,7 @@ function catchGame(){
   function key(e){if(!document.getElementById('cc')){stop();return}const k=e.key.toLowerCase();if(k==='arrowleft'||k==='a')CatchEngine.nudge(g,-1);else if(k==='arrowright'||k==='d')CatchEngine.nudge(g,1);else return;e.preventDefault()}
   document.addEventListener('keydown',key);
   $('#quit').onclick=()=>{if(ended){stop();return endGame(true)}finish()};
-  window.__catch=g;window.__catchFace=()=>face;window.__catchFinish=finish;talk(B('catch_start'),2000)}
+  window.__catch=g;window.__catchFace=()=>face;window.__catchFinish=finish;talk(B('catch_start'),2000);gameExplainer('catch');}
 function stackGame(){
   const fox=GROUND(),G=GG(),PZ=v2Params('stack',S.stackLevel,()=>v2Level('stack','stackLevel')),level=PZ.level,st=v2State('stack'),t0=now(),best0=bestGet('stack',level),firstEver=!st.games&&!best0,TITLE=G.titles.stack,M=G.stackItem,LH=8,BASE=268;
   const g=StackEngine.create({level,L:PZ.L,seed:(S.g.seed||1)*41+st.games*13+1}),FR=g2Frames(fox);
@@ -1994,7 +2043,7 @@ function stackGame(){
   function key(e){if(!document.getElementById('stc')){stop();return}const k=e.key.toLowerCase();if((k===' '||k==='a'||k==='enter')&&!e.repeat){press();e.preventDefault()}}
   document.addEventListener('keydown',key);
   $('#quit').onclick=()=>{if(ended){stop();return endGame(true)}finish()};
-  window.__stack=g;window.__stackPress=press;window.__stackStep=dt=>{step(dt||1/60);draw()};window.__stackEcho=()=>({col:stCol,dy:stDy,react:stReact,reactKind:stReactKind,F,f12:(F/5)|0,colsSeen:stColsSeen.slice(),auraDraws:stAuraDraws,flySrc:FR.fly});window.__stackBits=()=>bits.map(b=>({wy:b.wy,a:b.a}));talk(B('tower_start'),2000)}
+  window.__stack=g;window.__stackPress=press;window.__stackStep=dt=>{step(dt||1/60);draw()};window.__stackEcho=()=>({col:stCol,dy:stDy,react:stReact,reactKind:stReactKind,F,f12:(F/5)|0,colsSeen:stColsSeen.slice(),auraDraws:stAuraDraws,flySrc:FR.fly});window.__stackBits=()=>bits.map(b=>({wy:b.wy,a:b.a}));talk(B('tower_start'),2000);gameExplainer('stack');}
 // ---------- Shiny Pairs (Memory card game, game spec v0.3 §1): Slyte's signature game, replaces Shiny Search ----------
 const PAIR_NAMES=new Proxy({},{get:(o,k)=>{for(const f of (window.FAMILIES||{order:[]}).order){const n=FAMILIES[f].games.pairNames[k];if(n)return n}}});   // manifest games.pairNames (every family's deck + token)
 function pairsState(){const p=S.pairs=S.pairs||{games:0,slow:0,boards:0};if(p.stage==null)Object.assign(p,{stage:0,good:0,bad:0,clean:0});return p}   // LIST2 #5: + sound-matching stage
@@ -2014,6 +2063,7 @@ function memoryGame(forcedMode){
     $('#quit').onclick=()=>endGame(false);
     window.__mem=null;window.__memMode=m=>memoryGame(m);
     talk({text:'Pick a board!',expr:'happy'},2600);
+    gameExplainer('pairs');
     return;
   }
   const mode=forcedMode;
@@ -2089,6 +2139,7 @@ function memoryGame(forcedMode){
   $('#quit').onclick=()=>{alive=false;clearTimeout(backT);document.removeEventListener('keydown',key);endGame(false)};
   window.__mem=g;window.__memTap=i=>B_[i].click();window.__memMode=m=>memoryGame(m);
   talk(B('pairs_start'),2400);
+  gameExplainer('pairs');
 }
 const MEM_NEXT=Object.assign(()=>{},{signature:true}),MEM_PLAIN=()=>{};   // (Night Sky was cut: Moonlight Pairs is now Whimber's signature too)
 // Sweet-Dream Lullaby (spec v0.3 §1/§2): in the evening, a finished board/build ends with a yawn and leads into a nap
@@ -2310,7 +2361,7 @@ function runGame(){
     const mo=$('#rmoon');if(mo)mo.style.visibility=g.moon?'visible':'hidden';if(cheered)$('#rm').classList.add('gold')}
   function tick(now){if(!alive)return;if(!document.getElementById('rc')){stop();return}
     acc+=Math.min(.1,(now-last)/1000);last=now;if(fox&&!g.howl&&window.MusicFX&&MusicFX.beatGrid)g.beat=MusicFX.beatGrid(g.t);
-    while(acc>=1/60){RunnerEngine.step(g,1/60);acc-=1/60;if(happy>0)happy-=1/60;pops.forEach(p=>p.t-=1/60);pops=pops.filter(p=>p.t>0);
+    while(acc>=1/60){if(explainPause){acc-=1/60;continue}RunnerEngine.step(g,1/60);acc-=1/60;if(happy>0)happy-=1/60;pops.forEach(p=>p.t-=1/60);pops=pops.filter(p=>p.t>0);
       if(g.howl){crumbs.forEach(c=>{c.x-=g.speed/60;c.y+=c.vy/60;c.t-=1/60});crumbs=crumbs.filter(c=>c.t>0);
         if(g.burrowed&&!lowFx()&&Math.random()<.55)crumbs.push({x:48,y:g.y-8+(Math.random()*14-7),vy:(Math.random()-.5)*40,r:2+Math.random()*2.5,t:.4,c:Math.random()<.3?'#FFD27A':'#D29A6C'})}
       if(g.tide){crumbs.forEach(c=>{c.x-=g.speed/120;c.y+=c.vy/60;c.t-=1/60});crumbs=crumbs.filter(c=>c.t>0);
@@ -2396,7 +2447,7 @@ function runGame(){
   $('#quit').onclick=()=>{if(ended){stop();return endGame(true)}finish()};
   window.__run=g;window.__runFinish=finish;window.__runHandle=handle;
   lastLine=-9;line('run_start',2400);requestAnimationFrame(t=>{last=t;tick(t)});
-}
+gameExplainer('run');}
 // ---------- Farewell arc (echo/farewell/farewell_arc.md v0.2, Cole's defaults) ----------
 // active -> almost_ready (Ready rule, spec §5.7) -> [grace: 3 session-days] -> walking -> ceremony (C0-C10, step saved) -> released
 const FWC=()=>Object.assign({glanceFromBond:140,restlessBond:440,readyBond:500,readyDays:7,readySessionDays:6,altDay:14,altBond:350,almostMin:2,almostMax:3,
@@ -2439,11 +2490,30 @@ function fwTick(id,game){const f=fw();if(!fwShowPath())return;const it=f.list.fi
   it.done=true;save();const all=f.list.every(x=>x.done);
   setTimeout(()=>{if(document.getElementById('feed'))talk(B(all?'list_complete':'list_'+it.id+'_done'),3200)},1600)}
 function fwListIcon(it){return it.id==='food'?PI(S.g.fav.split(' ')[0]):PI({play:'🎲',place:'🏡',trail:'🍃',memory:'📖',cozy:'🌙'}[it.id])}
+function fwListGo(it){
+  if(['play','place','trail'].includes(it.id)){const g=it.game||'pairs';return g==='dig'?linesGame():g==='run'?runGame():g==='catch'?catchGame():g==='stack'?stackGame():memoryGame()}
+  if(it.id==='food')return fwShareSnack();
+  if(it.id==='memory'){fwTick('memory');return book('us')}
+  if(it.id==='cozy'){if(asleep())return;return sitTogether()}
+}
+// Cohesion P4: the farewell snack is shared right away, even when the Echo is full, with a warm reaction; the list item is checked off
+function fwShareSnack(){if(asleep())return;
+  const L=foodList(),fav=L.find(f=>foodTaste(f)==='favorite');
+  if(!fav){feed();return}
+  const tier='favorite',T=FOODS.tiers[tier],lbl=foodLabel(fav),first=!S.foods.includes(lbl);sess.feeds++;
+  S.needs.food=clamp(S.needs.food+T.food);if(first)S.foods.push(lbl);tasteNote(lbl);(S.foodTiers=S.foodTiers||{})[lbl]=tier;
+  addBond(0,false,'feedFav');SFX('care_feed_eat');fwTick('food');save();
+  if(!(S.memTags||[]).includes('favfood'))remember(`You found my favorite food: ${lbl}`,'favfood');
+  const line=()=>{if(document.getElementById('feed'))talk(B('fed_fav'))};
+  if(window.Alive&&Alive.food)Alive.food(fav,tier,()=>{line();maybeChat()});else{hop();setExpr('eating');line()}}
 function fwList(){const f=fw(),fox=FWALK();
   const d=full(`<div class="mcard fwlist"><div class="mtop">${PI('📜')}<span class="mt">${fwUI('ui_list_title')}</span></div>
-    ${f.list.map(it=>`<div class="fwrow${it.done?' done':''}">${fwListIcon(it)}<span>${fwUI('ui_list_items',FW_ITEM[it.id])}</span>${it.done?`<i class="fwstamp" style="background-image:url(px/i_stamp_${fox?'paw':'feather'}.png)"></i>`:''}</div>`).join('')}
+    ${f.list.map((it,i)=>`${it.done?`<div class="fwrow done">`:`<button type="button" class="fwrow todo" data-i="${i}" data-fw="${it.id}">`}${fwListIcon(it)}<span>${fwUI('ui_list_items',FW_ITEM[it.id])}</span>${it.done?`<i class="fwstamp" style="background-image:url(px/i_stamp_${fox?'paw':'feather'}.png)"></i>`:''}${it.done?'</div>':`<i class="fwgo" aria-hidden="true">▶</i></button>`}`).join('')}
     <p class="mline">${B('list_nudge').text}</p><button class="btn" id="fwx">Okay!</button></div>`);d.style.zIndex=95;d.classList.add('milestone');
-  d.querySelector('#fwx').onclick=()=>d.remove();return d}
+  d.querySelector('#fwx').onclick=()=>d.remove();
+  // Cohesion P4: every unfinished row is a soft tappable button that starts its own activity
+  d.querySelectorAll('.fwrow.todo').forEach(b=>b.onclick=()=>{const it=f.list[+b.dataset.i];if(!it||it.done)return;d.remove();SFX('ui_tap');fwListGo(it)});
+  return d}
 function fwStarLevel(){const s=S.bondShown||PIXEL.stageFromBond(S.bond);return s>=5?3:s>=4?2:s>=3?1:0}
 function fwStarXY(){return FWALK()?[118,108]:[104,105]}   // Slyte: low over the meadow's edge; Whimber: its star low over the far trees (phone (104,162) bg)
 function fwStarHTML(lvl,id){if(!lvl)return '';const [x,y]=fwStarXY();return `<button class="fwstar l${lvl}" id="${id||'fwstar'}" aria-label="${S.g.name}'s home song" style="left:${x-6}px;top:${y-6}px;background-image:url(px/fw/hum.png)"></button>`}

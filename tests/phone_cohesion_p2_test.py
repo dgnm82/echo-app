@@ -244,7 +244,7 @@ async def run(b,w,h):
     await T(pg,'.harmmode[data-hm="harmony"]' if k==0 else '#harmnext',300)
     await wait(pg,"Harmonies.cur.phase==='child'",12000)
     sw=await pg.evaluate("Harmonies.cur.pads.filter(s=>s!==Harmonies.cur.held&&Harmonies.cur.sweet(s)!=null)[0]")
-    await tap(sw);await wait(pg,"Harmonies.cur.phase==='done'||!!document.querySelector('.g2card')",10000)
+    await tap(sw);await pg.locator('#harmpick').click();await wait(pg,"Harmonies.cur.phase==='done'||!!document.querySelector('.g2card')",10000)   # Cohesion P4: preview, then Pick this one!
   check(await wait(pg,"!!document.querySelector('.g2card.g2music')",6000),f'{tag}: 4 finished Harmonies turns end on the shared card')
   await pg.wait_for_timeout(500)
   c=await pg.evaluate(CARD)

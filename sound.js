@@ -95,7 +95,24 @@ function bench(){const rows=[];return {rows,
 const BENCH_NOTES='What this measures: the time from the tap event to the click starting in the browser (event delay + one audio block + the audio queue) plus the output delay the browser reports (baseLatency + outputLatency). '+
   'What it cannot measure: the touch screen delay before the browser gets the tap, and the real speaker / Bluetooth / audio hardware delay when the browser reports it wrong (many report 0 or a guess). '+
   'For a true tap-to-sound number, record the tap and the click with an outside mic (or a loopback cable into another device) and measure the gap between the two peaks.';
-W.Sound={get ctx(){return ctx},get out(){return ctx?spkIn():null},get outPost(){return ctx?spkPost():null},get speaker(){return ctx?speaker(ctx):null},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get held(){return held},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},get loaded(){return Object.keys(buf)},MOOD};
+// Cohesion P4: a warm sustained held note (Harmonies Play harmony): soft triangle + sine through a low-pass, gentle attack; stop() fades
+// it out with a smooth release. Silent while Music is off (S.music === false) or while Sound.hold keeps the context suspended.
+// One held note at a time.
+let DRONE=null;
+function droneStop(d,rel){d=d||DRONE;if(!d||d.stopped)return;d.stopped=true;if(DRONE===d)DRONE=null;const t=d.c.currentTime;rel=rel==null?.35:rel;
+  try{d.g.gain.cancelScheduledValues(t);d.g.gain.setTargetAtTime(0,t,Math.max(.01,rel/3));d.os.forEach(o=>o.stop(t+rel+.05))}catch(e){}}
+function drone(midi,o){o=o||{};droneStop(DRONE,.12);const c=ac();if(!c)return null;let muted=false,quiet=1;try{const S=W.__echo&&W.__echo.state;muted=!!(S&&S.music===false);quiet=S&&S.musicQuiet?.5:1}catch(e){}
+  if(held||muted)return {silent:true,get on(){return false},stop(){}};
+  if(c.state!=='running')revive();
+  const t=c.currentTime,f=440*Math.pow(2,(midi-69)/12),g=c.createGain(),lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.min(2400,f*5);lp.Q.value=.5;
+  const tri=c.createOscillator();tri.type='triangle';tri.frequency.value=f;const sin=c.createOscillator();sin.type='sine';sin.frequency.value=f;const sg=c.createGain();sg.gain.value=.6;
+  const sub=c.createOscillator();sub.type='sine';sub.frequency.value=f/2;const bg=c.createGain();bg.gain.value=.25;   // a soft octave below for warmth
+  tri.connect(lp);sin.connect(sg);sg.connect(lp);sub.connect(bg);bg.connect(lp);lp.connect(g);g.connect(spkIn());
+  const vol=(o.vol==null?.16:o.vol)*quiet;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+(o.attack||.35));
+  const os=[tri,sin,sub];os.forEach(x=>x.start(t));const d={c,g,os,stopped:false};DRONE=d;
+  return {silent:false,get on(){return !d.stopped},stop(rel){droneStop(d,rel)}}}
+W.Sound={get ctx(){return ctx},get out(){return ctx?spkIn():null},get outPost(){return ctx?spkPost():null},get speaker(){return ctx?speaker(ctx):null},bench,BENCH_NOTES,hold(v){held=!!v;if(!held)revive()},get held(){return held},get revives(){return revs},play,dur:n=>buf[n]?buf[n].duration:null,chirp,preload,unlock,get unlocked(){return unlocked},drone,droneStop:()=>droneStop(),get droneOn(){return !!DRONE&&!DRONE.stopped},get loaded(){return Object.keys(buf)},MOOD};
 // ---- Music v2 (sound_design/v2): gapless loops (OGG Vorbis, sample-exact; 8-bit WAV fallback if OGG can't be decoded), never MP3.
 // Home: bg_<echo>_day / _twilight (evening + night), 4 s crossfade on change; games: their own theme. Ducks -6 dB under Echo voices.
 const Music=(function(){const LEAD=.05,LOOK=.15,TICK=25;let cur=null,want=null,mbuf={},mload={},master=null,duckT=null,ducked=false,out=false;

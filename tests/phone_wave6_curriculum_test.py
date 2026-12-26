@@ -211,6 +211,7 @@ async def run_size(b,w,h):
     if s!=held and await pg.evaluate(f"Harmonies.cur.sweet({s})") is not None: sw.append(s)
   check(len(sw)>=2,f'{tag}: several sweet harmony notes sit beside Echo\'s held note (held {held}, sweet {sw})')
   await tap_pad(pg,'#harm',sw[0])
+  await pg.locator('#harmpick').click()   # Cohesion P4: a pad tap previews; Pick this one! locks it in
   check(await wait(pg,"Harmonies.cur.phase==='done'",10000),f'{tag}: harmony turn finishes')
   lg=await pg.evaluate("Harmonies.cur.log.filter(x=>x.mode==='harmony'&&'played' in x)")
   blooms=await pg.evaluate("Harmonies.cur.blooms")
