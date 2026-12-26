@@ -84,10 +84,18 @@
     }
   }
 
+  // Per-step ceilings so a stalled fetch, CacheStorage call, module import or WASM compile can never hang init forever.
+  const STEP_TIMEOUT_MS = { cache: 2500, module: 8000, fileset: 10000, assets: 15000, create: 12000 };
+  function withTimeout(promise, ms, label) {
+    let t = null;
+    const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(label + ' timed out after ' + ms + 'ms')), ms); });
+    return Promise.race([Promise.resolve(promise), timeout]).finally(() => { if (t) clearTimeout(t); });
+  }
+
   async function openCache() {
     try {
       if (typeof W.caches !== 'undefined' && W.caches && typeof W.caches.open === 'function') {
-        return await W.caches.open(CACHE_NAME);
+        return await withTimeout(W.caches.open(CACHE_NAME), STEP_TIMEOUT_MS.cache, 'cache open');
       }
     } catch (e) {}
     return null;
@@ -152,38 +160,42 @@
     state = 'loading';
     if (onStatus) try { onStatus({ state: 'loading', message: 'Waking up the Magic Window...' }); } catch (e) {}
     try {
-      const mod = await loadVisionModule();
+      const mod = await withTimeout(loadVisionModule(), STEP_TIMEOUT_MS.module, 'vision module');
       const { FilesetResolver, ImageClassifier, FaceDetector } = mod;
       if (!FilesetResolver || !ImageClassifier || !FaceDetector) {
         throw new Error('MediaPipe exports missing');
       }
 
-      const rawFileset = await FilesetResolver.forVisionTasks(absUrl(WASM_DIR));
+      const rawFileset = await withTimeout(FilesetResolver.forVisionTasks(absUrl(WASM_DIR)), STEP_TIMEOUT_MS.fileset, 'wasm fileset');
 
       // Fetch & cache WASM loader, WASM binary, and both TFLite models in parallel.
-      const [wasmLoaderUrl, wasmBinaryUrl, clsBytes, faceBytes] = await Promise.all([
+      const [wasmLoaderUrl, wasmBinaryUrl, clsBytes, faceBytes] = await withTimeout(Promise.all([
         cachedBlobUrl(rawFileset.wasmLoaderPath, 'text/javascript').catch(() => rawFileset.wasmLoaderPath),
         cachedBlobUrl(rawFileset.wasmBinaryPath, 'application/wasm').catch(() => rawFileset.wasmBinaryPath),
         cachedBytes(CLS_MODEL_REL),
         cachedBytes(FACE_MODEL_REL)
-      ]);
+      ]), STEP_TIMEOUT_MS.assets, 'vision assets');
 
       const cachedFileset = { wasmLoaderPath: wasmLoaderUrl, wasmBinaryPath: wasmBinaryUrl };
 
-      // Create both tasks in parallel (CPU XNNPACK is fast ~25-50ms and avoids iOS Safari WebGL context loss).
-      const [cls, fd] = await Promise.all([
-        ImageClassifier.createFromOptions(cachedFileset, {
-          baseOptions: { modelAssetBuffer: clsBytes, delegate: 'CPU' },
-          runningMode: 'IMAGE',
-          maxResults: 10,
-          scoreThreshold: 0.04
-        }),
-        FaceDetector.createFromOptions(cachedFileset, {
-          baseOptions: { modelAssetBuffer: faceBytes, delegate: 'CPU' },
-          runningMode: 'IMAGE',
-          minDetectionConfidence: 0.72
-        })
-      ]);
+      // CPU XNNPACK avoids iOS Safari WebGL context loss. Both start together (parallel, as before) so loading is not slower. The classifier is required; the face detector is optional
+      // (a face-detector failure must not throw away a working animal classifier).
+      const clsPromise = withTimeout(ImageClassifier.createFromOptions(cachedFileset, {
+        baseOptions: { modelAssetBuffer: clsBytes, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        maxResults: 10,
+        scoreThreshold: 0.04
+      }), STEP_TIMEOUT_MS.create, 'image classifier');
+      const fdPromise = withTimeout(FaceDetector.createFromOptions(cachedFileset, {
+        baseOptions: { modelAssetBuffer: faceBytes, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        minDetectionConfidence: 0.72
+      }), STEP_TIMEOUT_MS.create, 'face detector').catch(faceErr => {
+        if (W.console && W.console.warn) W.console.warn('[ECHO_VISION] face detector unavailable:', faceErr && faceErr.message || faceErr);
+        return null;
+      });
+      const cls = await clsPromise;
+      const fd = await fdPromise;
 
       classifier = cls;
       faceDetector = fd;

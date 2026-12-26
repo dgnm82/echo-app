@@ -165,6 +165,12 @@ const KEYWORD_RULES=[
   [/\b(?:bear|teddy)\b/,'dog']
 ];
 function lookupLabel(k,animals){
+  // ImageNet synonyms can arrive with underscores or as a comma list ("Pembroke, Pembroke Welsh corgi").
+  k=String(k||'').toLowerCase().replace(/_/g,' ').replace(/\s+/g,' ').trim();
+  if(k.includes(',')){if(NON_ANIMAL_BLOCK.has(k))return null;const whole=lookupOne(k,animals);if(whole)return whole;
+    for(const part of k.split(',')){const hit=lookupOne(part.trim(),animals);if(hit)return hit}return null}
+  return lookupOne(k,animals)}
+function lookupOne(k,animals){
   if(!k||NON_ANIMAL_BLOCK.has(k))return null;
   if(Object.prototype.hasOwnProperty.call(TAXONOMY,k))return TAXONOMY[k];
   if(animals&&animals[k])return [k];
@@ -238,7 +244,12 @@ function personGate(f,faces){return (faces||0)>0||(f&&f.skinFrac>SKIN_GATE)}
 function doubtful(f){return !!f&&f.skinFrac>DOUBT_SKIN}
 // streak voting: a match needs STREAK consecutive confident frames agreeing on the species
 const CONF_MIN=0.70,STREAK=4,SCAN_TIMEOUT_MS=12000,FPS=2.5,SIZE=360;
-function voter(){let last=null,n=0;return {push(r){if(!r||!r.animal||r.conf<CONF_MIN){last=null;n=0;return null}if(r.animal===last)n++;else{last=r.animal;n=1}return n>=STREAK?last:null},reset(){last=null;n=0}}}
+// On-device EfficientNet labels: a single breed often scores 0.45-0.70 while the animal is clear (golden retriever 0.60-0.70).
+// Breed scores for the same animal are already summed by mapLabels. 4 agreeing frames still required.
+const ML_CONF_MIN=0.45;
+// Model/WASM loading used to hold the scan timeout un-armed, so a stalled load never timed out. Cap the whole session from open.
+const LOAD_TIMEOUT_MS=20000;
+function voter(){let last=null,n=0;return {push(r){const min=(r&&r.minConf!=null)?r.minConf:CONF_MIN;if(!r||!r.animal||r.conf<min){last=null;n=0;return null}if(r.animal===last)n++;else{last=r.animal;n=1}return n>=STREAK?last:null},reset(){last=null;n=0}}}
 // one scan decision over a sequence of frames (pure; the live loop uses the same steps). frame: {f:features, faces, r?:classify result}
 // returns {animal,frames} on a match or {animal:null,reason:'person'|'doubt'|'timeout',frames}
 function decide(frames,maxFrames){const V=voter();let n=0,person=0,doubt=0;const cap=maxFrames||Math.round(SCAN_TIMEOUT_MS/1000*FPS);
@@ -249,35 +260,46 @@ function decide(frames,maxFrames){const V=voter();let n=0,person=0,doubt=0;const
   return {animal:null,reason:person>n/2?'person':doubt>n/2?'doubt':'timeout',frames:n}}
 // ---------- live session (browser only). cb: {onState(s), onStatus(st), onMatch({animal,family,chip,conf}), onUnmatched(reason), onPerson(bool)}
 function supported(){return !!(W.navigator&&W.navigator.mediaDevices&&W.navigator.mediaDevices.getUserMedia)}
-function start(video,families,cb){cb=cb||{};let stream=null,timer=null,scanTo=null,dead=false,busy=false,nFr=0,nDoubt=0,visionReady=false;const V=voter();
+function start(video,families,cb){cb=cb||{};let stream=null,timer=null,scanTo=null,loadTo=null,dead=false,busy=false,nFr=0,nDoubt=0,visionReady=false;const V=voter();
   const cv=W.document.createElement('canvas');cv.width=SIZE;cv.height=SIZE;const cx=cv.getContext('2d',{willReadFrequently:true});
   const FD=W.FaceDetector?new W.FaceDetector({fastMode:true,maxDetectedFaces:1}):null;
-  function stop(){dead=true;if(timer){clearInterval(timer);timer=null}if(scanTo){clearTimeout(scanTo);scanTo=null}if(stream)stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});stream=null;if(video){try{video.srcObject=null}catch(e){}}try{cx.clearRect(0,0,SIZE,SIZE)}catch(e){}}
+  function stop(){dead=true;if(timer){clearInterval(timer);timer=null}if(scanTo){clearTimeout(scanTo);scanTo=null}if(loadTo){clearTimeout(loadTo);loadTo=null}if(stream)stream.getTracks().forEach(t=>{try{t.stop()}catch(e){}});stream=null;if(video){try{video.srcObject=null}catch(e){}}try{cx.clearRect(0,0,SIZE,SIZE)}catch(e){}}
   function unmatched(why){if(dead)return;stop();cb.onUnmatched&&cb.onUnmatched(why)}
   function armTimeout(){if(!dead&&!scanTo)scanTo=setTimeout(()=>unmatched('timeout'),SCAN_TIMEOUT_MS)}
   function beginScanning(){if(dead||timer||!stream||!visionReady)return;cb.onState&&cb.onState('scanning');timer=setInterval(tick,Math.round(1000/FPS))}
-  async function tick(){if(dead||busy||!video||video.readyState<2)return;busy=true;
+  async function tick(){if(dead||busy||!video||video.readyState<2||!(video.videoWidth>0)||!(video.videoHeight>0))return;busy=true;
     try{const vw=video.videoWidth,vh=video.videoHeight,s=Math.min(vw,vh);cx.drawImage(video,(vw-s)/2,(vh-s)/2,s,s,0,0,SIZE,SIZE);
       let faces=0;
       const vis=W.ECHO_VISION,visOn=!!(vis&&(!vis.isReady||vis.isReady()));
+      const mlReady=!!(vis&&vis.isReady&&vis.isReady()&&vis.classify);
+      const img=cx.getImageData(0,0,SIZE,SIZE),f=features(img.data,SIZE,SIZE);
+      let r=null;
+      // When the on-device classifier is ready, look for the animal FIRST. The skin-tone gate and BlazeFace were built for the
+      // colour prototype and treat tan fur (golden retriever, pug, chihuahua) and dog faces as a person, which dropped every
+      // frame before classification and ran the scan out to the timeout.
+      if(mlReady){try{const out=await vis.classify(img);r=mapLabels(out&&out.labels,families.animals)}catch(e){r=null}
+        if(dead)return;
+        if(r&&r.animal&&r.conf>=ML_CONF_MIN){r.minConf=ML_CONF_MIN;nFr++;cb.onPerson&&cb.onPerson(false)}
+        else r=null}
+      if(!r){
       if(visOn&&vis.detectFaces){try{const det=await vis.detectFaces(cv);faces=det?det.length:0}catch(e){}}
       else if(FD){try{faces=(await FD.detect(cv)).length}catch(e){}}
       if(dead)return;
-      const img=cx.getImageData(0,0,SIZE,SIZE),f=features(img.data,SIZE,SIZE);
       if(personGate(f,faces)){nFr++;nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();cb.onPerson&&cb.onPerson(true);return}   // dropped immediately, never analysed further
       cb.onPerson&&cb.onPerson(false);nFr++;if(doubtful(f)){nDoubt++;cx.clearRect(0,0,SIZE,SIZE);V.reset();return}   // H1: in doubt -> no vote
-      let r=null;
-      if(visOn&&vis.classify){try{const out=await vis.classify(img);r=mapLabels(out&&out.labels,families.animals)}catch(e){r=null}}
+      if(!mlReady&&visOn&&vis.classify){try{const out=await vis.classify(img);r=mapLabels(out&&out.labels,families.animals)}catch(e){r=null}}
       if(dead)return;
-      if(!r&&!(vis&&vis.isReady&&vis.isReady()))r=classify(f);
+      if(!r&&!(vis&&vis.isReady&&vis.isReady()))r=classify(f);}
       cx.clearRect(0,0,SIZE,SIZE);
       const hit=V.push(r);if(hit&&nDoubt/Math.max(1,nFr)>DOUBT_MAX){unmatched('doubt');return}if(hit){const A=families.animals[hit],fam=families[A.family],sn=snapChip(fam,f.dom);if(dead)return;stop();cb.onMatch&&cb.onMatch({animal:hit,family:A.family,chip:sn&&sn.chip,conf:r.conf})}}
     finally{busy=false}}
   // Lazy-load on-device ML before arming SCAN_TIMEOUT_MS so first-time model download never eats the scan window.
   if(W.ECHO_VISION&&typeof W.ECHO_VISION.init==='function'){
     cb.onState&&cb.onState('loading');
+    // Armed at open, not after init: a hung model/WASM load must still reach the miss + Pick fallback.
+    loadTo=setTimeout(()=>{loadTo=null;unmatched('timeout')},LOAD_TIMEOUT_MS);
     Promise.resolve(W.ECHO_VISION.init(st=>{if(!dead&&cb.onStatus)cb.onStatus(st)})).catch(()=>({ready:false})).then(()=>{
-      if(dead)return;visionReady=true;armTimeout();beginScanning();
+      if(dead)return;if(loadTo){clearTimeout(loadTo);loadTo=null}visionReady=true;armTimeout();beginScanning();
     });
   }else{
     visionReady=true;armTimeout();
@@ -287,6 +309,6 @@ function start(video,families,cb){cb=cb||{};let stream=null,timer=null,scanTo=nu
    .catch(e=>{unmatched(e&&e.name==='NotAllowedError'?'denied':'no_camera')});
   return {stop,get live(){return !dead}}}
 const API={oklab,okHex,dE,hex2rgb,TAXONOMY,mapLabels,PROTO,features,classify,patternOf,shapeOf,snapChip,personGate,voter,supported,start,
-  CONF_MIN,STREAK,SCAN_TIMEOUT_MS,FPS,SIZE,SKIN_GATE,DOUBT_SKIN,DOUBT_MAX,doubtful,decide};
+  CONF_MIN,ML_CONF_MIN,STREAK,SCAN_TIMEOUT_MS,LOAD_TIMEOUT_MS,FPS,SIZE,SKIN_GATE,DOUBT_SKIN,DOUBT_MAX,doubtful,decide};
 W.CamMatch=API;if(typeof module!=='undefined')module.exports=API;
 })();
