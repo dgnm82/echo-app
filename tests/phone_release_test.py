@@ -34,7 +34,7 @@ async def run(b,dev,vp,errs,full=True):
   async def calm():   # a care action at a calm moment (fed, rested, daytime)
     await clean();await pg.evaluate("Object.assign(__echo.state.needs,{food:50,play:80,rest:80,comfort:80});__echo.state.napUntil=0");await pg.click('#feed');await pg.locator('.choices button').first.click();await pg.wait_for_timeout(300)
   async def newday():
-    await clean();await pg.click('#dbg');await pg.click('#b7');await pg.wait_for_timeout(500);await pg.evaluate(FAST)
+    await clean();await pg.evaluate('__echo.devTools()');await pg.click('#b7');await pg.wait_for_timeout(500);await pg.evaluate(FAST)
   if KIND=='cat':await origin_cat(pg)
   else:
     await pg.goto(URL);await pg.evaluate("window.__wiped=1;localStorage.clear();localStorage.setItem('echo-nosetup','talk')");await pg.reload();await pg.wait_for_timeout(700)
@@ -49,7 +49,7 @@ async def run(b,dev,vp,errs,full=True):
   await pg.evaluate("__echo.state.bond=300;__echo.state.bondShown=3;__echo.home()");await pg.wait_for_timeout(400);await clean()
   assert await pg.locator('#fwstar.l1').count()==1 or KIND=='owl' and await pg.locator('#fwstar').count()==1,'home star (faint) at stage 3';await shot('foreshadow-home-star')
   # Stage 3: Ready (spec 5.7 rule via the dev jump) -> bond-up 5 first -> the almost-ready news at a calm moment -> farewell list
-  await pg.click('#dbg');await pg.click('#b2');await pg.wait_for_timeout(600)
+  await pg.evaluate('__echo.devTools()');await pg.click('#b2');await pg.wait_for_timeout(600)
   for _ in range(80):
     await pg.wait_for_timeout(300)
     if not await pg.evaluate("!!document.querySelector('canvas.bondup')"):break

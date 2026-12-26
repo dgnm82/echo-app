@@ -501,6 +501,7 @@ function start(api){
       btn.addEventListener('pointerdown',e=>{
         e.preventDefault();
         playDeckPad(+btn.dataset.note,btn);   // sound first, bookkeeping after
+        if(api.onNote)try{api.onNote()}catch(_){}   // game.js: Play-need credit once the child has really jammed
       });
     });
   }

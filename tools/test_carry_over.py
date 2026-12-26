@@ -163,6 +163,7 @@ async def main():
     await pg.evaluate("document.querySelectorAll('.full,.choices').forEach(f=>f.remove());document.getElementById('overlay').innerHTML=''")
     try:
       await pg.evaluate("__echo.book()"); await pg.wait_for_timeout(500)
+      await pg.click('[data-bktab="friends"]'); await pg.wait_for_timeout(200)   # Cohesion P1: past Echoes live on the Friends tab
       txt=await pg.inner_text('div.book:not(.home)'); await pg.locator('div.book').first.screenshot(path=OUT+'echo2-book.png')
       check('Echoes in the wild' in txt and B['g']['name'] in txt,'Memory Book lists the earlier Echo under "Echoes in the wild"')
       low=txt.lower(); check('bond' not in low and 'undefined' not in low and 'secret song' not in low,'Memory Book has no banned words')

@@ -604,9 +604,16 @@ const CARRY_KEYS=['kidId','child','childHidden','ageBand','bandAuto','bandEasy',
   'vars','songs','oseed','originIdx','gv','best','v2','pairs','run','dig','fort','homesBuilt','hillStars','gameCounts',
   'pairsLevel','digLevel','fortLevel','runLevel','catchLevel','stackLevel','eib','eibSongs','firstSong','foods','foodTiers',
   'stickers','treasures','memories','memTags','memTagAt','bondMoments','wild','echoHistory','pastEchoesCount','clockOffset'];
+// Cohesion P1 (Memory Book "Us"): the lists that belong to the child carry to every new Echo, but "Us" shows only the share of this Echo: what was
+// added after the newest past Echo was archived (archiveEcho keeps a copy of each list). Older saves need no migration.
+function pastEchoes(){return (S.echoHistory||[]).filter(e=>e&&!(S.released&&e.key===echoKey(S.g&&S.g.name,S.released)))}
+function ours(k,hk){const L=S[k]||[],n=Math.max(0,...pastEchoes().map(e=>(e[hk||k]||[]).length));return L.slice(Math.min(n,L.length))}
+function tasteNote(l){S.tasted=S.tasted||ours('foods');if(!S.tasted.includes(l))S.tasted.push(l)}   // foods are listed once per child: the tastes of this Echo
+const DEVQ=()=>{try{return /[?&]dev=1(&|$)/.test(location.search)}catch(e){return false}};
+function placesOk(){return S.badges.includes('place')&&scUnlocked().length>1}
 function carryOver(){const keep={};for(const k of CARRY_KEYS)if(S[k]!==undefined)keep[k]=S[k];return keep}
 function newEchoReset(prev){   // prev = is this a returning child (had an earlier Echo)?
-  return {needs:prev?{food:80,play:80,rest:80,comfort:80}:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],seen:[],chatHistory:[],met:now(),days:1,lastHello:new Date(now()).toDateString(),setupDone:1}}
+  return {needs:prev?{food:80,play:80,rest:80,comfort:80}:{food:60,play:50,rest:80,comfort:60},bond:0,badges:[],talents:[],tasted:[],seen:[],chatHistory:[],met:now(),days:1,lastHello:new Date(now()).toDateString(),setupDone:1}}
 // P6: the Echo exists now. named_reply -> Home -> *_where_from_v2 -> tip. S.setupDone = 1.
 function orFinish(name,kept){const F=FAM(),o=S.origin,f=F[o.family],kind=f.kind;
   const prevEcho=!!(S.kind&&S.g);if(prevEcho&&(S.released||S.left))archiveEcho(S.released?'farewell':'left');histSync();   // Wave 4.1: archive the Echo that left, then carry the child's progress
@@ -682,10 +689,12 @@ function pcSettings(back){const nm=S&&S.vars&&S.vars.child_named?S.child:'—',h
    ${has?tog('pcstay','Stay a while',!!(S.fw&&S.fw.paused)):''}${tog('pcshared','Shared device',!!(S&&S.fwShared))}${has?tog('pcholiday','Holiday mode',!!(S.holiday&&S.holiday.on))+`<div class="pcnote">Going away? Turn this on and ${S.g.name} takes a little holiday too. Needs and the 3-day goodbye timer pause. It ends when ${S.child||'your child'} next opens Echo.</div>`:''}
    ${tog('pcden','Moving 3D den',!(S&&S.parallaxDen===false))}
    <button class="pcrow" id="pcwx"><span>Weather</span><b>${({auto:'By season',off:'Off',clear:'Clear',cloudy:'Cloudy',rain:'Rain',snow:'Snow',fog:'Fog',storm:'Storm'})[(S&&S.weatherOverride)||'auto']}</b></button>
+   ${has?`<button class="pcrow" id="pcdev"><span>Playtest tools</span><b>›</b></button>`:''}
    <button class="pcrow" id="pcreset"><span>Start over</span><b>›</b></button>
    <div class="pcnote">${U('ui_pc_privacy')} The camera only looks for a moment, right on this device. No photo is ever saved or sent anywhere. Echo only remembers the kind of animal and a colour.</div>
    <button class="btn" id="pcdone">${U('ui_pc_done')}</button>`);d.classList.add('pcset');
   const re=()=>{d.remove();pcSettings(back)};const need=()=>{if(!S){S={voice:true,music:true,vars:{},setupDone:0,oseed:Math.floor(Math.random()*2e9)+1,originIdx:0,songs:[]}}};
+  {const dv=d.querySelector('#pcdev');if(dv)dv.onclick=()=>{d.remove();dev()}}   // Cohesion P1: the old Home "dev" button
   d.querySelector('#pcden').onclick=()=>{need();S.parallaxDen=S.parallaxDen===false?true:false;save();re()};   // H6 on by default
   d.querySelector('#pcwx').onclick=()=>{need();const L=['auto','off','clear','cloudy','rain','snow','fog','storm'];S.weatherOverride=L[(L.indexOf(S.weatherOverride||'auto')+1)%L.length];save();re()};   // H9: grown-ups override (season / off / fixed state; drives visuals, ctx.weather and reactions)
   d.querySelector('#pcmusic').onclick=()=>{need();S.music=S.music===false;save();if(window.Music)Music.refresh();re()};
@@ -712,19 +721,19 @@ function pcReset(set){const R=UA('ui_pc_reset');const d=full(`<div class="obpane
   d.querySelector('#pcrx').onclick=()=>d.remove();const b=d.querySelector('#pchold');let t=null;
   b.addEventListener('pointerdown',e=>{e.preventDefault();b.classList.add('hold');t=setTimeout(()=>{window.__wiped=1;localStorage.removeItem(KEY);localStorage.removeItem('echo-pc-cool');localStorage.removeItem('echo-songbook-v1');localStorage.removeItem('echo-songjar-v1');localStorage.removeItem('echo-jampad-v1');d.innerHTML=`<div class="obpanel">${R[2]}</div>`;setTimeout(()=>location.reload(),1600)},OBC.gate.holdMs)});
   const up=()=>{clearTimeout(t);b.classList.remove('hold')};b.addEventListener('pointerup',up);b.addEventListener('pointerleave',up);b.addEventListener('pointercancel',up)}
-function renderBadge(){const el=$('#bond');if(!el)return;if(renderBadge.b!=null&&S.bond>renderBadge.b)SFX('bond_meter_tick',{gap:800,vol:.5});renderBadge.b=S.bond;const f=S.bond/500;el.setAttribute('aria-label','Song '+S.bond+' of 500');el.innerHTML=`<i class="pxheart"></i>`+[0,1,2,3,4].map(i=>`<i class="seg${f>i/5+.001?' on':''}"></i>`).join('')}
+function renderBadge(){const el=$('#bond');if(!el)return;if(renderBadge.b!=null&&S.bond>renderBadge.b)SFX('bond_meter_tick',{gap:800,vol:.5});renderBadge.b=S.bond;const f=S.bond/500;el.setAttribute('aria-label','How am I?');el.innerHTML=`<i class="pxheart"></i>`+[0,1,2,3,4].map(i=>`<i class="seg${f>i/5+.001?' on':''}"></i>`).join('')}
 function home(greet){if(window.EchoBack)EchoBack.stop();if(window.Duet)Duet.stop();
   ov.innerHTML='';if(S.left)return leaveScreen();
   const e=E(), m=mood(), w=want(), ready=fwShowPath();
-  h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}<button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button><button class="btn small ico" id="how" aria-label="How am I?">${PI('🤔')}</button></div></div>
+  h(`<div class="top"><button class="badge" id="bond" style="border:0;color:#fff"></button><b>${S.g.name}</b><div class="row">${ready?`<button class="btn small ico" id="fwl" aria-label="Farewell list">${PI('📜')}</button>`:''}${placesOk()?`<button class="btn small ico" id="places" aria-label="Our places">${PI('🌲')}</button>`:''}<button class="btn small ico" id="book" aria-label="Memory Book">${PI('📖')}</button></div></div>
    <div class="scene ${e.bg} pxscene sc-${curScene().id}" id="sc" style="${scStyle()}">${fwHomeBits()}
    ${curScene()===scHome()?homeProp():''}   <div class="creature idle${m==='sleep'?' asleep':''}" id="cr">${svg(S.kind,S.g,m)}</div>${w&&m!=='sleep'?thoughtHTML(w):''}
    <div class="bubble" id="b" style="display:none"></div>
    ${ready?`<button class="btn rel" id="rel">${PI('🌲')}<span class="lbl">${fwUI('ui_path_button',FUI().pathIndex)}</span></button>`:''}</div>
    <div class="dock"><button class="btn" id="feed">${window.PIXEL?PIXEL.icon('feed'):'🍎'}Feed</button><button class="btn" id="play">${window.PIXEL?PIXEL.icon('play'):'🎲'}Play</button><button class="btn" id="comfort">${window.PIXEL?PIXEL.icon('pet'):'💗'}Hug</button><button class="btn" id="rest">${window.PIXEL?PIXEL.icon('sleep'):'🛏️'}Rest</button></div>
-   <div class="dbg"><button class="btn small" id="dbg" style="min-height:28px">dev</button></div>`);
+   ${DEVQ()?'<div class="dbg"><button class="btn small" id="dbg" style="min-height:28px">dev</button></div>':''}`);   // Cohesion P1: playtest tools live in the grown-ups corner (or ?dev=1), never on the Home of the child
   renderBadge();{const hm=$('#home');if(hm)hm.onclick=e=>{if(homeTap())e.stopPropagation()}}
-  const careTap=f=>()=>{sess.careAt=now();f()};$('#feed').onclick=careTap(feed);$('#play').onclick=play;$('#comfort').onclick=careTap(comfort);$('#rest').onclick=careTap(restMenu);$('#book').onclick=book;$('#how').onclick=how;$('#dbg').onclick=dev;
+  const careTap=f=>()=>{sess.careAt=now();f()};$('#feed').onclick=careTap(feed);$('#play').onclick=play;$('#comfort').onclick=careTap(comfort);$('#rest').onclick=careTap(restMenu);$('#book').onclick=book;$('#bond').onclick=how;if($('#places'))$('#places').onclick=scPicker;if($('#dbg'))$('#dbg').onclick=dev;   // the heart meter opens "How am I?"
   if(ready){$('#rel').onclick=fwStartByChild;if($('#path'))$('#path').onclick=fwStartByChild;$('#fwl').onclick=fwList}
   if($('#fwstar')&&!FWALK()&&ready)$('#fwstar').onclick=fwStartByChild;
   // stroke to pet
@@ -1070,7 +1079,7 @@ function feed(){
   ov.innerHTML=`<div class="choices">${pool.map((f,i)=>`<button class="btn" data-i="${i}">${foodIcon(f)}<span class="lbl">${f.name}</span></button>`).join('')}<div class="hint">Tap a food to feed</div></div>`;
   chDismiss(ov.querySelector('.choices')); ov.querySelectorAll('button').forEach(b=>b.onclick=()=>{ov.innerHTML='';const f=pool[+b.dataset.i],tier=foodTaste(f),T=FOODS.tiers[tier],lbl=foodLabel(f),fav=tier==='favorite',first=!S.foods.includes(lbl);sess.feeds++;
     if(window.NeedSelect){NeedSelect.pressures(S.needs,CID(),tod());needMet('hungry')}
-    S.needs.food=clamp(S.needs.food+T.food);if(first)S.foods.push(lbl);(S.foodTiers=S.foodTiers||{})[lbl]=tier;   // a disliked food still restores +15
+    S.needs.food=clamp(S.needs.food+T.food);if(first)S.foods.push(lbl);tasteNote(lbl);(S.foodTiers=S.foodTiers||{})[lbl]=tier;   // a disliked food still restores +15
     addBond(0,false,fav?'feedFav':'feed');SFX('care_feed_eat');if(fav)fwTick('food');save();
     if(fav&&!(S.memTags||[]).includes('favfood'))remember(`You found my favorite food: ${lbl}`,'favfood');
     if(tier==='not_for_me'&&first)remember(FOODS.tiers.not_for_me.memory.replace('{food}',f.name),'food_'+f.id);
@@ -1081,7 +1090,7 @@ function feedOld(){const e=E();
   const pool=[...e.foods].sort(()=>Math.random()-.5).slice(0,2); if(!pool.includes(S.g.fav))pool[0]=S.g.fav; pool.push(e.neutral[0]); pool.sort(()=>Math.random()-.5);
   ov.innerHTML=`<div class="choices">${pool.map((f,i)=>`<button class="btn" data-i="${i}">${PI(f.split(' ')[0])}<span class="lbl">${f.split(' ').slice(1).join(' ')}</span></button>`).join('')}<div class="hint">Tap a food to feed</div></div>`;
   chDismiss(ov.querySelector('.choices')); ov.querySelectorAll('button').forEach(b=>b.onclick=()=>{ov.innerHTML='';const f=pool[+b.dataset.i],fav=f===S.g.fav;sess.feeds++;
-    S.needs.food=clamp(S.needs.food+(fav?C.restore.foodFav:C.restore.food));if(!S.foods.includes(f))S.foods.push(f);
+    S.needs.food=clamp(S.needs.food+(fav?C.restore.foodFav:C.restore.food));if(!S.foods.includes(f))S.foods.push(f);tasteNote(f);
     addBond(0,false,fav?'feedFav':'feed');SFX('care_feed_eat');hop();setExpr('eating');setTimeout(()=>talk(B(fav?'fed_fav':'fed')),fav?900:0);if(fav)fwTick('food');if(fav&&!(S.memTags||[]).includes('favfood'))remember(`You found my favorite food: ${f}`,'favfood');save();maybeChat()});
 }
 function comfort(){   // affection v2: 3 of 10 kind things (affPick); closing costs nothing
@@ -1158,7 +1167,7 @@ function how(){
   const rows=[['food','feed','Food'],['play','play','Play'],['rest','sleep','Rest'],['comfort','pet','Hugs']];
   const d=document.createElement('div');d.className='panel howpanel';d.setAttribute('role','dialog');d.setAttribute('aria-label','How am I?');
   d.innerHTML=`<div class="ptitle">How am I?</div>`+rows.map(([k,ic,lb])=>`<div class="hrow">${window.PIXEL?PIXEL.icon(ic):''}<span class="hl">${lb}</span><span class="hbar">${seg(n[k])}</span></div>`).join('')+
-   `<div class="hfoot">${window.PIXEL?PIXEL.icon('heart'):''}<span>Song ${S.bond}/500</span></div><div class="hfoot"><span>Day ${S.days}</span></div><div class="hint2">Tap to close</div>`;
+   `<div class="hrow hsong">${window.PIXEL?PIXEL.icon('heart'):''}<span class="hl">Song</span><span class="hbar">${seg(S.bond/5)}</span></div><div class="hint2">Tap to close</div>`;   // Cohesion P1: no raw numbers (song points, day count)
   SFX('ui_panel_open');app.appendChild(d);d.onclick=()=>{SFX('ui_back');d.remove()};
 }
 // Dec 13: dev-only sound timing bench: tap -> click, median + p95 (estimates; see Sound.BENCH_NOTES for what a browser can't see)
@@ -1243,8 +1252,6 @@ function playJarPhrase(steps,bpm){
   const f=FID(),ms=Math.round(60000/(bpm||104));
   steps.forEach((s,i)=>setTimeout(()=>{try{EchoBack.playNote(f,s,{vol:.8})}catch(_){}},i*ms));
 }
-// pass 3: the jar fills with glowing notes as notes are collected (full at 30 glowing notes)
-function jarFill(n){n=Math.max(0,n|0);return n?Math.round(14+86*Math.min(1,n/30)):0}
 // pass 3: My tunes contour. Up to 10 dots, each lifted by its pitch inside the tune's own range (0..9 px), in Echo's note colors.
 function contourDots(steps){
   const L=(steps||[]).slice(0,10);if(!L.length)return '';
@@ -1252,13 +1259,13 @@ function contourDots(steps){
   const dy=s=>hi===lo?4:Math.round((s-lo)/span*9);
   return '<span class="sjph-d sjcontour" aria-hidden="true">'+L.map(s=>'<i class="sjdot" style="background:'+noteHex(s)+';--dy:'+dy(s)+'px"></i>').join('')+'</span>';
 }
-function openSongJar(){
+function openSongJar(onClose){   // onClose: where to go back to (the Memory Book Music tab)
   if(!window.SongJar)return;
   SFX('ui_panel_open');ov.innerHTML='';   // a choice list still open underneath would keep its outside-tap dismiss armed, and the next tap inside the jar would wipe the whole overlay
   const d=document.createElement('div');d.className='full sjwrap';
   let selKey=null,playingKey=null,playingStyle=null,jamPlayId=null;
   const stopJamSong=()=>{jamPlayId=null;if(window.JamPad&&JamPad.stopSong)try{JamPad.stopSong()}catch(_){}};
-  const closeJar=()=>{stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false)};   // bring back whatever loop was under the Song Jar
+  const closeJar=()=>{stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false);if(typeof onClose==='function')onClose()};   // bring back whatever loop was under the Song Jar
   if(window.Music)Music.duck(true);   // Song Jar (browse + phrase / Band Jam playback): silence the background loop while it is open
   function bandRowHTML(key){
     if(!window.BandJam)return '';
@@ -1268,25 +1275,18 @@ function openSongJar(){
     }).join('')}</div>`;
   }
   function render(){
-    const jar=SongJar.load(),nv=SongJar.nextVoice(jar),act=SongJar.activeVoice(jar);
+    const jar=SongJar.load();
     const myList=jar.myTunes||[];
     const jamList=SongJar.jamSongs?SongJar.jamSongs(jar):[];
     if(jamPlayId&&!jamList.some(j=>j.id===jamPlayId))stopJamSong();
     if(!selKey){selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null}
     if(selKey&&selKey.startsWith('my:')&&!myList[+selKey.slice(3)])selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null;
     if(selKey&&selKey.startsWith('ph:')&&!jar.phrases[+selKey.slice(3)])selKey=jar.phrases.length?'ph:0':myList.length?'my:0':null;
-    const pct=nv?Math.min(100,Math.round(jar.notes*100/nv.need)):100;
-    const progTxt=nv?`${Math.max(0,nv.need-jar.notes)} more note${nv.need-jar.notes===1?'':'s'} for ${nv.label}!`:'All voices unlocked!';
-    const voicesHtml=SongJar.VOICES.map(v=>{
-      const on=jar.voices.includes(v.id),sel=act.id===v.id;
-      return `<button type="button" class="sjv${on?' unlocked':' locked'}${sel?' active':''}" data-sjv="${v.id}" ${on?'':'disabled'} aria-pressed="${sel?'true':'false'}"><span class="sjvi">${v.icon}</span><span class="sjvn">${v.label}</span><small>${on?(sel?'Active':'Tap to use'):`${v.need} notes`}</small></button>`;
-    }).join('');
-    const FIDJ=FID(),sjSol=s=>{const N=['do','re','mi','fa','sol','la','ti'],o=Math.floor(s/7);return N[((s%7)+7)%7]+(o>0?String.fromCharCode(39):o<0?',':'')};
-    const spUn=SongJar.sparkleUnlocked(jar),spOn=SongJar.sparkleOn(jar),spSteps=SongJar.sparkleSteps(FIDJ),spNeed=SongJar.SPARKLE.need;
-    const spLeft=Math.max(0,spNeed-jar.phrases.length);
-    const sparkleHtml=`<h2 class="sjh">Sparkle Notes</h2><div class="sjsp${spUn?' unlocked':' locked'}"><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i><small>${sjSol(s)}</small></span>`).join('')}</div>`+
-      (spUn?`<button type="button" class="sjtoggle${spOn?' on':''}" id="sjspk" role="switch" aria-checked="${spOn?'true':'false'}"><span>Sparkle notes in Echo It Back</span><b>${spOn?'On':'Off'}</b></button>`
-        :`<small class="sjsp-hint">Find ${spLeft} more tune${spLeft===1?'':'s'} to unlock high and low sparkle notes!</small>`)+`</div>`;
+    const FIDJ=FID(),spUn=SongJar.sparkleUnlocked(jar),spOn=SongJar.sparkleOn(jar),spSteps=SongJar.sparkleSteps(FIDJ);
+    // Cohesion P1: Sparkle Notes are a surprise gift once a few tunes are found (no counter before, no solfege marks); the glowing-notes meter and Voices cards are gone (Echo It Back and Duet have voice pills)
+    const sparkleHtml=spUn?`<div class="sjsp unlocked sjgift"><div class="sjgift-t">✨ <b>A gift from ${S.g.name}!</b></div><small class="sjsp-hint">Sparkle notes: extra high and low notes for Echo It Back.</small><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i></span>`).join('')}</div>`+
+      `<button type="button" class="sjtoggle${spOn?' on':''}" id="sjspk" role="switch" aria-checked="${spOn?'true':'false'}"><span>Sparkle notes in Echo It Back</span><b>${spOn?'On':'Off'}</b></button></div>`:'';
+    const T=GG().titles||{},srcName=s=>s==='Berry Catch'?(T.catch||s):s==='Meadow Dash'?(T.run||s):s;   // older jars saved these two names for every family
     const jamHtml=jamList.map(j=>{
       const n=j.tracks.filter(Boolean).length,L=Math.max(j.bars*16,...j.tracks.filter(Boolean).map(t=>t.len)),bars=L/16;
       const on=jamPlayId===j.id;
@@ -1299,19 +1299,16 @@ function openSongJar(){
     }).join(''):'<p class="sjempty">Make up a tune in Echo It Back and tap Save tune!</p>';
     const phrasesHtml=jar.phrases.length?jar.phrases.map((p,i)=>{
       const key='ph:'+i,dots=p.steps.map(s=>{const c=noteHex(s);return `<i class="sjdot" style="background:${c}"></i>`}).join('');
-      return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${p.source}</small></span><span class="sjph-d">${dots}</span></button>${selKey===key?bandRowHTML(key):''}</div>`;
-    }).join(''):'<p class="sjempty">Play Meadow Dash or Berry Catch to catch glowing tunes for Echo It Back!</p>';
+      return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjph="${i}"><span class="sjph-meta"><span class="sjph-t">${p.title}</span><small>${srcName(p.source)}</small></span><span class="sjph-d">${dots}</span></button>${selKey===key?bandRowHTML(key):''}</div>`;
+    }).join(''):`<p class="sjempty">Play ${T.run||'Dash'} or ${T.catch||'Catch'} to find glowing tunes for Echo It Back!</p>`;
     d.innerHTML=`<div class="mcard sjcard" role="dialog" aria-label="Song Jar">
       <div class="sjhead"><div class="sjtitle"><span>🎵</span><b>Song Jar</b></div><div class="sjdancer" id="sjdancer" aria-hidden="true">${svg(S.kind,S.g,'happy')}</div><button type="button" class="btn small ico" id="sjx" aria-label="Close">${PI('✕')}</button></div>
-      <div class="sjmeter sjglow${jar.notes>0?' lit':''}"><div class="sjjar" aria-hidden="true" style="--fill:${jarFill(jar.notes)}%"><i class="sjjar-spark s1"></i><i class="sjjar-spark s2"></i><i class="sjjar-lid"></i><i class="sjjar-neck"></i><span class="sjjar-body"><i class="sjjar-fill"></i><i class="sjjar-note">♪</i></span><i class="sjjar-shine"></i></div><div class="sjmeter-txt"><div class="sjcount"><b>${jar.notes}</b> glowing note${jar.notes===1?'':'s'}</div><div class="sjbar"><i style="width:${pct}%"></i></div><small>${progTxt}</small></div></div>
-      <h2 class="sjh">Voices in Echo It Back</h2>
-      <div class="sjvoices">${voicesHtml}</div>
-      ${sparkleHtml}
       ${jamList.length?`<h2 class="sjh">My jams (${jamList.length})</h2><div class="sjphrases sjjams">${jamHtml}</div>`:''}
       <h2 class="sjh">My tunes (${myList.length})</h2>
       <div class="sjphrases sjmy">${myHtml}</div>
-      <h2 class="sjh">Found Tunes (${jar.phrases.length})</h2>
+      <h2 class="sjh">Found tunes (${jar.phrases.length})</h2>
       <div class="sjphrases">${phrasesHtml}</div>
+      ${sparkleHtml}
     </div>`;
     d.querySelector('#sjx').onclick=closeJar;
     d.querySelectorAll('[data-sjjplay]').forEach(b=>b.onclick=()=>{
@@ -1334,12 +1331,6 @@ function openSongJar(){
       e.stopPropagation();
       stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
       SongJar.removeJamSong(b.dataset.sjjdel);
-      render();
-    });
-    d.querySelectorAll('[data-sjv]').forEach(b=>b.onclick=()=>{
-      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
-      SongJar.setVoice(b.dataset.sjv);
-      playJarPhrase([0,2,4],132);
       render();
     });
     const spb=d.querySelector('#sjspk');if(spb)spb.onclick=()=>{const on=!SongJar.sparkleOn();SongJar.setSparkle(on);if(on)playJarPhrase([7,8,9],132);render()};
@@ -1384,34 +1375,61 @@ function openSongJar(){
   d.onclick=e=>{if(e.target===d)closeJar()};
   ov.appendChild(d);render();
 }
-function pastEchoHTML(e){const ks=e.keepsake,cards=(e.checkins||[]).filter(k=>k.delivered);
-  return `<div class="pastecho"><p class="mline"><b>${e.name}</b>${e.family?' · '+e.family:''}${e.days?' · '+e.days+' day(s) together':''}</p>
+function pastEchoHTML(e,live){const ks=e.keepsake,cards=(e.checkins||[]).filter(k=>k.delivered),n=e.days||0,tal=e.talents||[];
+  return `<div class="pastecho"><p class="mline"><b>${e.name}</b>${e.family?' · '+e.family:''}${n?' · '+bkDays(n):''}</p>
+  ${tal.length?`<p class="bkgood">Good at ${bkList(tal)}</p>`:''}
   ${ks?`<span class="chip">${PI(({songleaf:'🍂',songfeather:'💫'})[ks.type]||'💫')}${ks.name}</span>`:''}
-  ${(e.talents||[]).map(t=>`<span class="chip">${PI('✨')}${t}</span>`).join('')}
-  ${cards.length?cards.map(k=>postcardHTML(k,0,true,e)).join(''):(e.postcards||[]).map(p=>`<div class="postcard">${p}</div>`).join('')}</div>`}
-function pastEchoesHTML(){histSync();deliverPastPostcards();const H=(S.echoHistory||[]).filter(e=>e&&!(S.released&&e.key===echoKey(S.g&&S.g.name,S.released)));
-  return H.length?`<h2>${PI('🍃')} Echoes in the wild</h2>`+H.map(pastEchoHTML).join(''):''}
-function book(){
-  const e=E(),d=document.createElement('div');d.className='book';
-  d.innerHTML=`<button class="btn small ico" style="float:right" id="x" aria-label="Close">${PI('✕')}</button><h1 style="margin:0">${PI('📖')} Memory Book</h1>${obLock('bk')}${S.badges.includes('place')&&scUnlocked().length>1?`<button class="btn small" id="places">${PI('🌲')}<span class="lbl">Our places</span></button>`:''}${window.SongJar?`<button class="btn small" id="bkjar">🎵 <span class="lbl">Song Jar</span></button>`:''}
-  <div class="bkportrait">${svg(S.kind,S.g,'happy')}</div><b>${S.g.name}</b> — ${e.name}, ${e.title}<br><small>Quirk: ${S.g.quirk} · ${S.days} day(s) together</small>
-  ${S.keepsake?`<h2>Keepsakes</h2><span class="chip"${window.MusicFX?` data-snd="${FAMD().music.pet_motif}"`:''}>${PI(({songleaf:'🍂',songfeather:'💫'})[S.keepsake.type]||(FUI().keepsake||{}).emoji||'💫')}${S.keepsake.name}</span>`:''}
+  ${cards.length?cards.map((k,i)=>live?postcardHTML(k,i,true):postcardHTML(k,0,true,e)).join(''):(e.postcards||[]).map(p=>`<div class="postcard">${p}</div>`).join('')}</div>`}
+// Cohesion P1 Friends tab: one card per past Echo (its keepsake + its letters inside), plus the letters of this Echo once it has gone home
+function pastEchoesHTML(){histSync();deliverPastPostcards();const H=pastEchoes().map(e=>pastEchoHTML(e));
+  if(S.released&&((S.checkins||[]).some(k=>k.delivered)||(S.postcards||[]).length))H.push(pastEchoHTML({name:S.g.name,family:S.g.family,days:S.days,keepsake:S.keepsake,talents:S.talents,checkins:S.checkins,postcards:S.postcards},true));
+  return H.join('')}
+const bkDays=n=>`${n} day${n===1?'':'s'} together`;
+const bkList=L=>L.length<2?L.join(''):L.slice(0,-1).join(', ')+' and '+L[L.length-1];
+const bkTally=L=>{const m=new Map();L.forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m]};
+const bkTile=(ic,lb,n,at)=>`<span class="bktile"${at||''}>${ic}<span class="bktl">${lb}</span>${n>1?`<small>×${n}</small>`:''}</span>`;
+// Cohesion P1 (Dec 25): the Memory Book is 3 tabs. Us = this Echo only; Music = the music of the child (first song, Song Jar, Ancient Echoes,
+// Listening, tune stickers); Friends = past Echoes with their letters. Empty sections are left out (no "none yet").
+function book(tab){tab=typeof tab==='string'?tab:'us';   // tab: 'us' | 'music' | 'friends' (a click handler passes an event: Us)
+  const e=E(),d=document.createElement('div');d.className='book bk3';
+  const eib=S.eibSongs||{},tal=S.talents||[],bm=ours('bondMoments','songMoments'),song=bm[bm.length-1];
+  const keep=S.keepsake?[bkTile(PI(({songleaf:'🍂',songfeather:'💫'})[S.keepsake.type]||(FUI().keepsake||{}).emoji||'💫'),S.keepsake.name,1,window.MusicFX?` data-snd="${FAMD().music.pet_motif}"`:'')]:[];
+  const treas=keep.concat(bkTally(ours('treasures')).map(([s,n])=>bkTile(PI('💎'),s,n,window.MusicFX?' data-snd="run_treasure_1"':'')));
+  const foods=(S.tasted||ours('foods')).map(s=>{const f=foodByLabel(s),t=f?foodTaste(f):(s===S.g.fav?'favorite':'like');   // heart = favourite, star = love, leaf = not my favourite (never an X)
+    return bkTile(f?foodIcon(f):PI(s.split(' ')[0]),s.split(' ').slice(1).join(' ')+(t==='favorite'?PI('❤️'):t==='love'?PI('⭐'):t==='not_for_me'?PI('🍃'):''),1)});
+  const stick=bkTally(ours('stickers').filter(s=>!eib[s])).map(([s,n])=>bkTile(PI('🌟'),s,n,window.MusicFX?' data-snd="memory_pair_found"':''));
+  const mem=ours('memories').slice(-12).reverse();
+  const tunes=[...new Set((S.stickers||[]).filter(s=>eib[s]))];
+  const jar=window.SongJar?SongJar.load():null,jn=jar?[[(jar.myTunes||[]).length,'tune'],[(SongJar.jamSongs?SongJar.jamSongs(jar):[]).length,'jam'],[(jar.phrases||[]).length,'found tune']].filter(x=>x[0]).map(([n,w])=>n+' '+w+(n===1?'':'s')).join(' · '):'';
+  const sec=(t,body)=>body?`<h2>${t}</h2>${body}`:'';
+  const grid=L=>L.length?`<div class="bkgrid">${L.join('')}</div>`:'';
+  const friends=pastEchoesHTML();
+  const tabs=[['us','Us'],['music','Music']].concat(friends?[['friends','Friends']]:[]);
+  d.innerHTML=`<div class="bktop"><div class="bkhead">${obLock('bk')}<h1>${PI('📖')} Memory Book</h1><button class="btn small ico" id="x" aria-label="Close">${PI('✕')}</button></div>
+  <div class="bktabs" role="tablist">${tabs.map(([k,l],i)=>`<button type="button" class="bktab${i?'':' on'}" role="tab" aria-selected="${i?'false':'true'}" data-bktab="${k}">${l}</button>`).join('')}</div></div>
+  <section class="bkpane" data-bkpane="us">
+  <div class="bkcard"><div class="bkportrait">${svg(S.kind,S.g,'happy')}</div><div class="bkwho"><b>${S.g.name}</b><span>${e.name}, ${e.title}</span>${S.g.quirk?`<span>Quirk: ${S.g.quirk}</span>`:''}<span>${bkDays(S.days||1)}</span>${tal.length?`<span class="bkgood">${PI('✨')}Good at ${bkList(tal)}</span>`:''}</div></div>
+  ${song?`<div class="bkrow bmom">${PI('✨')}<span class="bkrt"><b>Our song</b><small>${BondUp.NAMES[song.to]||'Our song grew!'}</small></span><button class="btn small" data-replay="${S.bondMoments.indexOf(song)}">Replay</button></div>`:''}
+  ${sec('Treasures',grid(treas))}
+  ${sec('Foods we tried',grid(foods))}
+  ${S.kind?`<h2>Our ${FUI().homeTitle}</h2><div class="homebook">${homeProp('book')}</div>`:''}
+  ${sec('Stickers',grid(stick))}
+  ${mem.length?`<h2>Things we figured out</h2>${mem.map((s,i)=>`<div class="chip bkmem"${i>2?' hidden':''}>${s}</div>`).join('')}${mem.length>3?'<button type="button" class="btn small bkmore" id="bkmore">More</button>':''}`:''}
+  </section>
+  <section class="bkpane" data-bkpane="music" hidden>
   ${S.firstSong?`<h2>${(wuLine('wu_book_title')||{text:'Our first song'}).text}</h2><button class="bkfirst" id="bkfirst" aria-label="${(wuLine('wu_book_title')||{text:'Our first song'}).text}">${(S.firstSong.notes||[]).slice(0,2).map((s,j)=>`<i class="wunote" style="left:${j?77:53}px;top:13px;width:12px;height:12px;--c:${window.EchoBack?EchoBack.colOf(EchoBack.nameOf(S.firstSong.fam,s)):0}"></i>`).join('')}${(S.firstSong.ticks||[]).map((t,j,a)=>`<i class="wusp wumark" style="left:${50+j*(a.length>4?11:15)}px;top:44px;width:14px;height:6px;background-position:${t>=12?-14:0}px 0"></i>`).join('')}</button>`:''}
-  ${window.Missions&&Missions._init&&Missions.hasTab()?`<p><button class="msntab" id="msntab" aria-label="Listening"></button> Listening</p>`:''}
+  ${jar?`<button type="button" class="bkjar" id="bkjar">${window.PIXEL?PIXEL.icon('songjar'):'🎵'}<span class="bkrt"><b>Song Jar</b><small>${jn||'Your tunes and jams live here'}</small></span></button>`:''}
+  ${sec('Tune stickers',grid(tunes.map(s=>`<button type="button" class="bktile eibchip" data-eibsong="${s}">${PI('🎵')}<span class="bktl">${s}</span></button>`)))}
   ${ancSection()}
-  <h2>Stickers</h2>${S.stickers.map(s=>(S.eibSongs||{})[s]?`<button class="chip eibchip" data-eibsong="${s}">${PI('🎵')}${s}</button>`:`<span class="chip"${window.MusicFX?' data-snd="memory_pair_found"':''}>${PI('🌟')}${s}</span>`).join('')||'<i>none yet</i>'}
-  <h2>Talents</h2>${S.talents.map(s=>`<span class="chip"${window.MusicFX?' data-snd="care_pet_sparkle"':''}>${PI('✨')}${s}</span>`).join('')||'<i>none yet</i>'}
-  <h2>Foods discovered</h2>${S.foods.map(s=>{const f=foodByLabel(s),t=f?foodTaste(f):(s===S.g.fav?'favorite':'like');   // heart = favourite, star = love, leaf = not my favourite (never an X)
-    return `<span class="chip">${f?foodIcon(f):PI(s.split(' ')[0])}${s.split(' ').slice(1).join(' ')}${t==='favorite'?PI('❤️'):t==='love'?PI('⭐'):t==='not_for_me'?PI('🍃'):''}</span>`}).join('')||'<i>none yet</i>'}
-  ${S.kind?`<h2>Our ${FUI().homeTitle}</h2><div class="homebook">${homeProp('book')}</div>${S.dig&&S.dig.games?`<p class="digline">${GG().digLabel}: ${S.dig.best||0} rows · best ${Math.max(0,...Object.values((S.best&&S.best.dig)||{}).map(o=>o.score||0))} points</p>`:''}`:''}
-  ${(S.bondMoments||[]).length?`<h2>${PI('✨')} Song moments</h2>`+S.bondMoments.map((m,i)=>`<div class="chip bmom">Our song grew! ${BondUp.NAMES[m.to]} · day ${m.day||1} <button class="btn small" data-replay="${i}">Replay</button></div>`).join(''):''}
-  <h2>Treasures</h2>${S.treasures.map(s=>`<span class="chip"${window.MusicFX?' data-snd="run_treasure_1"':''}>${PI('💎')}${s}</span>`).join('')||'<i>none yet</i>'}
-  <h2>Things we figured out</h2>${S.memories.slice(-12).map(s=>`<div class="chip">${s}</div>`).join('')||'<i>none yet</i>'}
-  ${(S.wild||[]).length&&!(S.echoHistory||[]).length?`<h2>${PI('🍃')} Friends in the wild</h2>`+S.wild.map(w=>`<p class="mline">${w.name} · ${w.family||''} · ${'★'.repeat(Math.max(1,Math.min(9,w.stage||1)))}</p>`).join(''):''}
-  ${pastEchoesHTML()}
-  ${S.checkins&&S.checkins.some(k=>k.delivered)?`<h2>${PI('🖼️')} Letters from the wild</h2>`+S.checkins.filter(k=>k.delivered).map((k,i)=>postcardHTML(k,i,true)).join(''):S.postcards&&S.postcards.length?'<h2>Letters from the wild</h2>'+S.postcards.map(p=>`<div class="postcard">${p}</div>`).join(''):''}`;
+  ${window.Missions&&Missions._init&&Missions.hasTab()?`<p class="bkrow"><button class="msntab" id="msntab" aria-label="Listening"></button> Listening</p>`:''}
+  </section>
+  ${friends?`<section class="bkpane" data-bkpane="friends" hidden><h2>${PI('🍃')} Echoes in the wild</h2>${friends}</section>`:''}`;
   SFX('ui_panel_open');SCR().appendChild(d);try{lvModal()}catch(e){}obWireLock(null);d.querySelector('#x').onclick=()=>{SFX('ui_back');d.remove();setTimeout(lvModal,50)};
-  const pl=d.querySelector('#places');if(pl)pl.onclick=scPicker;
+  const showTab=k=>{d.querySelectorAll('[data-bktab]').forEach(x=>{const on=x.dataset.bktab===k;x.classList.toggle('on',on);x.setAttribute('aria-selected',on?'true':'false')});
+    d.querySelectorAll('[data-bkpane]').forEach(p=>p.hidden=p.dataset.bkpane!==k);d.scrollTop=0};
+  d.querySelectorAll('[data-bktab]').forEach(t=>t.onclick=()=>{SFX('ui_tap');showTab(t.dataset.bktab)});if(d.querySelector(`[data-bktab="${tab}"]`))showTab(tab);
+  {const mb=d.querySelector('#bkmore');if(mb)mb.onclick=()=>{d.querySelectorAll('.bkmem[hidden]').forEach(x=>x.hidden=false);mb.remove()}}
+  {const jb=d.querySelector('#bkjar');if(jb)jb.onclick=()=>{d.remove();openSongJar(()=>book('music'))}}   // the Song Jar; closing it comes back to the Music tab
   d.querySelectorAll('[data-replay]').forEach(btn=>btn.onclick=()=>{const m=S.bondMoments[+btn.dataset.replay];d.remove();playBondUp(m.from,m.to,false)});
   ancWire(d);{const t=d.querySelector('#msntab');if(t)t.onclick=()=>Missions.page(SCR())}
   {const fb=d.querySelector('#bkfirst');if(fb)fb.onclick=()=>{const f=S.firstSong;if(f&&window.EchoBack)EchoBack.ready.then(()=>{const ms=EchoBack.playSong(f.fam,f.song);if(ms){fb.classList.add('playing');setTimeout(()=>fb.classList.remove('playing'),ms)}})}}   // Music School step 1
@@ -1443,14 +1461,15 @@ function gamesMenu(start){const G=gamesFor().filter(x=>x[2]!==echoBackGame);
   const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
   bk.innerHTML='<span class="lbl">Back</span>';ch.insertBefore(bk,hint);
   pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
-function musicMenu(start){const M=[];
-  const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)M.push(['🎵',e[1],()=>start(e[2])]);
-  if(window.JamPad)M.push(['🎹','Jam Pad',()=>start(jamPadGame)]);
-  if(window.Duet)M.push(['🎶',Duet.title,()=>start(duetGame)]);   // Wave 5.1: Duet with a Friend (3rd Music item, the Wave 3 limit)
-  if(window.Harmonies)M.push(['🌸',Harmonies.title,()=>start(harmoniesGame)]);   // Wave 6+: Harmonies (ear-training + harmony by ear)
-  if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar()]);
+function musicMenu(start){const M=[];   // [emoji, label, open, pixel icon]: every Music item has its own pixel icon (px/i_*.png)
+  const e=gamesFor().find(x=>x[2]===echoBackGame);if(e)M.push(['🎵',e[1],()=>start(e[2]),'echoback']);
+  if(window.JamPad)M.push(['🎹','Jam Pad',()=>start(jamPadGame),'jampad']);
+  if(window.Duet)M.push(['🎶',Duet.title,()=>start(duetGame),'duet']);   // Wave 5.1: Duet with a Friend (3rd Music item, the Wave 3 limit)
+  if(window.Harmonies)M.push(['🌸',Harmonies.title,()=>start(harmoniesGame),'harmonies']);   // Wave 6+: Harmonies (ear-training + harmony by ear)
+  if(window.SongJar)M.push(['♪','Song Jar',()=>openSongJar(),'songjar']);
   playChoices(M.map(x=>[x[0],x[1],null]),i=>M[i][2]());
   const ch=ov.querySelector('.choices');if(!ch)return;ch.classList.add('musiclist');
+  if(window.PIXEL)ch.querySelectorAll('.btn[data-i]').forEach(b=>{const m=M[+b.dataset.i],g=b.querySelector('.pxi');if(m&&g)g.outerHTML=PIXEL.icon(m[3])});
   const hint=ch.querySelector('.hint'),bk=document.createElement('button');bk.type='button';bk.className='btn playnav';bk.id='playback';
   bk.innerHTML='<span class="lbl">Back</span>';ch.insertBefore(bk,hint);
   pickTap(bk,null,()=>{ov.innerHTML='';playMenu(start)})}
@@ -1488,10 +1507,14 @@ function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.shor
 // Wave 6+: Harmonies. Gentle ear-training (Sing it back) and harmony by ear (Play harmony), in the family's own scale colour.
 function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
-  $('#quit').onclick=()=>{Harmonies.stop();endGame(false)};
+  let done=false;$('#quit').onclick=()=>{Harmonies.stop();endGame(done)};   // Cohesion P1: a finished round = Play credit + the warm goodbye line, like Echo It Back / Duet
   EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;Harmonies.start({gs,fam:FID(),lowfx:lowFx(),color:S.g.coat,
-    talk:(t,ms)=>talk(t,ms),react:e=>react(e)})})}
-function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');$('#quit').onclick=()=>{JamPad.stop();endGame(false)};JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),onDone:()=>{if($('#gs')!==gs)return;JamPad.stop();endGame(false)}})}
+    talk:(t,ms)=>talk(t,ms),react:e=>react(e),
+    onTurn:()=>{done=true;S.needs.play=clamp(S.needs.play+C.restore.play);save()}})})}
+function jamPadGame(initialInst){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
+    onNote:()=>{if(++notes%JAM_CREDIT===0&&notes<=3*JAM_CREDIT){S.needs.play=clamp(S.needs.play+C.restore.play);save()}},   // Cohesion P1: real jamming fills Play, like the turns in Duet
+    onDone:()=>{if($('#gs')!==gs)return;bye()}})}
+const JAM_CREDIT=12;   // Jam Pad: every 12 pad notes (up to 3 times) = one Play turn; leaving after at least 12 notes = a finished session
 let curGame=null;
 // Nov 3 (LIST #6): a game's minutes (gameShell -> endGame) cost rest + food (needs.js playCost)
 function endGame(finished){GT++;myMusicStop();if(window.BandJam)BandJam.stop();if(sess.gameT0){NeedsV2.playCost(S.needs,now()-sess.gameT0);sess.gameT0=0}if(finished)fwTick(null,curGame);if(sess.afterOneMore){sess.afterOneMore=0;save();home();return setTimeout(()=>{talk(B('after_one_more'),2600);setTimeout(fwTimeToGo,2700)},500)}if(window.NeedSelect)NeedSelect.pressures(S.needs,CID(),tod());if(finished){needMet('playful');S.needs.play=clamp(S.needs.play+C.restore.playFinish);if(window.SongJar&&['pairs','dig','stack','eib'].includes(curGame))SongJar.addNotes(2,curGame)}save();home();if(finished)talk(B('game_end'));maybeChat()}
@@ -1537,14 +1560,18 @@ function v2Count(gm,score,succ){mlReport(gm,succ);const A=GTU().AUTO_EASY,th=A[g
 const GLOW=[0,1].map(i=>{const im=new Image();im.src=`px/fx/glow${i}.png`;return im});
 function drawGlow(cx,x,y,t){const im=GLOW[lowFx()?0:(t/250|0)%2];if(im.complete&&im.naturalWidth)cx.drawImage(im,Math.round(x-20),Math.round(y-20))}
 function hudBest(gm,l){const b=bestGet(gm,l);return b?`<span class="g2hud" id="g2best"><i></i>${b}</span>`:''}
-const G2TITLE={run:['WHAT A RUN!','WHAT A GLIDE!'],dig:['WHAT A DEN!','WHAT A NEST!'],catch:['WHAT A CATCH!','WHAT A CATCH!'],stack:['WHAT A TOWER!','WHAT A SKY STAIR!']};
+// Cohesion P1: end-card headlines per family game (warm sentence case, like the rest of Echo); '_' = any other family
+const G2TITLE={run:{whimber:'What a glide!',tidelings:'What a glide!',glimmerlings:'What a ride!',_:'What a run!'},
+  dig:{slyte:'What a den!',whimber:'What a nest!',twitchel:'What a tumble!',cloverkin:'What a garden!',tidelings:'What a reef!',glimmerlings:'What a dig!',_:'What a build!'},
+  catch:{_:'What a catch!'},stack:{whimber:'What a sky stair!',_:'What a tower!'}};
+const g2Title=gm=>{const T=G2TITLE[gm]||{};return T[FID()]||T._||'What fun!'};
 function endCard(o){const gs=$('#gs');if(!gs||$('.g2card'))return;sess.afterGame=1;const fox=GROUND(),low=lowFx(),n=gameReward(o.t0);window.__g2rounds=n;
-  const bl=o.firstEver?'Our first best!':o.isBest?'NEW BEST!':`Best ${o.best}`;
+  const bl=o.firstEver?'Our first best!':o.isBest?'New best!':`Best ${o.best}`;
   const tn=o.tune||(o.runSong?Object.assign({label:'Hear your run',title:'My Run Song',bpm:108,min:4},o.runSong,{band:false}):null);   // Meadow Dash: replay + Save tune only
   const runSongHtml=tuneHTML(tn),unlockHtml=unlockHTML(o.jamUnlock);
   const mmOk=(o.game==='run'||o.game==='catch')&&window.SongJar&&SongJar.myMusicSource&&!!SongJar.myMusicSource(),mmOn=mmOk&&SongJar.myMusicOn();
   const mmHtml=mmOk?`<button type="button" class="g2mymusic${mmOn?' on':''}" id="g2mymusic" aria-pressed="${mmOn?'true':'false'}">🎶 My music</button>`:'';
-  gs.insertAdjacentHTML('beforeend',`<div class="g2card${low?' low':''}" role="dialog" aria-label="${G2TITLE[o.game][fox?0:1]}"><b>${G2TITLE[o.game][fox?0:1]}</b><div class="g2num"><span id="g2n">${o.score}</span> ${o.unit}</div><div class="g2bl${o.isBest||o.firstEver?' gold':''}">${bl}</div>${(o.extra||[]).map(x=>`<div class="g2x">${x}</div>`).join('')}${runSongHtml}${unlockHtml}${o.jarNotes||o.jarPhrase||(o.jarVoices&&o.jarVoices.length)?`<button type="button" class="g2jar" id="g2jar">🎵 +${o.jarNotes||0} Song Jar${o.jarPhrase?' · Found '+o.jarPhrase.title:''}${o.jarVoices&&o.jarVoices.length?' · New voice: '+o.jarVoices[0].label+'!':''}</button>`:''}${mmHtml}<div class="g2btns"><button class="btn" id="g2again">Play Again</button><button class="btn" id="g2done">Done</button></div></div>`);
+  gs.insertAdjacentHTML('beforeend',`<div class="g2card${low?' low':''}" role="dialog" aria-label="${g2Title(o.game)}"><b class="g2title">${g2Title(o.game)}</b><div class="g2num"><span id="g2n">${o.score}</span> ${o.unit}</div><div class="g2bl${o.isBest||o.firstEver?' gold':''}">${bl}</div>${(o.extra||[]).map(x=>`<div class="g2x">${x}</div>`).join('')}${runSongHtml}${unlockHtml}${o.jarPhrase||(o.jarVoices&&o.jarVoices.length)?`<button type="button" class="g2jar" id="g2jar">🎵 ${[o.jarPhrase?'Found '+o.jarPhrase.title+'!':'',o.jarVoices&&o.jarVoices.length?'New voice: '+o.jarVoices[0].label+'!':''].filter(Boolean).join(' · ')}</button>`:''}${mmHtml}<div class="g2btns"><button class="btn" id="g2again">Play Again</button><button class="btn" id="g2done">Done</button></div></div>`);
   {const cd=gs.querySelector('.g2card'),iv=setInterval(()=>{if(!cd.isConnected)return clearInterval(iv);const b=gs.querySelector('.bubble');if(!b||b.style.display==='none'||!b.textContent.trim())return;const s=cd.getBoundingClientRect().height/cd.offsetHeight||1,ov=b.getBoundingClientRect().bottom+4*s-cd.getBoundingClientRect().top;if(ov>0)cd.style.top=Math.min(gs.offsetHeight-cd.offsetHeight-4,cd.offsetTop+ov/s)+'px'},150)}   // the closing line never covers the results card: a long line nudges the card down
   SFXm('run_finale',{vol:.7});save();
   $('#g2done').onclick=()=>endGame(true);if($('#g2jar'))$('#g2jar').onclick=()=>openSongJar();
@@ -1722,7 +1749,7 @@ function catchGame(){
       if(e.type==='streak'){SFXm('run_treasure_5',{vol:.7});if(window.EchoBack){[0,2,4,6].forEach((st,k)=>setTimeout(()=>EchoBack.playNote(FID(),st,{vol:.55}),k*70))}line('catch_streak')}
       if(e.type==='land')SFX('run_tumble_boop',{vol:.5,gap:200});
       if(e.type==='end')finish()}
-    if(!cheered&&!firstEver&&best0>0&&g.n>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'NEW BEST!');SFXm('run_finale',{vol:.6})}}
+    if(!cheered&&!firstEver&&best0>0&&g.n>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'New best!');SFXm('run_finale',{vol:.6})}}
   function draw(){if(!document.getElementById('cc'))return;cx.clearRect(0,0,180,300);if(g2ok(IM.bg))cx.drawImage(IM.bg,0,-20);if(g2ok(IM.canopy))cx.drawImage(IM.canopy,-8,6);const low=lowFx();
     for(const it of g.items){const im=it.gold?IM.gold:IM[ITEMS[it.id%4]],x=Math.round(it.x-8),y=Math.round(it.y-8);if(it.gold)drawGlow(cx,x+8,y+8,performance.now());if(g2ok(im))cx.drawImage(im,x,y,16,16)}
     g.lands.forEach((x,i)=>{const im=IM[ITEMS[i%4]];if(g2ok(im))cx.drawImage(im,Math.round(x-6),A.LINE+34,12,12)});
@@ -1752,8 +1779,8 @@ function catchGame(){
   function finish(){if(ended)return;ended=true;const n=g.n;v2Count('catch',n,CatchEngine.success(g));const r=bestPut('catch',level,n);
     if(n>=5)remember(`We caught ${n} ${G.units.catch}`,'catch_'+n);react('happy');setExpr('happy');
     g2Banner(gs,G.catchBanner);talk(B(r.isBest&&!firstEver?'catch_best':'catch_end',{n}),2400);
-    const jarAdd=window.SongJar?SongJar.addNotes(Math.max(1,Math.floor(n/3)+g.golds),'Berry Catch'):{added:0,unlockedVoices:[]};
-    let jarPh=null;if(window.SongJar&&(g.longest>=10||g.golds>=1)){const d=SongJar.discoverPhrase({source:'Berry Catch'});if(d.isNew)jarPh=d.phrase}
+    const jarAdd=window.SongJar?SongJar.addNotes(Math.max(1,Math.floor(n/3)+g.golds),(GG().titles||{}).catch||'Catch'):{added:0,unlockedVoices:[]};
+    let jarPh=null;if(window.SongJar&&(g.longest>=10||g.golds>=1)){const d=SongJar.discoverPhrase({source:GG().titles.catch});if(d.isNew)jarPh=d.phrase}
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({catchTotal:n,catchGolden:g.golds||0,catchBestStreak:g.longest||0}):{newlyUnlocked:[]};setTimeout(()=>{draw();stop();endCard({game:'catch',unit:G.units.catch,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`longest streak ${g.longest}`,`goldens ${g.golds}`],jarNotes:jarAdd.added,jarPhrase:jarPh,jarVoices:jarAdd.unlockedVoices,jamUnlock:jamRes.next||null,tune:{label:'Hear your streak',title:'My Catch Tune',steps:bestNotes.slice(0,8),bpm:112,band:true,min:4},onAgain:catchGame})},900)}
   const xOf=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(180,(e.clientX-r.left)*180/r.width))};   // LIST2 #4: edge to edge
   // C4 touch: the body follows ONE finger (the newest; other/stale pointer ids are ignored) and the target is re-aimed every frame from it.
@@ -1792,7 +1819,7 @@ function stackGame(){
       if(e.type==='place'&&window.MusicFX){const sn=MusicFX.stackNote(FID(),g.h-1);if(sn)nsp.push({col:sn.col,x:g.top+g.w,h:g.h,t0:performance.now()});if(e.trimL||e.trimR)MusicFX.stackSlide(FID(),g.h-1)}   // step 3: each layer a step up the ladder; a cut slides down
       if(e.type==='place'){stReact=6;stReactKind=(wasPerf||onBeat)?'excited':'happy';SFX('blocks_land',{vol:.6});if(e.trimL)bits.push({x:sx,w:e.trimL,wy:yOf(g.h)-cam,vy:1,a:1,t:8});if(e.trimR)bits.push({x:sx+w0-e.trimR,w:e.trimR,wy:yOf(g.h)-cam,vy:1,a:1,t:8})}
       if(e.type==='end'){plop={x:sx,w:w0,t:0};SFX('run_tumble_boop',{vol:.6});finish()}}
-    if(!cheered&&!firstEver&&best0>0&&g.h>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'NEW BEST!');SFXm('run_finale',{vol:.6})}}
+    if(!cheered&&!firstEver&&best0>0&&g.h>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'New best!');SFXm('run_finale',{vol:.6})}}
   function draw(){if(!document.getElementById('stc'))return;cx.clearRect(0,0,180,300);if(g2ok(IM.bg))cx.drawImage(IM.bg,0,-20);
     if(g2ok(IM.base))fox?cx.drawImage(IM.base,47,BASE+cam):cx.drawImage(IM.base,79,BASE+cam,22,8);
     g.layers.forEach((l,i)=>{if(i>0)layer(l.x,yOf(i-1),l.w,perf.has(i))});
@@ -2192,7 +2219,7 @@ function runGame(){
         pops.push({s:e.gold?'✨♪':'♪',x:58,y:g.y-52,t:1,c:'#FFD27A'});if(treN%4===0)say('*')}
       if(e.type==='burst'&&g.musical){happy=1.2;SFX('run_finale',{vol:.75});react('excited');
         let btxt='✨ 10-note burst!';
-        if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:'Meadow Dash'});
+        if(window.SongJar&&e.phrase){const d=SongJar.discoverPhrase({id:e.phrase.id,title:e.phrase.title,steps:e.phrase.steps,bpm:e.phrase.bpm,source:(GG().titles||{}).run||'Dash'});
           if(d.phrase){if(d.isNew)runPhrase=d.phrase;btxt=d.isNew?`✨ Found tune: ${d.phrase.title}!`:`✨ 10-note burst: ${d.phrase.title}!`}}
         burstBannerTxt=btxt;burstBannerT=2.6;pops.push({s:'✨10!',x:62,y:g.y-64,t:1.3,c:'#7BE0A8'})}
       if(e.type==='hit'&&g.musical){bumpN++;if(!silent)SFX('run_tumble_boop',{gap:350,vol:.45});giggle();pops.push({s:g.clover||g.glim?'oops!':g.tide?'bloop!':'boing!',x:54,y:g.y-46,t:.9,c:'#FFF4C8'})}
@@ -2214,13 +2241,13 @@ function runGame(){
       if(e.type==='cue'){const c=$('#rcue');if(c){c.classList.remove('on');void c.offsetWidth;c.classList.add('on')}}
       if(e.type==='end')finish()}
     if(!cheered&&!firstEver&&best0>0&&RunnerEngine.score(g)>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');happy=1.2;SFXm('run_finale',{vol:.7});react('excited');lastLine=-9;line('run_best',2200);
-      gs.insertAdjacentHTML('beforeend',`<div class="runbest">${PI('✨')}<span>NEW BEST!</span>${PI('✨')}</div>`);setTimeout(()=>{const b=$('.runbest');if(b)b.remove()},2200);
+      gs.insertAdjacentHTML('beforeend',`<div class="runbest">${PI('✨')}<span>New best!</span>${PI('✨')}</div>`);setTimeout(()=>{const b=$('.runbest');if(b)b.remove()},2200);
       if(!fox)S.hillStars=Math.min(12,(S.hillStars||0)+1)}}
   function finish(){if(ended)return;ended=true;const m=RunnerEngine.score(g),n=RunnerEngine.haul(g);rs.runs++;v2Count('run',m,RunnerEngine.success(g));
     const r=bestPut('run',level,m,n);if(r.isBest&&m>=50)remember(`Our longest run was ${m} m`,'run_best');if(n>=5)remember(`We found ${n} ${tre}s in one run`,'run_haul');
     react('happy');setExpr('happy');if(T('Sweet-Dream Lullaby')&&evening)setTimeout(()=>{setExpr('sleepy');talk(B('yawn'),1800)},1500);
     talk(B(r.isBest&&!firstEver?'run_end_best':'run_end',{dist:m}),2400);if(window.Music)setTimeout(()=>Music.duck(false),10);
-    const jarDrop=window.SongJar?SongJar.addNotes(Math.max(1,g.musical?g.notesCollected:n),'Meadow Dash'):{added:0,unlockedVoices:[]};
+    const jarDrop=window.SongJar?SongJar.addNotes(Math.max(1,g.musical?g.notesCollected:n),(GG().titles||{}).run||'Dash'):{added:0,unlockedVoices:[]};
     const extraLine=g.musical?`${g.notesCollected} note${g.notesCollected===1?'':'s'}${g.bursts?' · '+g.bursts+' burst'+(g.bursts===1?'':'s'):''}`:`${n} ${tre}${n===1?'':'s'}`;
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({dashBursts:g.bursts||0,dashBestDist:m}):{newlyUnlocked:[]};const runSong=g.musical&&runNotes.length>=4?{steps:runNotes.slice(0,24),bpm:108,fam:FID()}:null;setTimeout(()=>{stop();endCard({game:'run',unit:'m',score:m,was:r.was,best:Math.max(m,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[extraLine],jarNotes:jarDrop.added,jarPhrase:runPhrase,jarVoices:jarDrop.unlockedVoices,jamUnlock:jamRes.next||null,runSong,onAgain:runGame})},700)}
   function stop(){alive=false;document.removeEventListener('keydown',key);document.removeEventListener('keyup',keyup);if(pxOff){if(PX.fit)removeEventListener('resize',PX.fit);document.getElementById('screen').style.overflow=pxOff[0];document.getElementById('app').style.overflow=pxOff[1];pxOff=null}}

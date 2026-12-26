@@ -14,7 +14,7 @@ for(const f of fs.readdirSync(path.join(APP,'dialogue')).filter(f=>f.endsWith('.
 // 2) the song-grew moment
 global.window=global;require(path.join(APP,'bondup.js'));const B=global.BondUp;
 T(Object.values(B.NAMES).every(x=>!BOND.test(x)),'BondUp.NAMES are song stages: '+JSON.stringify(B.NAMES));
-T(JSON.stringify(B.NAMES)===JSON.stringify({2:'First notes',3:'Song growing',4:'Full song',5:'Ready to sing'}),'song stage names');
+T(JSON.stringify(B.NAMES)===JSON.stringify({2:'First notes',3:'Song growing',4:'Song in bloom',5:'Ready to sing'}),'song stage names');
 const bu=fs.readFileSync(path.join(APP,'bondup.js'),'utf8');T(/Our song grew!/.test(bu)&&!/'Closer!?'/.test(bu),'bond-up fallback title + aria-label = "Our song grew!"');
 // 3) visible literals in code (comments stripped)
 const strip=s=>s.replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[^:'"`\\])\/\/.*$/gm,'$1');
@@ -28,9 +28,9 @@ for(const f of FILES){const p=path.join(APP,f);if(!fs.existsSync(p))continue;con
   T(n===0,`${f}: no visible "bond"`)}
 // known spots from the LIST2 #10 scan (Kai, Oct 28) + this pass
 const G=fs.readFileSync(path.join(APP,'game.js'),'utf8');
-T(!/'Bond '/.test(G)&&/'Song '\+S\.bond\+' of 500'/.test(G),'top badge aria-label says "Song N of 500"');
-T(!/Bond moments/.test(G)&&/Song moments/.test(G),'Memory Book heading "Song moments"');
-T(!/Closer!/.test(G)&&/Our song grew! \$\{BondUp\.NAMES/.test(G),'Memory Book chip "Our song grew! <stage>"');
+T(!/'Bond '/.test(G)&&/el\.setAttribute\('aria-label','How am I\?'\)/.test(G),'top badge (heart meter) aria-label says "How am I?" (Cohesion P1: it opens How am I?, no raw numbers)');
+T(!/Bond moments/.test(G)&&/<b>Our song<\/b>/.test(G),'Memory Book row "Our song" (Cohesion P1: one row + Replay)');
+T(!/Closer!/.test(G)&&/BondUp\.NAMES\[song\.to\]\|\|'Our song grew!'/.test(G),'Memory Book "Our song" row names the stage (BondUp.NAMES)');
 T(!/\+60 bond|Short bond/.test(G),'dev panel buttons say song');
 T(!/Next bond stage/.test(fs.readFileSync(path.join(APP,'handheld.html'),'utf8')),'handheld dev button "Next song stage"');
 console.log(`no-bond: ${ok} ok, ${bad.length} failed`);process.exit(bad.length?1:0);

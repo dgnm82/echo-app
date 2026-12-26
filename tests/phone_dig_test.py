@@ -23,7 +23,7 @@ async def run(b,p,kind,low):
     await pg.wait_for_timeout(300);assert await pg.locator('.dgspark').count()==8 and await pg.locator('.dgprop').count()==0,'celebration (sparkles, no den/nest picture over the card)'
     await pg.wait_for_timeout(1500);card=await pg.inner_text('.g2card');print(kind,low,gi,card.replace('\n',' | '))
     assert ('DEN' if kind=='fox' else 'NEST') in card and 'rows' in card and 'level' in card,card
-    if gi==1:assert 'NEW BEST' in card,card
+    if gi==1:assert 'New best!' in card,card
     assert not BAD.search(await pg.inner_text('body')),'fail words'
     await pg.locator('.g2card button').last.click();await pg.wait_for_timeout(500)
   assert not errs,errs;await pg.close()

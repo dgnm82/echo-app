@@ -8,7 +8,7 @@ URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/'
 async def main():
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);errs=[]
-    for kind,name,title in (('fox','Pancake Tower','WHAT A TOWER'),('owl','Cloud Steps','WHAT A SKY STAIR')):
+    for kind,name,title in (('fox','Pancake Tower','What a tower!'),('owl','Cloud Steps','What a sky stair!')):
       pg=await b.new_page(**p.devices['iPhone 13']);pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('response',lambda r:r.status>=400 and errs.append('404 '+r.url))
       await pg.goto(URL);await pg.evaluate("localStorage.clear();localStorage.setItem('echo-nosetup','1')");await pg.reload()
       await pg.fill('#nick','Dani');await pg.click('#go');await pg.click('#bush' if kind=='fox' else '#tree');await pg.wait_for_timeout(3800)

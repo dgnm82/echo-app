@@ -39,7 +39,7 @@ function phraseFor(fam,pads,round){const F=F6(),m=F?F.motif(fam):[0,2,4],len=Mat
   if(round%2&&out.length>2)out.reverse();   // every other round, the phrase comes back down
   return out}
 function heldFor(fam,pads,round){const c=[0,4,2,5,1].map(x=>x).filter(s=>pads.includes(s));return c.length?c[round%c.length]:pads[0]}
-// api: {gs, fam, lowfx, color, talk(text,ms), react(e), onDone()}
+// api: {gs, fam, lowfx, color, talk(text,ms), react(e), onTurn()}   onTurn: a finished round (Play-need credit, like Echo It Back / Duet)
 function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx;
   const tok=++TOK,later=(ms,f)=>setTimeout(()=>{if(tok===TOK)f()},ms);
   const pads=EB.padsFor(fam,4).slice().sort((a,b)=>a-b);   // every basic note, from the start
@@ -75,6 +75,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const echoEl=()=>document.getElementById('cr');
   const seq=ev=>{const M=W.Music,h=M&&M.seq?M.seq(ev):null;if(h)SEQS.push(h);else ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000))};
   const cue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
+  const turnDone=()=>{round++;if(api.onTurn)try{api.onTurn()}catch(e){}};
   let mode=null,phase='pick',round=0,asked=[],answer=[],held=null,hints=false,lastBloom=null,gapT=null,cheerN=0,blooms=0,log=[];
   const pickLine=L=>L[(cheerN++)%L.length];
   function sparkle(size){spark.className='eibspark '+size;void spark.offsetWidth;spark.classList.add('go');setTimeout(()=>{spark.className='eibspark'},RM?500:900)}
@@ -115,7 +116,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     if(good){bloom();say(pickLine(r==='same'?COPY.same:COPY.close),2200);
       const harm=s=>F6()?F6().harmStep(fam,s,null):s+2;
       lastBloom={notes:asked.map(s=>({s,with:[harm(s)]}))};
-      return later(900,()=>{root.classList.add('duet');sing(lastBloom.notes,ask,()=>{root.classList.remove('duet');phase='done';round++;showActs(mine)},{keepPhase:'react'})})}
+      return later(900,()=>{root.classList.add('duet');sing(lastBloom.notes,ask,()=>{root.classList.remove('duet');phase='done';turnDone();showActs(mine)},{keepPhase:'react'})})}
     sparkle('small');api.react&&api.react('happy');say(pickLine(COPY.fresh),2000);
     later(1500,()=>{say(COPY.again,1800);sing(asked.map(s=>({s})),ask,()=>{phase='done';showActs(mine);nextBtn.hidden=false},{slow:true,soft:true,keepPhase:'react'})})}
   // ---- Play harmony
@@ -129,13 +130,13 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
       const third=F6()?F6().harmStep(fam,Math.max(held,s),null):Math.max(held,s)+2;
       const chord=[held,s].concat(third!==held&&third!==s&&pads.includes(third)?[third]:[]);
       lastBloom={chord,held,s};
-      return later(500,()=>chordBloom(chord,()=>{phase='done';round++;showActs([held,s])}))}
+      return later(500,()=>chordBloom(chord,()=>{phase='done';turnDone();showActs([held,s])}))}
     sparkle('small');api.react&&api.react('happy');
     if(s===held)say(COPY.sameNote,2200);else say(pickLine(COPY.other),2400);
     const sw=pads.filter(x=>sweet(fam,held,x)!=null).sort((a,b)=>Math.abs(a-held)-Math.abs(b-held))[0];
     lastBloom={chord:[held,sw!=null?sw:held],held,s:sw};
     later(700,()=>{EB.playNote(fam,held,{vol:.7});if(sw!=null)EB.playNote(fam,sw,{vol:.6});light(held,700);if(sw!=null)light(sw,700);
-      later(1400,()=>{phase='done';round++;showActs(null);againBtn.hidden=false;nextBtn.hidden=false;saveBtn.hidden=true})})}
+      later(1400,()=>{phase='done';turnDone();showActs(null);againBtn.hidden=false;nextBtn.hidden=false;saveBtn.hidden=true})})}
   function chordBloom(chord,done){const my=++singing;const e=echoEl();if(e)e.classList.add('eibsing');
     const ev=[];
     chord.forEach((s,i)=>ev.push({t:.05+i*.16,fn:w=>{if(my!==singing)return null;const p=EB.playNote(fam,s,{vol:.7,when:w});cue(w,()=>light(s,900));return p}}));

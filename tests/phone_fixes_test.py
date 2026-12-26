@@ -53,7 +53,7 @@ async def main():
       check(await bondup(pg,3,380),f'{tag}: celebration banner shown')
       h=await pg.evaluate(HEARTS);print(tag,'hearts',h)
       check(h and h['n']==5 and h['cls']==['on','on','on','new','off'],f'{tag}: 5-heart row, hearts 1-3 filled, heart 4 new, heart 5 empty: {h and h["cls"]}')
-      check(h and not any(w in h['text'] for w in ('Full song','First notes','Song growing','Ready to sing')),f'{tag}: no stage words on the banner: {h and h["text"]!r}')
+      check(h and not any(w in h['text'] for w in ('Song in bloom','Full song','First notes','Song growing','Ready to sing')),f'{tag}: no stage words on the banner: {h and h["text"]!r}')
       check(h and 'bond' not in h['text'].lower() and 'secret' not in h['text'].lower(),f'{tag}: no banned words on the banner')
       check(h and h['anim'][3]=='bupop' and all(a=='none' for i,a in enumerate(h['anim']) if i!=3),f'{tag}: only the new heart animates: {h and h["anim"]}')
       await pg.wait_for_timeout(1800)

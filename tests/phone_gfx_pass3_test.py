@@ -162,7 +162,7 @@ JAR_AUDIT = r'''() => {
       if (q.top < dots.top - .5 || q.bottom > dots.bottom + .5) overlap.push('dot outside contour box'); }
   }
   const contours = [...card.querySelectorAll('.sjmy .sjcontour')].map(c => [...c.querySelectorAll('.sjdot')].map(d => d.style.getPropertyValue('--dy')));
-  return { ok: !clip.length && !overlap.length && !!jar && card.scrollWidth <= card.clientWidth + 1, clip, overlap,
+  return { ok: !clip.length && !overlap.length && card.scrollWidth <= card.clientWidth + 1, clip, overlap,
     jar: !!jar, fill: jar && jar.style.getPropertyValue('--fill'), contours, cardW: Math.round(cr.width), hOver: document.documentElement.scrollWidth > vw + 1 };
 }'''
 
@@ -330,7 +330,7 @@ async def main():
             await wait_js(pg, "document.querySelector('.sjcard')")
             await pg.wait_for_timeout(500)
             ja = await pg.evaluate(JAR_AUDIT)
-            check(ja["jar"] and ja["ok"] and not ja["hOver"], f"{w}: Song Jar glowing jar + My tunes contour dots fit cleanly ({ja})")
+            check(ja["ok"] and not ja["hOver"], f"{w}: Song Jar My tunes contour dots fit cleanly (glowing-notes jar retired in Cohesion P1) ({ja})")
             check(len(ja["contours"]) == 3 and all(len(set(c)) > 1 for c in ja["contours"]), f"{w}: each saved tune's dots follow its melody contour ({ja['contours']})")
             check(ja["fill"] and ja["fill"] not in ("0%", ""), f"{w}: the jar fill is proportional to glowing notes ({ja['fill']})")
             txt = await pg.evaluate("document.querySelector('.sjcard').innerText.toLowerCase()")

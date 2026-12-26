@@ -76,13 +76,13 @@ async def main():
         await pg.wait_for_timeout(100)
       assert seen,'banner'
       await pg.wait_for_timeout(1400);card=await pg.inner_text('.g2card');print(kind,card.replace('\n',' '))
-      assert 'WHAT A CATCH' in card and 'Again' in card and 'Done' in card,card
+      assert 'What a catch!' in card and 'Again' in card and 'Done' in card,card
       assert await pg.evaluate("__g2rounds")==3 and await pg.evaluate("__echo.state.bond")>b0
       if kind=='fox':await pg.screenshot(path='/workspace/shots/games-v2/catch-card.png')
       # Again: a second game, beat the best -> NEW BEST
       await pg.click('#g2again');await pg.wait_for_selector('#cc',timeout=5000);await pg.wait_for_timeout(400)
       await pg.evaluate("__catch.n=Math.max(1,(__echo.state.best.catch[__catch.level]||{score:0}).score)+2;__catchFinish()")
-      await pg.wait_for_selector('.g2card',timeout=5000);card=await pg.inner_text('.g2card');assert 'NEW BEST' in card,card
+      await pg.wait_for_selector('.g2card',timeout=5000);card=await pg.inner_text('.g2card');assert 'New best!' in card,card
       await pg.click('#g2done');await pg.wait_for_timeout(500)
       if kind=='fox':
         await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());const s=__echo.state;s.lowfx=true;s.needs.rest=100;s.catchLevel='bigkid'");

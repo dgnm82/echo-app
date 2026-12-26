@@ -289,3 +289,41 @@
 .sjjplay.on{background:linear-gradient(#FFF1B8,#FFD166);box-shadow:0 1px 0 #B88424,inset 0 0 0 1px #C9942A}
 .sjjopen{background:linear-gradient(#EFE9FF,#D8CCFF);box-shadow:0 1px 0 #9C88D6}
 .sjjitem.playing .sjph-wrap,.sjjitem.playing .sjjacts{background:#FFF9E6}
+/* Cohesion P1 (Dec 25): Memory Book in 3 tabs (Us / Music / Friends) with compact 3-across grids; the grown-ups lock is pinned in the
+   top-left corner of a sticky header (close button top-right), so it never floats mid-page */
+#screen .book.bk3{padding:0 6px 10px!important}
+#screen .book .bktop{position:sticky;top:0;z-index:3;margin:0 -6px;padding:4px 6px 4px;background:#FFF6E6;border-bottom:1px solid #EBD7BC}
+#screen .book .bkhead{display:flex;align-items:center;gap:4px}
+#screen .book .bkhead h1{flex:1;min-width:0;margin:0;font-size:var(--toy-fs-h)!important;line-height:var(--toy-lh-h)}
+#screen .book .bkhead .oblock.bk{position:relative!important;float:none;flex:none;width:var(--toy-tap);height:var(--toy-tap);margin:0;right:auto;top:auto;border-radius:50%;background:#FFFDF7;box-shadow:0 2px 0 var(--toy-cream-lip)}
+#screen .book .bktabs{display:flex;gap:3px;margin-top:4px}
+#screen .book .bktab{flex:1;min-width:0;min-height:var(--toy-tap);padding:0 4px;border:0;border-radius:var(--toy-r-pill);background:var(--toy-off);color:var(--toy-off-ink);font-family:var(--toy-font);font-size:var(--toy-fs-body);font-weight:600;box-shadow:0 2px 0 var(--toy-off-lip);cursor:pointer}
+#screen .book .bktab.on{background:var(--toy-gold);color:var(--toy-ink);box-shadow:0 2px 0 var(--toy-gold-lip)}
+#screen .book [hidden]{display:none!important}
+#screen .book .bkcard{display:flex;align-items:center;gap:6px;margin-top:6px}
+#screen .book .bkcard .bkportrait{flex:none;margin:0}
+#screen .book .bkwho{display:flex;flex-direction:column;gap:1px;min-width:0;font-size:var(--toy-fs-small);line-height:var(--toy-lh-small)}
+#screen .book .bkwho span{font-size:var(--toy-fs-small);line-height:var(--toy-lh-small)}
+#screen .book .bkwho b{font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);font-weight:600}
+#screen .book .bkgood{display:flex;align-items:center;gap:2px;margin:0;color:#7A5AC8}
+#screen .book .bkgood .pxi{width:8px;height:8px;background-size:8px 8px}
+#screen .book .bkgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+#screen .book .bktile{display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0;margin:0;padding:3px 2px;border:0;border-radius:var(--toy-r-chip);background:#fff;box-shadow:inset 0 0 0 1px #E8D9B5;color:var(--toy-ink);font-family:var(--toy-font);font-size:7.5px;line-height:9px;text-align:center}
+#screen .book .bktile .bktl{display:block;max-width:100%;font-size:8px;line-height:10px;overflow-wrap:break-word}
+#screen .book .bktile .bktl .pxi{width:8px;height:8px;background-size:8px 8px;vertical-align:-1px}
+#screen .book .bktile small{font-size:7px;line-height:8px;color:#7A5AC8}
+#screen .book .bktile[data-snd]::after,#screen .book button.bktile::after{margin:0}
+#screen .book .bkrow{display:flex;align-items:center;gap:4px;margin:6px 0 0;padding:3px 5px;border-radius:var(--toy-r-chip);background:#fff;box-shadow:inset 0 0 0 1px #E8D9B5}
+#screen .book .bkrt{flex:1;display:flex;flex-direction:column;min-width:0;text-align:left}
+#screen .book .bkrt small{font-size:7.5px;line-height:9px;color:#6E5B8E}
+#screen .book .bkjar{display:flex;align-items:center;gap:5px;width:100%;margin:6px 0 0;padding:4px 6px;border:0;border-radius:var(--toy-r-card);background:linear-gradient(#FFF8DC,#FFE29E);box-shadow:0 2px 0 var(--toy-gold-lip);color:var(--toy-ink);font-family:var(--toy-font);font-size:var(--toy-fs-body);cursor:pointer}
+#screen .book .chip{display:inline-flex;margin:1px;padding:2px 5px;border:0;border-radius:var(--toy-r-chip);background:#fff;box-shadow:inset 0 0 0 1px #E8D9B5;font-size:var(--toy-fs-small);line-height:var(--toy-lh-small)}
+#screen .book .chip.bkmem{display:block;margin:2px 0}
+#screen .book .bkmore{margin-top:3px}
+#screen .book .pastecho{margin:4px 0;padding:5px;border-radius:var(--toy-r-card);background:#fff;box-shadow:inset 0 0 0 1px #E8D9B5}
+#screen .book .pastecho .mline{margin:0 0 2px}
+/* Song Jar: Sparkle Notes arrive as a surprise gift (no counter, no note names) */
+.sjgift{background:linear-gradient(#FFFDF2,#FFF1C9)!important;margin-top:6px}
+.sjgift-t{font-size:8px;line-height:10px;text-align:center;color:#3B2C59}
+/* game end cards: a warm sentence-case headline in the toy font (was ALL CAPS) */
+#screen .g2card b.g2title{font-family:var(--toy-font);font-size:var(--toy-fs-h);line-height:var(--toy-lh-h);font-weight:700;color:#C9773A}

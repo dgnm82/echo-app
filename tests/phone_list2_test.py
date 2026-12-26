@@ -91,8 +91,8 @@ async def main():
       await pg.screenshot(path=f'{OUT}/item9_sitting_{name}.png')
       await pg.wait_for_timeout(8500);await home()
       # ---- #10 no "bond" on screen: How am I? panel, Memory Book, top badge label
-      await T('#how',400);txt=await pg.evaluate("document.querySelector('.howpanel').innerText");check('bond' not in txt.lower() and 'Song' in txt,tag+' How am I? panel: '+txt.replace('\n',' '))
-      lab=await pg.evaluate("document.getElementById('bond').getAttribute('aria-label')");check(lab.startswith('Song '),tag+' badge label '+lab)
+      await T('#bond',400);txt=await pg.evaluate("document.querySelector('.howpanel').innerText");check('bond' not in txt.lower() and 'Song' in txt,tag+' How am I? panel: '+txt.replace('\n',' '))
+      lab=await pg.evaluate("document.getElementById('bond').getAttribute('aria-label')");check('bond' not in lab.lower() and lab=='How am I?',tag+' badge label '+lab)   # Cohesion P1: the heart meter opens How am I?
       await home()
       if name=='phone':
         # ---- #5 Pairs by sound: the Listen! round (Wave 4 replaced the old alike / sound-only stages); an open card is the note card, a pair shows its picture
