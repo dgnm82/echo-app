@@ -76,7 +76,7 @@ async def main():
         await pg.wait_for_timeout(100)
       assert seen,'banner'
       await pg.wait_for_timeout(1400);card=await pg.inner_text('.g2card');print(kind,card.replace('\n',' '))
-      assert 'What a catch!' in card and 'Again' in card and 'Done' in card,card
+      assert 'What a catch!' in card and 'Play again' in card and 'Done' in card,card
       assert await pg.evaluate("__g2rounds")==3 and await pg.evaluate("__echo.state.bond")>b0
       if kind=='fox':await pg.screenshot(path='/workspace/shots/games-v2/catch-card.png')
       # Again: a second game, beat the best -> NEW BEST

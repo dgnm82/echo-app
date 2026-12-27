@@ -217,10 +217,17 @@ async def bye_part(b):
     for _ in range(3):
       await pg.evaluate("Alive.log.length=0;document.getElementById('overlay').innerHTML=''");await T(pg,'#rest',150)
       if await pg.locator('#bye').count():break
-    await pg.evaluate("""(()=>{const T='Tip: tap the buttons below to care for '+__echo.state.g.name;window.__tipSeen=[];const t0=Date.now();
-      document.getElementById('bye').addEventListener('click',()=>{[600,1800,5000,9000].forEach(ms=>setTimeout(()=>__echo.tip(T),ms));
-        window.__tipW=setInterval(()=>{const e=document.getElementById('toast');if(e.classList.contains('on'))__tipSeen.push((Date.now()-t0)+' '+e.textContent)},50)},{once:true,capture:true})})()""")
-    await pg.locator('#bye').click();await pg.wait_for_timeout(700)
+    for _try in range(3):
+      if not await pg.locator('#bye').count():
+        await pg.evaluate("Alive.log.length=0;document.getElementById('overlay').innerHTML=''");await T(pg,'#rest',150)
+      await pg.evaluate("""(()=>{const b=document.getElementById('bye');if(!b)return;const T='Tip: tap the buttons below to care for '+__echo.state.g.name;window.__tipSeen=[];const t0=Date.now();
+        b.addEventListener('click',()=>{[600,1800,5000,9000].forEach(ms=>setTimeout(()=>__echo.tip(T),ms));
+          window.__tipW=setInterval(()=>{const e=document.getElementById('toast');if(e.classList.contains('on'))__tipSeen.push((Date.now()-t0)+' '+e.textContent)},50)},{once:true,capture:true})})()""")
+      try:
+        await pg.locator('#bye').click(timeout=5000);break
+      except Exception:
+        if _try==2:raise
+    await pg.wait_for_timeout(700)
     if band=='7-8':await pg.screenshot(path=f'{SHOT}/03_bye_wave.png')
     if band=='7-8':
       await pg.wait_for_timeout(1300)   # the line is up and the 0.6 s / 1.8 s tips have fired

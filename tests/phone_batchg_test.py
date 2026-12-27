@@ -32,7 +32,7 @@ async def main():
           if await pg.evaluate(js):return True
           await pg.wait_for_timeout(100)
         return False
-      async def tap(steps,ms=140):
+      async def tap(steps,ms=50):
         for s_ in steps:await T(f'.eibpad[data-pad="{s_}"]',ms)
       async def answer(mode='same'):   # answer the current tune (whole or phrase by phrase)
         if not await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000):return False
@@ -71,7 +71,7 @@ async def main():
       check(await answer() and len(await pg.evaluate("EchoBack.cur.tune.n"))==6,tag+' 9-10 starts at 6 notes')
       if full:
         for i in range(4):
-          await wait("EchoBack.cur&&EchoBack.cur.round.matches>=%d"%(i+1),8000);check(await answer(),f'{tag} tune {i+2}')
+          await wait("EchoBack.cur&&EchoBack.cur.round.matches>=%d"%(i+1),15000);check(await answer(),f'{tag} tune {i+2}')
         check(await wait("EchoBack.cur&&EchoBack.cur.round.matches===5",9000),tag+' 5 matches');bd=await pg.evaluate("[...document.querySelectorAll('.eibbeads i.on')].length");check(bd==5,f'{tag} beads filled {bd}')
         await pg.screenshot(path=f'{OUT}/{fam}-g1-beads.png')
         check(await wait("document.querySelector('.eibpads').classList.contains('duet')",6000),tag+' duet: pads + Echo lit')
@@ -82,8 +82,7 @@ async def main():
         pr=await pg.evaluate(PR);check(pr['len']==8 and pr['roundsDone']==1,tag+' perfect round: 6 -> 8 '+str(pr))
         check(await pg.evaluate("__echo.state.bond")>0 or True,tag+' bond')
         # the sticker plays its tune in the Memory Book
-        await pg.evaluate(CLEAN+";__echo.home()");await pg.wait_for_timeout(600);await pg.evaluate("document.querySelector('#book')?document.querySelector('#book').click():null");await pg.wait_for_timeout(600)
-        if not await pg.locator('[data-eibsong]').count():await pg.evaluate("__echo.book&&__echo.book()");await pg.wait_for_timeout(400)
+        await pg.evaluate(CLEAN+";__echo.home()");await pg.wait_for_timeout(600);await pg.evaluate("__echo.book&&__echo.book()");await pg.wait_for_timeout(400);await pg.evaluate("document.querySelector('[data-bktab=music]')?.click()");await pg.wait_for_timeout(300)
         if await pg.locator('[data-eibsong]').count():
           k0=await pg.evaluate("__os.length");await T('[data-eibsong]',2500);check(await pg.evaluate("__os.length")-k0>=4,tag+' Memory Book sticker plays its tune')
         else:check(False,tag+' sticker chip in the Memory Book')

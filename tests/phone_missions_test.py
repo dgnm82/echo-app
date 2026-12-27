@@ -57,7 +57,7 @@ async def main():
     await pg.evaluate("__msn.home()");await pg.wait_for_timeout(700)
     check(not await pg.locator('.msnask').count(),'asked once per session')
     # Listening page from the Memory Book (touch)
-    await T(pg,'#book',500);await T(pg,'#msntab',500)
+    await T(pg,'#book',500);await T(pg,'[data-bktab="music"]',300);await T(pg,'#msntab',500)
     pgtxt=await pg.evaluate("document.querySelector('.msnpage').textContent")
     check(await pg.locator('.msnpage img[src*="bubble_found"]').count()==1 and await pg.locator('.msnpage img[src*="listen_next"]').count()==1,'Listening page: found bubble + one next row')
     check(not re.search(r'\d',pgtxt),'Listening page has no counts: '+pgtxt.strip())

@@ -40,7 +40,7 @@ async def main():
       await pg.evaluate("CONFIG.livingSpeed=1")
       # 'Our places' picker opens with the place badge (bond 140): travel home
       await pg.evaluate("__echo.state.bond=300;__echo.state.badges.push('place');__echo.home()");await pg.wait_for_timeout(500);await pg.evaluate(CLEAN)
-      await pg.click('#book');await pg.wait_for_timeout(300);await pg.click('#places');await pg.wait_for_timeout(300);await pg.screenshot(path=f'{OUT}/scene-{sp}-our-places.png')
+      await pg.click('#places');await pg.wait_for_timeout(300);await pg.screenshot(path=f'{OUT}/scene-{sp}-our-places.png')
       n=await pg.locator('.places .place').count();assert n==3,n
       await pg.locator('.places .place').first.click();await pg.wait_for_timeout(1200);assert await pg.evaluate("__echo.scene.cur")==home
       # a nap always goes home

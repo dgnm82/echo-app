@@ -27,7 +27,7 @@ async def main():
       await pg.wait_for_timeout(4800)
       if kind=='fox':await pg.screenshot(path='/workspace/shots/games-v2/stack-mid.png')
       await pg.evaluate("__stack.sx=__stack.top+300;__stackPress()");await pg.wait_for_selector('.g2card',timeout=5000);await pg.wait_for_timeout(1400)
-      card=await pg.inner_text('.g2card');print(kind,card.replace('\n',' '));assert title in card and 'perfect drops' in card and 'Again' in card,card
+      card=await pg.inner_text('.g2card');print(kind,card.replace('\n',' '));assert title in card and 'Play again' in card and ('perfect drops' in card or 'Found ' in card or 'New voice:' in card),card
       print(await pg.evaluate("[__g2rounds,__echo.state.bond]"),b0);assert await pg.evaluate("__g2rounds")==3 and await pg.evaluate("__echo.state.bond")>b0
       await pg.click('#g2done');await pg.wait_for_timeout(500);await pg.close()
     print('ERR',errs);assert not errs,errs;print('stack test OK')

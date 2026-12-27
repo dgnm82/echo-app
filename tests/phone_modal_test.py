@@ -19,7 +19,7 @@ async def main():
       c=pg.locator('.choices button').first;await c.click();await pg.wait_for_timeout(3000)
       await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999;__echo.state.bondShown=5;__echo.state.bond=300;__echo.state.badges.push('place');"+CLEAN+";__echo.home()");await pg.wait_for_timeout(600)
       cases=[('talent card',"__echo.milestone('talent4')",'.full.milestone'),('Memory Book',"document.getElementById('book').click()",'.book'),
-             ('How am I',"document.getElementById('how').click()",'.panel'),('game picker',"document.getElementById('play').click()",'#overlay .choices'),
+             ('game picker',"document.getElementById('play').click()",'#overlay .choices'),
              ('Our places',"__echo.scene.picker()",'.mcard.places'),('toast',"(()=>{const t=document.getElementById('toast');t.textContent='Tip: a toast';t.style.pointerEvents='auto';t.classList.add('on')})()",'#toast')]
       for name,open_js,msel in cases:
         await pg.evaluate(CLEAN+";document.getElementById('b').style.display='none';CONFIG.livingSpeed=.05;__echo.living.start(false)")

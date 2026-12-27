@@ -42,7 +42,12 @@ async def main():
     ctx,pg=await to_origin(b,p,errs,reqs)
     check(await pg.locator('#orvid').count()==1 and await pg.locator('.orfamcard').count()==0,'A: the Magic Window opens first (camera-first Origin)')
     check((await pg.inner_text('#orcamask')).strip()==band('ui_or_cam_ask','7-8'),'A: ask copy is the 7-8 line (Phase B: one 7-8 dialogue band, even for a new 5-6 child)')
-    check((await pg.inner_text('#orcamhint')).strip()==band('ui_or_cam_hint','7-8'),'A: hint copy is the 7-8 line (one band)')
+    hint=''
+    for _ in range(30):
+      hint=(await pg.inner_text('#orcamhint')).strip()
+      if hint==band('ui_or_cam_hint','7-8'):break
+      await pg.wait_for_timeout(100)
+    check(hint==band('ui_or_cam_hint','7-8'),f'A: hint copy is the 7-8 line (one band) (got {hint!r})')
     await pg.wait_for_timeout(1500);live=await pg.evaluate("(()=>{const v=document.getElementById('orvid');return !!(v&&v.srcObject&&v.srcObject.getTracks().some(t=>t.readyState==='live'))})()")
     check(live,'A: the fake camera stream is live in the window');await pg.locator('#screen').screenshot(path=f'{OUT}/a-window.png')
     pick_early=await pg.evaluate("(()=>{const p=document.getElementById('orpick'),m=document.getElementById('orcammiss'),r=document.getElementById('orretry');const vis=el=>!!(el&&!el.hidden&&el.offsetParent!==null);return {pick:vis(p),miss:vis(m),retry:vis(r)}})()")
