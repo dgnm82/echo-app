@@ -82,6 +82,14 @@ async def layout_ok(pg,tag,what):
   check(not d['titleClip'],f'{tag}: {what} top bar text is not clipped ({d["titleClip"]})')
   check(not BANNED.search(d['text'] or ''),f'{tag}: {what} copy is child-safe')
   return d
+PAIRS_ART=r"""(async()=>{const e=document.getElementById('gexplain');if(!e)return null;const art=e.querySelector('.gxart'),cs=[...e.querySelectorAll('.gxart .gxpcard')],ar=art.getBoundingClientRect();
+  const cards=await Promise.all(cs.map(async c=>{const r=c.getBoundingClientRect(),bg=getComputedStyle(c).backgroundImage,m=/url\(["']?([^"')]+)["']?\)/.exec(bg),src=m?m[1]:'';
+    const im=await new Promise(res=>{if(!src)return res({nw:0,nh:0});const i=new Image();i.onload=()=>res({nw:i.naturalWidth,nh:i.naturalHeight});i.onerror=()=>res({nw:0,nh:0});i.src=src});
+    return {w:Math.round(r.width),h:Math.round(r.height),nw:im.nw,nh:im.nh,bg:src.replace(location.origin,''),mem:/px\/mem\//.test(src),pix:getComputedStyle(c).imageRendering==='pixelated',
+      in:r.left>=ar.left-1&&r.right<=ar.right+1&&r.top>=ar.top-1&&r.bottom<=ar.bottom+1}}));
+  const deck=((window.FAMILIES&&FAMILIES.of(__echo.state.kind))||{}).games||{},first=(deck.memoryDeck||[])[0];
+  return {joker:e.innerHTML.includes('\uD83C\uDCCF'),n:cs.length,cards,inside:cards.length>0&&cards.every(c=>c.in)&&art.scrollWidth<=art.clientWidth+1&&art.scrollHeight<=art.clientHeight+1,
+    match:!!first&&cards.length===2&&cards.every(c=>c.bg.endsWith('_'+first+'.png')),first}})()"""
 MUSIC=[('Harmonies','harmonies','harmonies_lesson_390.png'),('Echo It Back','echoback','echoback_lesson_390.png'),('Duet with a Friend','duet','duet_lesson_390.png'),('Jam Pad','jampad','jampad_lesson_390.png')]
 GAMES=[('run',"__echo.runGame()"),('pairs',"__echo.memoryGame()"),('catch',"__echo.catchGame()"),('dig',"__echo.linesGame()"),('stack',"__echo.stackGame()")]
 async def run(b,w,h):
@@ -199,6 +207,13 @@ async def run(b,w,h):
       check(ex and 'Hold to dig underground' in ex['t'],f'{tag}: Meadow Dash explainer uses the Howlings control ({ex and ex["t"]!r})')
       check(ex and ex['title'] and '0m' not in ex['title'],f'{tag}: Meadow Dash explainer title is the game name ({ex and ex["title"]!r})')
       await shot(pg,'game_explainer_dash_390.png',w)
+    if key=='pairs':
+      pc=await pg.evaluate(PAIRS_ART)
+      check(pc and not pc['joker'] and pc['n']==2,f'{tag}: Pairs explainer shows two real cards and no joker emoji ({pc})')
+      check(pc and len(pc['cards'])==2 and all(c['w']>0 and c['h']>0 and c['nw']>0 and c['nh']>0 and c['mem'] and c['pix'] for c in pc['cards']),f'{tag}: Pairs explainer cards are loaded pixel art with non-zero size ({pc and pc["cards"]})')
+      check(pc and len(pc['cards'])==2 and pc['cards'][0]['bg']==pc['cards'][1]['bg'] and pc['match'],f'{tag}: Pairs explainer shows a matching pair from this family deck ({pc and pc["cards"]})')
+      check(pc and pc['inside'],f'{tag}: Pairs explainer cards stay inside the art area ({pc})')
+      await shot(pg,'pairs_explainer_390.png',w)
     await layout_ok(pg,tag,key+' explainer')
     if await pg.locator('#gexplain .gxplay').count():await T(pg,'#gexplain .gxplay',200)
     check(not await pg.evaluate("!!document.getElementById('gexplain')"),f'{tag}: {key} Play! closes the explainer')

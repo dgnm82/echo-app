@@ -457,6 +457,9 @@
 #gs .gexplain .gxart{display:flex;align-items:center;justify-content:center;gap:10px;height:54px;margin-bottom:6px;font-size:30px;line-height:1}
 #gs .gexplain .gxart i{font-style:normal}
 #gs .gexplain .gxart .gxa{image-rendering:pixelated;width:40px;height:40px;background-size:contain;background-repeat:no-repeat;background-position:center}
+/* Pairs explainer: real face-up Pairs cards (36x48 art) at a crisp 1.5x, with a soft warm lift */
+#gs .gexplain .gxart:has(.gxpcard){height:76px;gap:16px;margin:2px 0 8px}
+#gs .gexplain .gxart .gxpcard{display:block;flex:none;width:54px;height:72px;background-size:100% 100%;background-repeat:no-repeat;background-position:center;image-rendering:pixelated;filter:drop-shadow(0 2px 0 rgba(160,110,40,.35)) drop-shadow(0 3px 4px rgba(90,50,20,.18))}
 #gs .gexplain h3{margin:0 0 4px;font-size:17px;font-weight:600}
 #gs .gexplain p{margin:0 0 10px;font-size:15px;line-height:1.3;font-weight:500}
 #gs .gexplain .gxacts{display:flex;gap:8px;justify-content:center}

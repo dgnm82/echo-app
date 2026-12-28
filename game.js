@@ -1603,16 +1603,19 @@ function runHintCopy(){const G=GG(),fox=G.runnerKind==='jump',f=FID();
   if(f==='tidelings')return 'Hold to swim up, let go to drift down!';
   if(f==='glimmerlings')return 'Tap to bounce, and hold to glide!';
   return 'Tap to hop over bumps and catch music notes!'}
+// Pairs explainer: two matching face-up cards from the current family Pairs deck (same art the board shows), not a generic card emoji
+function pairsExplainerArt(){const deck=GG().memoryDeck||[],it=String(deck[0]||'back').replace(/[^a-z0-9_]/g,''),src='px/mem/'+SPR()+'_'+it+'.png';
+  return '<i class="gxpcard" style="background-image:url('+src+')"></i><i class="gxpcard" style="background-image:url('+src+')"></i>'}
 const EXPLAIN={
   run:{art:'<i>🏃</i><i>♪</i>',text:()=>runHintCopy()},
-  pairs:{art:'<i>🃏</i><i>🃏</i>',text:()=>'Flip two cards to find a match! In Listen mode, match by sound.'},
+  pairs:{art:pairsExplainerArt,text:()=>'Flip two cards to find a match! In Listen mode, match by sound.'},
   catch:{art:'<i>🧺</i><i>🍓</i>',text:()=>'Slide or tap left and right to catch falling treats and notes!'},
   dig:{art:'<i>⛏️</i><i>✨</i>',text:()=>'Tap the glowing spots to dig up treasures and notes!'},
   stack:{art:'<i>🧱</i><i>⬆️</i>',text:()=>'Tap when the block lines up to stack as high as you can!'}};
 function showExplainer(id,replay){const gs=$('#gs'),X=EXPLAIN[id];if(!gs||!X)return;gs.querySelectorAll('.gexplain').forEach(e=>e.remove());
   const title=String((GG().titles||{})[id]||'How to play').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
   const el=document.createElement('div');el.className='gexplain';el.id='gexplain';el.dataset.game=id;
-  el.innerHTML='<div class="gxcard" role="dialog" aria-label="How to play"><div class="gxart" aria-hidden="true">'+X.art+'</div><h3>'+title+'</h3><p>'+X.text()+'</p><div class="gxacts"><button type="button" class="gxskip">Skip</button><button type="button" class="gxplay">Play!</button></div></div>';
+  el.innerHTML='<div class="gxcard" role="dialog" aria-label="How to play"><div class="gxart" aria-hidden="true">'+(typeof X.art==='function'?X.art():X.art)+'</div><h3>'+title+'</h3><p>'+X.text()+'</p><div class="gxacts"><button type="button" class="gxskip">Skip</button><button type="button" class="gxplay">Play!</button></div></div>';
   gs.appendChild(el);explainPause=true;
   const close=()=>{el.remove();explainPause=false};
   el.querySelector('.gxskip').onclick=close;el.querySelector('.gxplay').onclick=close;el.onclick=e=>{if(e.target===el)close()}}
