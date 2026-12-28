@@ -47,12 +47,28 @@ function gesture(){if(!wanted())return;if(TV.state==='idle'||(TV.state==='failed
   if(TV.state==='ready')start()}
 if(typeof W.addEventListener==='function')['pointerdown','touchend','keydown'].forEach(ev=>W.addEventListener(ev,gesture,{capture:true,passive:true}));
 const DUR={musicbox:1.0,marimba:.45,flute:.55};
+// voice ownership: _triggerAttack runs when the attack actually starts (synchronously or from Tone's clock), and pushes one
+// _activeVoices entry per note that got a voice, in note order. Hand each new entry to the next pending note of this synth.
+function ownVoices(s){if(s.__own)return s.__own;const own=s.__own={pending:[]},orig=s._triggerAttack;
+  s._triggerAttack=function(notes,time,vel){const n0=this._activeVoices.length;const r=orig.call(this,notes,time,vel);
+    const added=this._activeVoices.slice(n0);for(let i=0;i<notes.length;i++){const note=own.pending.shift();if(!note)continue;const e=added[i];
+      if(!e){note.end=true;continue}   // dropped: maxPolyphony exceeded
+      note.entry=e;if(note.stopAt!=null)releaseOwn(note,note.stopAt)}
+    return r};
+  return own}
+function releaseOwn(note,when){const e=note.entry;if(!e||e.released)return;e.released=true;try{e.voice.triggerRelease(when)}catch(_){}}
 // synthNote(voiceId,midi,o): returns a Promise of {stop} like the old synth, or null when the engine is not ready (caller falls back)
 function synthNote(voiceId,midi,o){o=o||{};const s=TV.synths[voiceId];if(TV.state!=='ready'||!s)return null;const c=ctx();if(!c)return null;
   try{const t0=Math.max(o.when!=null?o.when:0,c.currentTime+.005),f=440*Math.pow(2,((midi||60)-69)/12);
     const dur=Math.max(.08,o.dur||DUR[voiceId]||.6),vel=Math.max(.05,Math.min(1,(o.vol==null?.5:o.vol)*1.5));
-    s.triggerAttackRelease(f,dur,t0,vel);TV.played[voiceId]=(TV.played[voiceId]||0)+1;
-    let off=false;return Promise.resolve({stop(){if(off)return;off=true;try{s.triggerRelease(f)}catch(e){}}})}
+    // Each note keeps its own PolySynth voice. Tone's triggerAttackRelease / triggerRelease(pitch) pair a release with the oldest
+    // unreleased voice of that pitch, not with the note that scheduled it, so an earlier same-pitch note that was stopped early
+    // (EchoBack's 3-voice cap) or given a different duration leaves a release that cuts a newer repeat of the same note short.
+    const own=ownVoices(s),note={entry:null,end:null,stopAt:null};
+    own.pending.push(note);
+    s.triggerAttack(f,t0,vel);TV.played[voiceId]=(TV.played[voiceId]||0)+1;
+    s.context.setTimeout(()=>{note.end=true;releaseOwn(note,t0+dur)},Math.max(0,t0+dur-s.context.now()));
+    return Promise.resolve({stop(when){if(note.end)return;note.end=true;const w=when!=null?when:c.currentTime;if(note.entry)releaseOwn(note,w);else note.stopAt=w}})}
   catch(e){TV.errors++;return null}}
 // native(): the native AudioNode Echo's recorded notes connect to (null = not ready, caller keeps the old output)
 function native(){if(TV.state!=='ready'||!TV.input)return null;try{return TV.input.input||TV.input}catch(e){return null}}
