@@ -1045,7 +1045,8 @@ function gcDismiss(e){const b=$('#b');if(!b||!b.classList.contains('gamecall')||
 function talk(t,ms){const b=$('#b');if(!b||!t)return;bubArm(b);let o=typeof t==='string'?{text:t}:t;if(o.expr)setExpr(o.expr);if(o.react)react(o.react);
   if(!o.text){if(o.gesture&&window.Alive)Alive.act(o.gesture);return}   // P5 act-out only: no bubble, the gesture plays
   if(window.Alive)Alive.onTalk(o);   // D1 say-do + B1 slow blink on love lines
-  b.style.display='block';b.textContent=o.text;b.classList.toggle('soft',o.voice==='soft');if(o.caption){const c=document.createElement('small');c.className='cap';c.textContent=o.caption;b.appendChild(c)}b.style.animation='none';void b.offsetWidth;b.style.animation='';bubSync();say(o.text,o.expr,o.voice==='soft');clearTimeout(talk.t);talk.at=now();talk.long=!!(ms&&ms>=60000);b.classList.add('tapnext');if(window.Dialogue)Dialogue.band=(S&&S.ageBand)||'7-8';
+  b.style.display='block';b.textContent=o.text;b.classList.toggle('soft',o.voice==='soft');if(o.caption){const c=document.createElement('small');c.className='cap';c.textContent=o.caption;b.appendChild(c)}b.style.animation='none';void b.offsetWidth;b.style.animation='';bubSync();if(!o.quiet)say(o.text,o.expr,o.voice==='soft');clearTimeout(talk.t);   // quiet: bubble only, no Echo chirp (Harmonies keeps its notes clear)
+  talk.at=now();talk.long=!!(ms&&ms>=60000);b.classList.add('tapnext');if(window.Dialogue)Dialogue.band=(S&&S.ageBand)||'7-8';
   {const gc=!talk.long&&callKind(o)==='call';b.classList.toggle('gamecall',gc);if(gc)document.addEventListener('pointerdown',gcDismiss,true)}
   talk.t=setTimeout(()=>{if(b){b.style.display='none';b.classList.remove('tapnext','gamecall')}if(o.expr&&S&&S.kind&&$('#cr'))setExpr(baseExpr())},talk.long?ms:bubMs(o,ms))}
 function baseExpr(){const m=mood();return m==='sleep'?'sleepy':m==='happy'?'happy':'neutral'}
@@ -1575,7 +1576,7 @@ function echoBackGame(mode,opts){if(!window.EchoBack)return;gameShell(EchoBack.t
 // localStorage echo-dev-lessons = '1' ('0' turns them off anywhere), like the warm-up hook, so the older phone suites keep their flow.
 function lessonsOn(){let f=null;try{f=localStorage.getItem('echo-dev-lessons')}catch(e){}if(f==='1')return true;if(f==='0')return false;return typeof navigator!=='undefined'&&!navigator.webdriver&&typeof document!=='undefined'}
 const LESSONS={
-  harmonies:{text:"I'll hold one note. Tap other notes while I hold it to hear which ones blend together! When one sounds sweet, tap Pick this one!"},
+  harmonies:{text:"Listen to my note! Then tap another note to hear it with mine. When they sound sweet together, tap Pick this one!"},
   echoback:{text:"First listen to my tune, then tap the same glowing pads back to me!"},
   duet:{text:"I'll play a little line, then you answer with any notes you like. We're making a song together!"},
   jampad:{text:"Tap a beat, add a bass, then add a melody. They loop together!",steps:['🥁 Beat','🎸 Bass','🎵 Melody']}};

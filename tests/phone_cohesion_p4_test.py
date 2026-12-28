@@ -92,40 +92,82 @@ async def run(b,w,h):
   pg.on('response',lambda r:r.status>=400 and miss.append(f'{r.status} {r.url}'))
   await meet(pg)
 
-  # ---- 1. Harmonies: sustained hold, preview, Pick this one!
+  # ---- 1. Harmonies: given note once (no drone), two-note preview chord, Pick this one! with the chord unmasked
+  # Harmonies audio fix (Dec 27): log every note (EchoBack.playNote), drone, oscillator and Echo chirp with timestamps.
+  await pg.evaluate("""(()=>{window.__alog=[];const L=(k,d)=>__alog.push(Object.assign({k,t:Math.round(performance.now())},d));
+    const pn=EchoBack.playNote;EchoBack.playNote=function(f,s,o){L('note',{s,vol:o&&o.vol!=null?o.vol:1});return pn.apply(this,arguments)};
+    const d=Sound.drone;Sound.drone=function(){L('drone',{});return d.apply(this,arguments)};
+    const os=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){L('osc',{});return os.apply(this,arguments)};
+    const bs=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(){const st=(new Error().stack||'');if(st.includes('chirp'))L('chirp',{});return bs.apply(this,arguments)};
+  })()""")
+  take="(()=>{const a=__alog;__alog=[];return a})()"
+  await pg.evaluate("__alog=[]")   # only Harmonies audio from here on
   await open_music(pg,'Harmonies')
   check(await pg.evaluate("!!document.getElementById('mlesson')"),f'{tag}: Harmonies visit 1 shows the mini-lesson')
   check(await pg.evaluate("Harmonies.cur.mode==='harmony'"),f'{tag}: Harmonies lesson opens on the live Play harmony pads')
+  lt=await pg.evaluate("(document.getElementById('mlesson')||{}).innerText||''")
+  check('hold' not in lt.lower(),f'{tag}: mini-lesson no longer says Echo holds the note ({lt!r})')
   await shot(pg,'harmonies_lesson_390.png',w)
   await layout_ok(pg,tag,'Harmonies lesson')
   if await pg.locator('#mlesson .mlgot').count():await T(pg,'#mlesson .mlgot',200)
   check(await wait(pg,"Harmonies.cur.mode==='harmony'&&Harmonies.cur.phase==='child'",8000),f'{tag}: Play harmony reaches the child turn')
-  st=await pg.evaluate("({holding:Harmonies.cur.holding,drone:Sound.droneOn,badge:(document.querySelector('.echonote')||{}).textContent,held:Harmonies.cur.held,ring:!!document.querySelector('#harm .eibpad.held')})")
-  check(st['holding'] is True and st['drone'] is True,f'{tag}: Echo holds a sustained note ({st})')
-  check(st['badge']=="Echo's note" and st['ring'],f'{tag}: held pad shows the Echo\'s note badge and ring ({st})')
-  pads=await pg.evaluate("Harmonies.cur.pads");held=st['held']
+  await pg.wait_for_timeout(2500)   # idle while the child thinks
+  idle=await pg.evaluate(take)
+  notes=[e for e in idle if e['k']=='note' and e['vol']>=0.9]
+  st=await pg.evaluate("({holding:Harmonies.cur.holding,drone:Sound.droneOn,badge:(document.querySelector('.echonote')||{}).textContent,held:Harmonies.cur.held,ring:!!document.querySelector('#harm .eibpad.held'),hear:!document.getElementById('harmagain').hidden&&document.getElementById('harmagain').textContent,bubble:(document.getElementById('b')||{}).textContent})")
+  held=st['held']
+  check(st['holding'] is True and st['drone'] is False,f'{tag}: given note is marked but no drone is running ({st})')
+  check(len(notes)==1 and notes[0]['s']==held,f'{tag}: round start sings the given note once ({notes})')
+  check(not [e for e in idle if e['k']=='drone'] and not await pg.evaluate('Sound.droneOn'),f'{tag}: (a) no drone starts during the round ({[e for e in idle if e['k']=='drone']})')
+  after=[e for e in idle if notes and e['t']>notes[-1]['t']+50 and e['k'] in ('note','chirp','drone') and not (e['k']=='note' and e['vol']<=0.45)]   # the soft family colour hello (vol .45) can land here while the lesson is open
+  check(not after,f'{tag}: (a) silence while idle between taps: nothing sounds after the given note ({after})')
+  check(st['badge']=="Echo's note" and st['ring'],f'{tag}: given pad shows the Echo\'s note badge and ring ({st})')
+  check(st['hear'] and 'Hear my note' in st['hear'],f'{tag}: Hear my note button is offered during the child turn ({st})')
+  check('hold' not in (st['bubble'] or '').lower(),f'{tag}: child-turn prompt no longer says Echo holds the note ({st["bubble"]!r})')
+  await pg.evaluate("document.getElementById('harmagain').click()");await pg.wait_for_timeout(1400)
+  rp=await pg.evaluate(take)
+  check([e['s'] for e in rp if e['k']=='note']==[held] and not [e for e in rp if e['k']=='chirp'],f'{tag}: Hear my note replays the given note alone ({rp})')
+  pads=await pg.evaluate("Harmonies.cur.pads")
   others=[s for s in pads if s!=held]
-  await tap_pad(pg,held)
+  await tap_pad(pg,held);await pg.wait_for_timeout(300)
   same=await pg.evaluate("({phase:Harmonies.cur.phase,prev:Harmonies.cur.previewNote,pick:document.getElementById('harmpick').hidden})")
   check(same['phase']=='child' and same['prev'] is None,f'{tag}: tapping Echo\'s own note does not end the turn ({same})')
-  await tap_pad(pg,others[0]);await tap_pad(pg,others[1])
+  await pg.evaluate(take)
+  await tap_pad(pg,others[0]);await pg.wait_for_timeout(250)
+  p1=await pg.evaluate(take)
+  await tap_pad(pg,others[1]);await pg.wait_for_timeout(1400)
+  p2=await pg.evaluate(take)
+  for s_,ev in ((others[0],p1),(others[1],p2)):
+    ns=[e for e in ev if e['k']=='note']
+    check(sorted(e['s'] for e in ns)==sorted([held,s_]) and len(ns)==2 and max(e['t'] for e in ns)-min(e['t'] for e in ns)<=30,f'{tag}: (b) tapping pad {s_} plays the given note {held} and the tapped note together ({ns})')
+    check(len(set(e['vol'] for e in ns))==1,f'{tag}: (b) the two preview notes are balanced ({ns})')
+    check(not [e for e in ev if e['k'] in ('chirp','drone','osc')],f'{tag}: (b) no Echo reaction audio overlaps the preview chord ({[e for e in ev if e["k"]!="note"]})')
   pv=await pg.evaluate("({phase:Harmonies.cur.phase,tried:Harmonies.cur.tried,prev:Harmonies.cur.previewNote,pick:!document.getElementById('harmpick').hidden,label:document.getElementById('harmpick').innerText,holding:Harmonies.cur.holding,drone:Sound.droneOn})")
   check(pv['phase']=='child' and len(pv['tried'])>=2,f'{tag}: tapping 2 pads previews them without ending the turn ({pv})')
   check(pv['pick'] and 'Pick this one!' in pv['label'],f'{tag}: Pick this one! appears after a try ({pv})')
-  check(pv['holding'] and pv['drone'],f'{tag}: held note keeps sounding while the child tries notes ({pv})')
+  check(pv['holding'] and not pv['drone'],f'{tag}: given pad stays marked and no drone sounds while the child tries notes ({pv})')
   await layout_ok(pg,tag,'Harmonies preview')
   await shot(pg,'harmonies_hold_preview_390.png',w)
+  pick=pv['prev']
+  await pg.evaluate(take)
   await T(pg,'#harmpick',400)
   check(await wait(pg,"Harmonies.cur.phase==='done'||Harmonies.cur.phase==='react'",6000),f'{tag}: Pick this one! locks in the pick')
   lk=await pg.evaluate("({holding:Harmonies.cur.holding,drone:Sound.droneOn,played:Harmonies.cur.log.filter(x=>x.mode==='harmony'&&'played' in x).length})")
-  check(lk['holding'] is False and lk['drone'] is False and lk['played']>=1,f'{tag}: held note stops cleanly on lock-in ({lk})')
-  await wait(pg,"Harmonies.cur.phase==='done'",8000)
-  # start another hold then leave
+  check(lk['holding'] is False and lk['drone'] is False and lk['played']>=1,f'{tag}: given-note mark clears cleanly on lock-in ({lk})')
+  await wait(pg,"Harmonies.cur.phase==='done'",8000);await pg.wait_for_timeout(600)
+  le=await pg.evaluate(take)
+  ln=[e for e in le if e['k']=='note' and e['vol']>=0.5]
+  check(held in [e['s'] for e in ln] and pick in [e['s'] for e in ln],f'{tag}: (c) Pick this one! plays the harmony chord with the given note and the pick ({ln})')
+  t_first=min([e['t'] for e in ln] or [0])
+  chord=[e for e in ln if e['t']<=t_first+30]
+  check(len(chord)>=2 and len(set(e['vol'] for e in chord))==1,f'{tag}: (c) the locked chord notes start together at one balanced volume ({chord})')
+  check(not [e for e in le if e['k'] in ('chirp','drone','osc')],f'{tag}: (c) no Echo reaction chirp or drone overlaps the locked harmony chord ({[e for e in le if e["k"]!="note"]})')
+  # start another round then leave
   if await pg.locator('#harmnext').count() and await pg.evaluate("!document.getElementById('harmnext').hidden"):
     await T(pg,'#harmnext',200)
     await wait(pg,"Harmonies.cur&&Harmonies.cur.phase==='child'",8000)
   await T(pg,'#quit',500)
-  check(await pg.evaluate("!Sound.droneOn && !window.Harmonies.cur"),f'{tag}: leaving Harmonies stops the held note')
+  check(await pg.evaluate("!Sound.droneOn && !window.Harmonies.cur"),f'{tag}: leaving Harmonies leaves no drone running')
 
   # ---- 2. music mini-lessons
   for label,key,shotname in MUSIC:

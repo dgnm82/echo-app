@@ -37,3 +37,8 @@
 /* The in-flow bubble adds ~5px above Echo on 1-line turns; on 375x667 the bloom state (Hear it again / Next / Save tune) then pushed the
    pad block 1.4px past the bottom. Trim the pad block's bottom padding in Harmonies so every state ends above the bottom edge. */
 #gs.eibgame.harmgame .eibpads{padding-bottom:3px}
+
+/* Harmonies audio fix (Dec 27): "Hear my note" shows during the Play harmony turn beside "Pick this one!". Keep both on one row
+   (and a little more compact) so on 375x667 the note pads stay fully on screen. */
+#gs.eibgame .harmroot .harmacts:has(> #harmpick:not([hidden])){flex-wrap:nowrap}
+#gs.eibgame .harmroot .harmacts:has(> #harmpick:not([hidden])) > .harmbtn{padding:3px 8px;font-size:8.5px}
