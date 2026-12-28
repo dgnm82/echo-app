@@ -256,7 +256,7 @@ function bleedLayers(){const sc=document.getElementById('screen'),app=document.g
   [...app.querySelectorAll('*'),...sc.querySelectorAll(':scope>canvas.bondup')].forEach(e=>{if(e.closest('.book,.full,.top,.dock,.choices'))return;const cv=e.tagName==='CANVAS';if(cv&&(e.matches('.den-motes,.wx-layer,.wx-sky,.g3season,[class*=mfx]')||!e.width))return;   // weather particles (rain/snow/fog/storm), the weather sky wash (.wx-sky) and the pass-3 seasonal atmosphere canvas (.g3season) are overlays, not the scene background: they must not switch the bleed to flat mode
     const r=e.getBoundingClientRect();if(r.width<sr.width*.9||r.height<sr.height*(cv?.5:.25))return;
     const c=getComputedStyle(e),tint=e.classList.contains('den-tint');if(c.visibility==='hidden'||c.display==='none'||+c.opacity===0||(!cv&&!tint&&c.backgroundImage==='none'))return;
-    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,fg:e.classList.contains('den-l4'),ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity})});return L}
+    L.push({cv:cv?(e._bars||e):null,tint:tint?c.backgroundColor:null,fg:e.classList.contains('den-l4'),ext:e.id==='sc'||!!e.closest('#sc'),x:(r.left-sr.left)/s,y:(r.top-sr.top)/s,w:r.width/s,h:r.height/s,bi:c.backgroundImage,bs:c.backgroundSize,bp:c.backgroundPosition,bc:c.backgroundColor,op:+c.opacity,node:e})});return L}
 // L4 foreground corner canopies are overhangs cut by the top edge of the 180x320 art. On short screens that edge hides behind the header, so they read as
 // canopy hanging in from above. On tall screens the den top (8px above the wrap, which starts 57px above #sc) drops below the header, and the overhangs show
 // whole as leafy chunks floating in the top corners, apart from the trees. Then leave them out (the DOM plane is clipped the same way, pixel.css .px-l4cut).
@@ -299,6 +299,16 @@ function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
 function wxBleedSig(){const k=document.querySelector('canvas.wx-sky'),f=document.querySelector('#sc>canvas.wx-layer');if(!k&&!f)return '';
   const r=(k||f).getBoundingClientRect(),tick=f?Math.floor(Date.now()/450):0;   // front weather drifts, so the margin copy refreshes a few times a second
   return '|wx'+(k?k.className:'')+','+(f?f.className:'')+','+Math.round(r.top)+','+Math.round(r.left)+','+tick}
+// The sky wash is painted in its own place in the layer order (right above L0), never over the finished picture: the den planes are
+// 196 px wide, so the left tree reaches into the side margins, and a wash laid over the finished bleed drew a tinted strip across its canopy.
+function wxBleedSky(g,E){const sc=document.getElementById('screen'),k=document.querySelector('canvas.wx-sky');if(!sc||!k)return;const sr=sc.getBoundingClientRect(),s=E.s||1;
+  const r=k.getBoundingClientRect(),x=Math.round(E.ox+(r.left-sr.left)/s),y=Math.round(E.oy+(r.top-sr.top)/s),w=Math.round(r.width/s),h=Math.round(r.height/s);
+  if(!(w>0&&h>0))return;try{g.drawImage(k,x,y,w,h)}catch(e){return}
+  if(y>0)g.drawImage(k,0,0,k.width,1,x,0,w,y);
+  if(x>0)g.drawImage(k,0,0,1,k.height,0,y,x,h);
+  if(x+w<E.ew)g.drawImage(k,k.width-1,0,1,k.height,x+w,y,E.ew-x-w,h);
+  if(y>0&&x>0)g.drawImage(k,0,0,1,1,0,0,x,y);
+  if(y>0&&x+w<E.ew)g.drawImage(k,k.width-1,0,1,1,x+w,0,E.ew-x-w,y)}
 function wxBleedPaint(g,E){const sc=document.getElementById('screen');if(!sc)return;const sr=sc.getBoundingClientRect(),s=E.s||1;
   const put=(k,extend)=>{const r=k.getBoundingClientRect(),x=Math.round(E.ox+(r.left-sr.left)/s),y=Math.round(E.oy+(r.top-sr.top)/s),w=Math.round(r.width/s),h=Math.round(r.height/s);
     if(!(w>0&&h>0))return;try{g.drawImage(k,x,y,w,h)}catch(e){return}
@@ -308,7 +318,6 @@ function wxBleedPaint(g,E){const sc=document.getElementById('screen');if(!sc)ret
     if(x+w<E.ew)g.drawImage(k,k.width-1,0,1,k.height,x+w,y,E.ew-x-w,h);
     if(y>0&&x>0)g.drawImage(k,0,0,1,1,0,0,x,y);
     if(y>0&&x+w<E.ew)g.drawImage(k,k.width-1,0,1,1,x+w,0,E.ew-x-w,y)};
-  const k=document.querySelector('canvas.wx-sky');if(k)put(k,true);
   // Front weather (fog haze + banks, rain/storm dim) is clipped by #sc, so the narrow side margins stayed brighter than the meadow.
   // Copy that front canvas onto the bleed, then restore the bleed inside #sc so only the margins (and anything the front canvas covers outside #sc) change.
   const f=document.querySelector('#sc>canvas.wx-layer');if(!f)return;
@@ -318,7 +327,8 @@ function wxBleedPaint(g,E){const sc=document.getElementById('screen');if(!sc)ret
   put(f,false);   // never stretch the front canvas: its top row holds raindrops / flakes, and repeating them upward draws streaks
   if(cw>0&&ch>0)g.drawImage(keep,cx,cy,cw,ch,cx,cy,cw,ch)}
 function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;l4CutSync();bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh+wxBleedSig();
-  if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;L.forEach(l=>{if(!bleedPaint(g,l))ok=false});if(ok)BL.sig=sig;
+  if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;const wk=document.querySelector('canvas.wx-sky');let wkDone=false;   // the sky wash sits right above the L0 sky, under the vista, trees and props
+  L.forEach(l=>{if(wk&&!wkDone&&l.node&&(wk.compareDocumentPosition(l.node)&4)){wkDone=true;wxBleedSky(g,E,true)}if(!bleedPaint(g,l))ok=false});if(wk&&!wkDone)wxBleedSky(g,E,true);if(ok)BL.sig=sig;
   if(!L.length)return;
   // content box: first/last painted row & column through the screen's middle, then extend outward to the canvas edges
   const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+((VH+E.e)>>1);
