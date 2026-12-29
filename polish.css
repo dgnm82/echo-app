@@ -480,3 +480,26 @@
 /* New Echo confirmation: soft in-app card instead of a browser confirm */
 .mcard.newecho .mline{text-align:center}
 .mcard.newecho .btn{display:flex;width:100%;justify-content:center;align-items:center}
+
+/* ---- Dec 29: listening challenges. The card explains what to listen for and shows three clean, labelled example chips
+   (tap one to hear that sound). The ask shows clean labelled answer buttons instead of the tiny unlabelled icons. ---- */
+#sc .msncard .msnsoft{left:8px;top:30px;width:164px;padding:7px 7px 9px;gap:4px}
+#sc .msncard .msnhint{width:100%;text-align:center;color:var(--toy-ink);font-size:8px!important;line-height:10px!important;opacity:.86}
+#sc .msncard .msnex{display:flex;gap:4px;width:100%;justify-content:center}
+#sc .msnchip{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 1px 3px;border:0;border-radius:var(--toy-r-chip);background:linear-gradient(#FFFFFF,#FBEFD6);box-shadow:0 2px 0 #E2CFA6,inset 0 1px 0 #fff;color:var(--toy-ink);font-family:var(--toy-font);cursor:pointer;touch-action:manipulation;min-height:44px}
+#sc .msnchip:active{transform:translateY(1px);box-shadow:0 1px 0 #E2CFA6,inset 0 1px 0 #fff}
+#sc .msnchip.playing{background:linear-gradient(#FFF4D2,#FFD98A);box-shadow:0 2px 0 #D9A94E,0 0 0 1.5px #F2A33A,inset 0 1px 0 #fff}
+#sc .msnchip .msnsvg{width:28px;height:28px;display:block;pointer-events:none}
+#sc .msnchip .msnlab{font-size:7.5px!important;line-height:9px!important;font-weight:600;white-space:nowrap;pointer-events:none}
+#sc .msnchip .msnspk{position:absolute;right:2px;top:2px;width:8px;height:8px;color:#B58A45;pointer-events:none}
+#sc .msnchip.playing .msnspk{color:#C2622A;animation:msnspk .6s ease-in-out infinite alternate}
+@keyframes msnspk{to{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){#sc .msnchip.playing .msnspk{animation:none}}
+#sc .msnask .msnaskbox{left:4px;width:172px;top:58px;gap:5px}
+#sc .msnask .msnline.msnq{width:132px}
+#sc .msnask .msnrow{display:flex;gap:3px;width:172px;height:auto;justify-content:center}
+#sc .msnask .msnans{position:relative;left:auto!important;top:auto!important;flex:1 1 0;min-width:0;width:auto;height:auto;min-height:40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;padding:3px 0 3px;border-radius:7px;background:linear-gradient(#FFFFFF,#FBEFD6);box-shadow:0 2px 0 #C9B48A,inset 0 1px 0 #fff;color:var(--toy-ink);font-family:var(--toy-font)}
+#sc .msnask .msnans:active{transform:translateY(1px);background:linear-gradient(#FFF4D2,#FFE7B0)}
+#sc .msnask .msnans:active .msnsvg{transform:translateY(1px)}
+#sc .msnask .msnans .msnsvg{width:22px;height:22px;display:block;pointer-events:none}
+#sc .msnask .msnans .msnlab{font-size:6.5px!important;line-height:8px!important;font-weight:600;white-space:nowrap;pointer-events:none}

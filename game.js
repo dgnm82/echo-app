@@ -1080,7 +1080,8 @@ function choices(list,cb,opts){
 }
 // a tap anywhere outside an open choice list closes it (play, feed, hug, talk ...); that tap does nothing else (no scene tap, no button)
 function chDismiss(el,onDismiss){if(!el)return;let swallow=false;
-  const down=e=>{if(!el.isConnected)return off();if(el.contains(e.target))return;e.stopPropagation();e.preventDefault();swallow=true;off();document.addEventListener('click',eat,true);setTimeout(()=>document.removeEventListener('click',eat,true),600);
+  const down=e=>{if(!el.isConnected)return off();if(el.contains(e.target))return;if(e.target.closest&&e.target.closest('.msn'))return;   // Dec 29: a tap on a listening card / ask is for that card, not a dismissal
+    e.stopPropagation();e.preventDefault();swallow=true;off();document.addEventListener('click',eat,true);setTimeout(()=>document.removeEventListener('click',eat,true),600);
     if(ov.contains(el))ov.innerHTML='';onDismiss&&onDismiss()};
   const eat=e=>{if(!swallow)return;swallow=false;e.stopPropagation();e.preventDefault();document.removeEventListener('click',eat,true)};
   const off=()=>document.removeEventListener('pointerdown',down,true);setTimeout(()=>document.addEventListener('pointerdown',down,true),0)}
