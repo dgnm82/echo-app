@@ -207,13 +207,19 @@
 #gs.eibgame .eibpads{position:relative;left:auto;right:auto;bottom:auto!important;width:98%;flex:none;margin:0 auto;padding:6px 2px 6px;box-sizing:border-box;gap:2px;--w:min(25px,calc((100% - (var(--n,8) - 1) * 2px) / var(--n,8)))}
 #gs.eibgame .eibpads:not(.two){flex-wrap:nowrap}
 #gs.eibgame .eib.solpads .eibpads{padding-bottom:14px}
-#gs.eibgame .eibpads.two{display:grid;grid-template-columns:repeat(var(--pc,6),minmax(0,24px));justify-content:center;column-gap:3px;row-gap:14px;padding-top:8px}
+/* Dec 29: the 2-row pad grid left-aligned a shorter 2nd row (9 pads = 5 + 4). Flex-wrap with the box sized to exactly
+   --pc pads per row keeps the same columns, and justify-content:center centers the shorter row under the first. */
+#gs.eibgame .eibpads.two{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;column-gap:3px;row-gap:14px;padding-top:8px;width:calc(var(--pc,6) * 24px + (var(--pc,6) - 1) * 3px + 4px);max-width:98%}
+#gs.eibgame .eibpads.two .eibpad{width:24px}
 #gs.eibgame .eib.solpads .eibpads.two{row-gap:21px;padding-bottom:14px}
 /* Crisp octave dots: high dot above pad, low dot tucked cleanly inside bottom-center of pad (never colliding with row-1 labels or row-2 pads) */
 #gs.eibgame .eibpad .eiboct{top:-5.5px;width:4.5px;height:4.5px;margin-left:-2.25px;background:#FFF7C2;box-shadow:0 0 0 1px #3B2A5C,0 0 2px rgba(255,236,140,.85)}
 #gs.eibgame .eibpad .eiboct.lo{top:auto;bottom:1.5px!important;width:4px;height:4px;margin-left:-2px;background:#FFF6E6;box-shadow:0 0 0 1px #3B2A5C}
 /* Subtle top highlight for high-octave pads — NO boxy white outer border */
-#gs.eibgame .eibpad.hi{filter:brightness(1.13) saturate(.94);box-shadow:inset 0 2px 0 rgba(255,255,255,.58)}
+/* Dec 29: the inset white top highlight painted a pale strip over the pad's dark top border on do'/re'/mi'.
+   The dot above the pad already marks the high octave, so the highlight is gone and every pad keeps its full border. */
+#gs.eibgame .eibpad.hi{filter:none;box-shadow:none}
+#gs.eibgame .eibpads.listen .eibpad.hi{filter:saturate(.8)}   /* same as the other pads while the Echo is singing */
 #gs.eibgame .eibpad.hi.on{filter:brightness(1.24) saturate(.96)}
 #gs.eibgame .eibpad.lo{box-shadow:inset 0 -2px 0 rgba(35,24,58,.28)}
 /* Length chooser overlay: centered cleanly inside .eib without overlapping Echo or pads */
@@ -271,3 +277,13 @@
 .eibmicring.rm.clap{animation:none;box-shadow:0 0 0 3px rgba(255,240,170,.95),0 0 14px rgba(255,214,120,.9)}
 @keyframes eibclap{0%{box-shadow:0 0 0 5px rgba(255,246,190,1),0 0 22px rgba(255,214,120,1)}100%{box-shadow:0 0 0 1.5px rgba(255,233,150,.35),0 0 6px rgba(255,214,120,.25)}}
 #gs.eibgame .eibpad.micsing{filter:brightness(1.18);box-shadow:0 0 0 1.5px #FFF3B0,0 0 7px rgba(255,236,140,.95)}
+
+/* Dec 29 (Daniel's phone): Echo It Back with the instrument pill + ? + Done overflowed the 180px bar, so Done was squeezed to "Don"
+   and crowded the ? button. The ? was added later at 28px, and the compact rules only covered Jam Pad (.jp-topbtn).
+   Only while a music screen with the voice pill also shows ?, tighten the pill padding, set ? to the 22px tap size,
+   and let Done keep its full label (flex:none) with slightly smaller side padding. Jam Pad is unchanged. */
+#screen .top:has(> #eibvoice):has(.helpq){padding-left:2px;padding-right:3px;gap:2px}
+#screen .top:has(> #eibvoice):has(.helpq) > #eibvoice{padding-left:1px;padding-right:1px}
+#screen .top:has(> #eibvoice):has(.helpq) .btn.small.helpq{width:22px;height:22px;min-width:22px!important;min-height:22px!important;font-size:12px}
+#screen .top:has(> #eibvoice):has(.helpq) #quit{flex:none;white-space:nowrap;padding:0 4px;min-width:var(--toy-tap);font-size:10px}
+#screen .top:has(> #eibvoice):has(.helpq) > b{font-size:10px}
