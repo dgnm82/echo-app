@@ -50,6 +50,18 @@ async def main():
       errs=[];pg.on('pageerror',lambda e:errs.append(str(e)));pg.on('console',lambda m:errs.append('console '+m.text) if m.type=='error' else None)
       reqs=[];pg.on('request',lambda r:reqs.append(r.url))
       await onboard(pg)
+      if w==375:
+        levels=await pg.evaluate("""async ()=>{const out={};for(const [k,fn] of Object.entries(Missions.examples)){
+          const c=new OfflineAudioContext(1,48000*3,48000),bus=c.createGain();bus.gain.value=.8;
+          const h1=c.createBiquadFilter(),h2=c.createBiquadFilter();h1.type=h2.type='highpass';h1.frequency.value=h2.frequency.value=300;h1.Q.value=h2.Q.value=.707;
+          bus.connect(h1);h1.connect(h2);h2.connect(c.destination);const dur=fn(c,bus,.03);
+          const d=(await c.startRendering()).getChannelData(0);let max=0,peak=0,total=0;
+          for(const x of d){peak=Math.max(peak,Math.abs(x));total+=x*x;}
+          for(let i=0;i+2400<=d.length;i+=2400){let s=0;for(let j=i;j<i+2400;j++)s+=d[j]*d[j];max=Math.max(max,Math.sqrt(s/2400));}
+          out[k]={level:+(20*Math.log10(Math.max(max,1e-12))).toFixed(1),rms:+(20*Math.log10(Math.max(Math.sqrt(total/(dur*48000)),1e-12))).toFixed(1),peak:+peak.toFixed(3)};
+        }Missions.stopPreview();return out;}""")
+        for k,v in levels.items():
+          check(v['level']>=-30 and (k not in ('truck','thunder','heart','feet','drum') or v['rms']>=-32) and v['peak']<.9,f'{w}: {k} preview audible through simulated phone speaker without clipping {v}')
       base=len(reqs)
       for i,mid in enumerate(IDS):
         ok=False
