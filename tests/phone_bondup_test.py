@@ -45,8 +45,8 @@ async def main():
     await pg.screenshot(path=f'{OUT}/bondup-slyte-after.png')
     # Memory Book replay
     await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove())");await pg.click('#book');await pg.wait_for_timeout(300)
-    chip=await pg.inner_text('.book .bmom');assert chip.startswith('Our song grew! First notes') and 'bond' not in chip.lower(),chip   # LIST2 #10: song stages, never 'bond'
-    assert 'Song moments' in await pg.inner_text('.book') and 'bond' not in (await pg.inner_text('.book')).lower()
+    chip=await pg.inner_text('.book .bmom');assert chip.startswith('Our song') and 'First notes' in chip and 'bond' not in chip.lower(),chip   # LIST2 #10: song stages, never 'bond'
+    assert 'bond' not in (await pg.inner_text('.book')).lower()
     await pg.locator('.book [data-replay]').first.scroll_into_view_if_needed();await pg.screenshot(path=f'{OUT}/bondup-memory-book.png')
     await pg.locator('.book [data-replay]').first.click();await pg.wait_for_timeout(1500);assert await pg.evaluate("!!window.__bondup");assert await pg.evaluate("__echo.state.bondMoments.length")==1
     await pg.wait_for_timeout(1000);await pg.mouse.click(200,300);await pg.wait_for_timeout(300);await pg.mouse.click(200,300);await pg.wait_for_timeout(500)

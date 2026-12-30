@@ -100,7 +100,7 @@ async def run_none(b,p):
   check(dt<150,f'no taps: auto-finishes in {dt:.0f} s (< 150 s)')
   ml=await pg.evaluate("__echo.ml()");check(ml['level']==1 and ml['src']=='warmup','no taps: ML1 (gentlest start), still a happy ending')
   check((await pg.evaluate("__echo.state.ageBand"))=='5-6','no taps: reading band stays 5-6')
-  await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());__echo.book()");await pg.wait_for_timeout(600)
+  await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());__echo.book()");await pg.wait_for_timeout(400);await pg.locator('[data-bktab="music"]').click();await pg.wait_for_timeout(300)
   check(await pg.locator('#bkfirst').count()==1,'Memory Book: "Our first song" card')
   await pg.screenshot(path=f'{SHOT}/none_13_memory_book.png')
   await pg.locator('#bkfirst').click();await pg.wait_for_timeout(200);check(await pg.locator('#bkfirst.playing').count()==1,'Memory Book: the first song plays')

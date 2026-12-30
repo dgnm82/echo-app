@@ -102,7 +102,7 @@ async def main():
     await pg.locator('.eibanci').first.tap();await wait(pg,"EchoBack.cur.phase!=='tiles'",3000);anc2=await play_round(pg,'r2',False)
     check(len(anc2)==2 and len({a['slot'] for a in anc2})==2 and all(a['slot']>1 for a in anc2),f'chosen from the tile: 2 of the round are that tune ({anc2})')
     await wait(pg,"!EchoBack.cur",25000);await pg.evaluate("EchoBack.stop();document.querySelectorAll('.full').forEach(f=>f.remove());__echo.home()");await pg.wait_for_timeout(400)
-    await pg.evaluate("__echo.book()");await pg.wait_for_timeout(600)
+    await pg.evaluate("__echo.book()");await pg.wait_for_timeout(400);await pg.locator('[data-bktab="music"]').click();await pg.wait_for_timeout(300)
     n=await pg.evaluate("[document.querySelectorAll('.bkanc [data-ancplay]').length,document.querySelectorAll('.bkanc .sleep').length,document.querySelectorAll('.bkanc .bkancp').length]")
     check(n[0]==1 and n[1]==1 and n[2]==3,f'Memory Book: heard tunes + ONE sleeping pebble, page = top + 1 row + bottom ({n})')
     await pg.evaluate("document.querySelector('.bkanch').scrollIntoView()");await pg.screenshot(path=f'{SHOT}/memory_book_ancient_echoes.png')
