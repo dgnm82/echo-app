@@ -32,7 +32,7 @@ async def main():
           if await pg.evaluate(js):return True
           await pg.wait_for_timeout(100)
         return False
-      async def tap(steps,ms=50):
+      async def tap(steps,ms=140):
         for s_ in steps:await T(f'.eibpad[data-pad="{s_}"]',ms)
       async def answer(mode='same'):   # answer the current tune (whole or phrase by phrase)
         if not await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000):return False

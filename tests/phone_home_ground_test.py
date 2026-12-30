@@ -97,6 +97,7 @@ async def one(b,p,a,sem):
           if not xy:check(False,f'{a}: {nm} target found');continue
           R=await pg.evaluate("(()=>{const r=document.getElementById('sc').getBoundingClientRect();return [r.left,r.top,r.width]})()");k=R[2]/180
           if nm=='body':await pg.evaluate("__echo.talk('Ooh, look up there!',4000)");await pg.wait_for_timeout(100)   # a bubble already up moves off the tapped disc
+          if nm=='sky':await pg.evaluate("(()=>{const b=document.getElementById('b');if(b)b.style.display='none'})()")   # an ambient bubble can cover this sky spot
           await pg.mouse.click(R[0]+xy[0]*k,R[1]+xy[1]*k);await pg.wait_for_timeout(150)
           if nm=='sky':await pg.evaluate("__echo.talk('Hm? What is up there?',4000)")   # a bubble the tap sets off lands clear of the tapped spot
           await pg.wait_for_timeout(150)

@@ -9,15 +9,17 @@ async def main():
     pg.on('dialog',lambda d:asyncio.ensure_future(d.accept()))
     async def dismiss(n=20):
       for _ in range(n):
-        if await pg.locator('.full button').count(): await pg.locator('.full button').first.click();await pg.wait_for_timeout(800)
+        # Closing the farewell list must not start its first activity.
+        if await pg.locator('#fwx').count(): await pg.click('#fwx');await pg.wait_for_timeout(300)
+        elif await pg.locator('.full button').count(): await pg.locator('.full button').first.click();await pg.wait_for_timeout(800)
         else: break
     async def choose(txt,timeout=40000):
       c=pg.locator('.choices button',has_text=txt).first;await c.wait_for(timeout=timeout);await c.click()
     async def clearov(): await pg.evaluate("document.getElementById('overlay').innerHTML=''")
     async def dev(btn):
       await dismiss();await clearov()
-      if not await pg.locator('#dbg').count(): print('NOHOME',(await pg.inner_text('#app'))[:300]);await pg.screenshot(path='/workspace/shots/fail.png')
-      await pg.click('#dbg');await pg.click(btn);await pg.wait_for_timeout(600)
+      # Cohesion P1 moved the dev tools into the grown-ups corner.
+      await pg.evaluate("__echo.devTools()");await pg.click(btn);await pg.wait_for_timeout(600)
     for kind,sel in [('fox','#bush'),('owl','#tree')]:
       await pg.goto(URL);await pg.evaluate('window.__wiped=1;localStorage.clear();localStorage.setItem("echo-nosetup","1")');await pg.reload()
       await pg.fill('#nick','Dani');await pg.uncheck('#voice');await pg.click('#go')
@@ -51,6 +53,7 @@ async def main():
         if r==0: await pg.screenshot(path=f'/workspace/shots/{kind}-2game.png')
         await pg.wait_for_timeout(2500)
       await pg.wait_for_timeout(800);await dismiss()
+      await pg.click('#memdonebtn');await pg.locator('#feed').wait_for();await pg.wait_for_timeout(800)
       await dev('#b2')
       # #b2 leaves bondShown at 4 and home() starts the 4->5 celebration ~400ms later.
       # playBondUp sets bondShown=5 immediately, then snapshots Home before the canvas appears,
@@ -99,8 +102,14 @@ async def main():
       await choose('Hug');await choose('Okay',timeout=60000)
       await pg.locator('.full button').wait_for(timeout=30000);await pg.screenshot(path=f'/workspace/shots/{kind}-5closure.png');await pg.locator('.full button').click()
       await pg.locator('.full [data-i]').first.click();await pg.click('#ok');await pg.locator('.full button').click();await pg.click('.book #x')
+      # The demo skip-a-day button was removed; advance the clock as the release playthrough does.
       for d in range(8):
-        await pg.click('#pc');await pg.wait_for_timeout(300)
+        await pg.evaluate("(()=>{const S=__echo.state;S.clockOffset=(S.clockOffset||0)+864e5;__echo.afterHome()})()");await pg.wait_for_timeout(300)
+        if await pg.locator('#mail').count():
+          await pg.click('#mail');await pg.locator('.pcwrap').wait_for();await pg.click('.pcwrap button')
+        elif await pg.locator('#sign').count():
+          await pg.click('#sign');await pg.locator('.pcwrap').wait_for();await pg.click('.pcwrap button')
+      assert await pg.evaluate("__echo.state.postcards.length>0"),'post-farewell postcards delivered'
       await pg.screenshot(path=f'/workspace/shots/{kind}-6checkin.png')
       await pg.click('#book');await pg.screenshot(path=f'/workspace/shots/{kind}-7book.png',full_page=True)
       st=await pg.evaluate('window.__echo.state')

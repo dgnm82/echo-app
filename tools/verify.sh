@@ -299,10 +299,10 @@ run_check() {
 # Rewrite the out-of-repo echo-test.py path to the in-repo fixture when needed.
 echo_test_cmd() {
   local fixture="$ROOT/.github/ci-fixtures/echo-test.py"
-  if [[ -f /workspace/echo-test.py ]]; then
-    printf '%s' "python3 /workspace/echo-test.py"
-  elif [[ -f "$fixture" ]]; then
+  if [[ -f "$fixture" ]]; then
     printf '%s' "python3 \"$fixture\""
+  elif [[ -f /workspace/echo-test.py ]]; then
+    printf '%s' "python3 /workspace/echo-test.py"
   else
     printf '%s' "python3 /workspace/echo-test.py"
   fi
