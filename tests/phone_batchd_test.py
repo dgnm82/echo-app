@@ -2,7 +2,7 @@
 # Title glow on the beat + floating notes (static + none under reduced motion), bond tier loops, beat clock, home pulse, home sound,
 # Pairs chimes, Dig ladder, Snack Catch tune, Cushion Tower sparkle, runner pulse, postcard stamp, Memory Book sounds, Quieter music, no errors / 404s.
 import asyncio,sys,os,re
-from playwright.async_api import async_playwright
+from playwright.async_api import async_playwright, TimeoutError as PlaywrightTimeoutError
 import os as _o,sys as _s;_s.path.insert(0,_o.path.dirname(_o.path.abspath(__file__)))
 from play_menu import play_pick,play_labels,pairs_board  # Wave 3 Play menu: Music / Games / Song Jar
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8765/';OUT=sys.argv[2] if len(sys.argv)>2 else '/tmp/batchd';os.makedirs(OUT,exist_ok=True)
@@ -48,8 +48,15 @@ async def home(b,p,kind,errs):
   src=await pg.evaluate("Music.oneShot('notes/'+(__echo.state.kind==='fox'?'slyte_d5':'whimber_bb4'),{vol:.01}).then(s=>!!s&&s.buffer.sampleRate)");check(bool(src),f'Music.oneShot plays a note ({src})')
   # tiers: bond 370 -> glow 4 -> full loop on the next home()
   await pg.evaluate("__echo.state.bond=210;__echo.homeIn&&0");await pg.evaluate("__echo.glowSync&&__echo.glowSync()")
-  await pg.evaluate("Music.home(__echo.state.kind,__echo.glow())");await pg.wait_for_timeout(300);t3=await pg.evaluate("Music.playing");check(t3.endswith('_t3_loop'),f'bond 210 = T3 ({t3})')
-  await pg.evaluate("__echo.state.bond=380");await pg.evaluate("Music.home(__echo.state.kind,__echo.glow())");await pg.wait_for_timeout(300);t4=await pg.evaluate("Music.playing")
+  # Music loops are fetched and decoded asynchronously; wait for the requested tier.
+  await pg.evaluate("Music.home(__echo.state.kind,__echo.glow())")
+  try:await pg.wait_for_function("(Music.playing||'').endsWith('_t3_loop')",timeout=10000)
+  except PlaywrightTimeoutError:pass
+  t3=await pg.evaluate("Music.playing");check(t3 and t3.endswith('_t3_loop'),f'bond 210 = T3 ({t3})')
+  await pg.evaluate("__echo.state.bond=380");await pg.evaluate("Music.home(__echo.state.kind,__echo.glow())")
+  try:await pg.wait_for_function("f=>Music.playing===`bg_${f}_day_loop`||Music.playing===`bg_${f}_twilight_loop`",arg=fam,timeout=10000)
+  except PlaywrightTimeoutError:pass
+  t4=await pg.evaluate("Music.playing")
   check(t4==f'bg_{fam}_day_loop' or t4==f'bg_{fam}_twilight_loop',f'bond 380 = the full loop ({t4})')
   # petting hum (stroke on the Echo)
   bx=await pg.locator('#cr').bounding_box();cdp=await ctx.new_cdp_session(pg);x0,y0=bx['x']+bx['width']/2,bx['y']+bx['height']/2
