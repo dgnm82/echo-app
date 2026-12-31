@@ -9,6 +9,7 @@ echo "== cache-bust stamps"; python3 tools/bust.py --check   # after set -e: a s
 echo "== JS syntax"; for f in tone_voices.js missions.js families.js config.js games_tuning.js needs.js catch.js stack.js art.js dialogue.js dialogue_engine.js game.js lines.js affection.js memory.js runner.js bondup.js scenes.js postcards.js pixel.js sound.js ambient.js alive.js need_select.js foods.js need_tags.js songjar.js mic_listen.js echoback.js difficulty.js camera_match.js weather_engine.js musiclevel.js music_skill.js band_jam.js family_music.js harmonies.js duet.js jampad_audio.js jampad.js press.js warmup.js; do node -e "new (require('vm').Script)(require('fs').readFileSync('$f','utf8'),{filename:'$f'})"; done; echo ok
 echo "== lint_dialogue.py"; python3 tools/lint_dialogue.py dialogue | tail -4
 echo "== guardrail lint"; node tools/lint-dialogue.js dialogue --js game.js --js dialogue_engine.js --js config.js --js postcards.js --js tools/engine_composer.js | tail -1
+echo "== delayed conversations preserve open menus"; node tools/test-delayed-chat-menu.js
 echo "== engine unit tests"; node tools/test-engine.js | tail -1
 echo "== line filler grammar: a/an, capitalized fills, pet phrase spacing (Nov 1 dialogue fix)"; node tools/test-fill.js | tail -1
 echo "== composer + micro-clauses stay out of the live app (Nov 1 dialogue fix)"; node tools/test-no-composer.js | tail -1

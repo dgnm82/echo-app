@@ -1102,9 +1102,14 @@ function maybeChat(){
   const n=S.needs;
   if(fwCalm())return;
   if(sess.chats>=obMaxConv()||Math.random()<.35)return;
-  if(!sess.cb&&Math.random()<.3){const cb=callbackLine();if(cb){sess.cb=1;fwTick('memory');sess.chats++;return setTimeout(()=>{if(document.getElementById('feed')&&!document.querySelector('.full')&&!(S.napUntil>now()))talk(cb)},1800)}}
+  if(!sess.cb&&Math.random()<.3){const cb=callbackLine();if(cb){sess.cb=1;fwTick('memory');sess.chats++;return setTimeout(function startCallback(){if(document.getElementById('feed')&&!document.querySelector('.full')&&!(S.napUntil>now())){if(ov.querySelector('.choices')){setTimeout(startCallback,300);return}talk(cb)}},1800)}}
   const conv=window.NeedSelect?NeedSelect.pickConversation(needCtx()):Dialogue.pickConversation('idle'); if(!conv)return; sess.chats++;
-  setTimeout(()=>{if(!document.getElementById('feed')||document.querySelector('.full'))return;runConv(conv)},1800);
+  // Let the child finish choosing from an open menu before starting a delayed conversation.
+  setTimeout(function startChat(){
+    if(!document.getElementById('feed')||document.querySelector('.full'))return;
+    if(ov.querySelector('.choices')){setTimeout(startChat,300);return}
+    runConv(conv)
+  },1800);
 }
 function initDialogue(){needInit();Dialogue.now=now;S.dlg=S.dlg||{};Dialogue.mem=S.dlg;Dialogue.cfg.carryOnMs=C.carryOnSeconds*1000;Dialogue.setPersona(S.g.seed,(S.origin&&S.origin.animal)||(S.g&&S.g.look));Dialogue.prune()}   // Cole H14: lookPetPhrases by look
 function runConv(conv,done,depth){depth=depth||0;if(typeof conv==='string')conv=Dialogue.lib.conversations.find(c=>c.id===conv);if(!conv||S.napUntil>now())return done&&done();   // Nov 3 (LIST #3): a sleeping Echo starts no talk (a chat queued before "Bye for now" / Rest)
@@ -1116,7 +1121,7 @@ function runConv(conv,done,depth){depth=depth||0;if(typeof conv==='string')conv=
     const nx=info&&info.carriedOn?null:Dialogue.afterConversation(conv,depth);
     if(nx&&nx.type==='lost'&&onHome()){talk(nx.line);sess.lost=(sess.lost||0)+1}
     else if(nx&&nx.type==='drift'&&sess.chats<obMaxConv()&&onHome()){sess.chats++;sess.drift=(sess.drift||0)+1;talk(nx.line);
-      return setTimeout(()=>{if(onHome())runConv(nx.conv,done,depth+1)},readMs(nx.line))}
+      return setTimeout(function startDrift(){if(!onHome())return;if(ov.querySelector('.choices')){setTimeout(startDrift,300);return}runConv(nx.conv,done,depth+1)},readMs(nx.line))}
     done&&done()},depth);
 }
 // F2: bigger food list (foods.js from aliveness/foods.json), seeded likes and gentle dislikes. F1: the food arrives and is eaten.
