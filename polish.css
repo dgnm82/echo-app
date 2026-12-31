@@ -503,3 +503,85 @@
 #sc .msnask .msnans:active .msnsvg{transform:translateY(1px)}
 #sc .msnask .msnans .msnsvg{width:22px;height:22px;display:block;pointer-events:none}
 #sc .msnask .msnans .msnlab{font-size:6.5px!important;line-height:8px!important;font-weight:600;white-space:nowrap;pointer-events:none}
+
+/* ==== Menu polish pass (Dec 31, 2026): one soft card and one button grammar for every end card, menu, sheet and picker ====
+   Virtual px inside #screen (180 wide, scaled >= 2x on phones). 22 virtual px = 44 CSS px tap target. */
+:root{--menu-card-bg:linear-gradient(#FFFDF7,#FFF3DC);--menu-card-edge:#E6CFA6;--menu-card-shadow:0 3px 0 #DDBF8C,0 8px 16px rgba(36,22,44,.26);--menu-r:14px}
+/* 1. end cards (games, music, Jam Pad) and the Pairs done card: one wide soft card with even padding and clear rows */
+#screen .g2card,#screen .memgame .memdone{left:8px!important;right:8px!important;width:auto!important;box-sizing:border-box;padding:9px 9px 10px!important;gap:5px!important;
+  background:var(--menu-card-bg);color:var(--toy-ink);border:1.5px solid var(--menu-card-edge);border-radius:var(--menu-r);box-shadow:var(--menu-card-shadow);text-align:center}
+#screen .g2card b.g2title{font-size:13px;line-height:15px;margin-bottom:1px}
+#screen .g2card .g2num,#screen .g2card .g2num span{font-size:12px;line-height:14px;font-weight:700;color:var(--toy-ink)}
+#screen .g2card .g2bl{font-size:9.5px;line-height:11px;font-weight:600;margin-top:-3px}
+#screen .g2card .g2x{font-size:9px;line-height:11px;color:#6B5A86}
+#screen .g2card .g2did{font-size:9.5px;line-height:12px;color:var(--toy-ink)}
+/* the main pair: one line each, Play again / Keep jamming takes the room it needs, Done never shrinks below a tap */
+#screen .g2card .g2btns,#screen .memdone .memdonebtns{display:flex;gap:6px;margin-top:2px;width:100%}
+#screen .g2card .g2btns .btn{flex:1 1 auto;min-height:26px;padding:3px 8px;white-space:nowrap;font-size:12px;line-height:14px}
+#screen .g2card #g2done{flex:0 1 38%}
+/* one bridge pill: full width, single line where it fits, balanced wrap where it doesn't */
+#screen .g2card .g2bridge,#screen .memdone .g2bridge{width:100%;max-width:none;margin:0;min-height:26px;padding:3px 8px;font-size:11px;line-height:13px;text-wrap:balance}
+/* the small extras (found tune, Hear our tune / Save tune, band styles, My music, new-sound unlock) become real 22px pills */
+#screen .g2card .g2jar,#screen .memdone .g2jar{min-height:22px;margin:0;padding:3px 8px;font-size:9px;line-height:11px;max-width:none}
+#screen .g2card .g2runsong,#screen .memdone .g2runsong{gap:5px;margin:0;width:100%;max-width:none}
+#screen .g2card .g2runsong .g2rs-play,#screen .g2card .g2runsong .g2rs-save,#screen .memdone .g2runsong .g2rs-play,#screen .memdone .g2runsong .g2rs-save{min-height:22px!important;padding:3px 8px!important;font-size:9px!important;line-height:11px!important}
+#screen .g2card .g2rs-play .g2rs-note{font-size:8px;margin-right:0}
+#screen .g2card .g2band{gap:4px;margin:0}
+#screen .g2card .g2band .g2bj{flex:1 1 auto;min-height:22px;padding:2px 4px;font-size:7.5px;line-height:9px}
+#screen .g2card .g2mymusic{min-height:22px;margin:0 auto;padding:3px 12px;font-size:9px;line-height:11px}
+#screen .g2card .g2unlock{margin:0;padding:5px 6px;border-radius:10px}
+#screen .g2card .g2unlock-t{font-size:8.5px;line-height:10px}
+#screen .g2card .g2unlock-btn{min-height:22px!important;font-size:9px!important;line-height:11px!important;padding:3px 10px!important}
+/* Pairs done card: the headline row (sparkle, "All 6 pairs!", sparkle) stays on one line; every other row is full width */
+#screen .memgame .memdone{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:4px;row-gap:6px}
+#screen .memgame .memdone>span{font-size:13px;line-height:15px;font-weight:700;color:#C9773A}
+#screen .memgame .memdone>:is(div,button){flex:0 0 100%}
+/* its buttons: 2 x 2 grid of equal pills (Try Big Set! / Play again, Modes / Done); an odd first button spans the row */
+#screen .memdone .memdonebtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#screen .memdone .memdonebtns .btn{min-height:26px;padding:3px 6px;font-size:12px;line-height:14px;white-space:nowrap;margin:0}
+#screen .memdone .memdonebtns .btn:first-child:nth-last-child(odd){grid-column:1/-1}
+#screen .memdone #memmodesbtn{--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip)}
+
+/* 2. choice menus (Play, Games, Music, Feed, Rest, Hugs, talk): every option the same width, a comfortable minimum width, even gaps */
+#overlay .choices{min-width:156px;gap:4px}
+#overlay .choices:has(> .btn:nth-child(5)){gap:3px}   /* long lists (Games, Music) keep the old 3px spacing so the scene lift stays small */
+#overlay .choices .btn{align-self:stretch;width:100%;margin-left:0;margin-right:0}
+#overlay .choices .hint{align-self:center;margin-top:1px}
+
+/* 3. modal cards (Our places, talent / milestone, New Echo, goodbye list, feelings, postcard): the same soft card */
+#screen .mcard{width:164px;box-sizing:border-box;padding:10px 10px 11px;background:var(--menu-card-bg);border:1.5px solid var(--menu-card-edge);border-radius:var(--menu-r);box-shadow:var(--menu-card-shadow)}
+#screen .mcard .mtop{gap:4px;margin-bottom:2px}
+#screen .mcard .mt{font-size:12px;line-height:14px;font-weight:700;text-wrap:balance}
+#screen .milestone .mcard .mt{font-size:10.5px}
+#screen .mcard .mline{margin:6px 0}
+#screen .mcard>.btn,#screen .mcard .row .btn{margin:8px auto 0;min-width:88px;min-height:24px;justify-content:center}
+#screen .mcard .row{display:flex;gap:6px;justify-content:center}
+#screen .mcard .row .btn{margin:8px 0 0;flex:1 1 0;min-width:0}
+#screen .mcard.places .plist{gap:6px;margin:8px 0 0}
+#screen .mcard.places .place{width:100%;margin:0;min-height:32px;padding:3px 10px 3px 5px;justify-content:flex-start;font-size:10.5px;line-height:12px}
+#screen .mcard.places .place i{border-radius:5px}
+#screen .mcard.places .place.on{outline:none;box-shadow:0 var(--toy-lip) 0 var(--bt-lip),0 0 0 2px var(--toy-ink),inset 0 1.5px 0 rgba(255,255,255,.55)}
+#screen .mcard.places>.btn:last-child{--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip);margin-top:10px}
+
+/* 4. sheets: Jam Pad "Drop in a tune" and the Song Jar get a real 22px round close button like the Memory Book */
+#screen .jp-tunesheet .jp-ts-x,#screen .sjhead .btn.ico{width:22px;height:22px;min-width:22px;min-height:22px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  background:linear-gradient(#FFFDF7,var(--toy-cream));box-shadow:0 2px 0 var(--toy-cream-lip),inset 0 1.5px 0 #fff;font-size:10px;line-height:1;color:var(--toy-ink)}
+/* the tune row (Hear ... / Save tune): side by side when both fit, otherwise each takes its own full row (never squeezed past the pill edge) */
+#screen .g2card .g2runsong{flex-wrap:nowrap;gap:4px}
+#screen .g2card .g2runsong .g2rs-play{flex:1 1 auto!important;padding:3px 4px!important;font-size:8px!important;letter-spacing:0}
+#screen .g2card .g2runsong .g2rs-save{flex:0 0 auto!important;padding:3px 6px!important;font-size:8px!important;letter-spacing:0}
+#screen .g2card .g2did,#screen .mcard .mline{text-wrap:balance}
+/* Song Jar: the band-style pills under a tune match the end-card band pills; Play / Open and the remove buttons are 22px targets */
+#screen .sjband{display:flex;gap:4px;margin:1px 0 2px}
+#screen .sjband .sjbj{display:inline-flex;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;min-height:22px;padding:2px 3px;border:1px solid #C9A96A;border-radius:999px;
+  background:#FFF8E6;color:var(--toy-ink);font-size:7.5px;line-height:9px;font-weight:700;white-space:nowrap;box-shadow:0 1px 0 #C9A96A}
+#screen .sjband .sjbj span{font-size:inherit;line-height:inherit}
+#screen .sjband .sjbj.on{background:linear-gradient(#FFE9A8,#FFC95C);border-color:#B07A1E}
+#screen .sjcard .sjjbtn{min-height:22px}
+#screen .sjcard .sjdel{min-width:22px;min-height:22px}
+/* Echo's line above a tall choice menu: the scene lifts up to 96px so the Echo stays above the options, which pushed the 60px-high line up under the
+   top bar on 375x667 (Play -> Music). Past 68px of lift the line moves back down by the extra, so it always starts just below the bar. */
+#sc.pxscene.chiplift>#b{translate:0 max(0px,calc(-1 * var(--chip-lift,0px) - 68px))}
+/* every game screen, like Echo It Back (echoback.css): #gs is overflow:hidden, which is still a scroll container, so the Echo's glow canvas
+   (13px past the 180px screen in Den Dig) let a tap or focus scroll the whole game sideways and pushed the end card off the left edge */
+#screen #gs.scene{overflow:hidden;overflow:clip}
