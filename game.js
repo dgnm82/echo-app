@@ -573,7 +573,9 @@ function orYes(){orBeatYes()}
 function orNotToday(){const o=S.origin;o.declined=true;o.attempt=(o.attempt||0)+1;obSong();save();   // saved the moment it shows
   orSetBeat('decline');orSetPanel('');
   const el=document.querySelector('#orlf .px-echo');if(el&&window.PIXEL){try{PIXEL.react(el,'happy')}catch(e){}}
-  $('#orlf').classList.add('bow');setTimeout(()=>$('#orlf').classList.add('drift'),1400);
+  const light=$('#orlf');light.classList.add('bow');
+  // The child can choose another friend before this animation finishes.
+  setTimeout(()=>{if(light.isConnected)light.classList.add('drift')},1400);
   const l=orLine('invite_not_today');if(l)obTalk(l);
   const A=FAM().animals[o.animal];
   orSetBr(`<div class="orstamp">${PIXEL.icon('sparkle')}<span>${U('ui_or_song_heard')} ${/^[aeiou]/i.test(A.word)?'an':'a'} ${A.word}</span></div><button class="btn obnextbtn" id="orff">${U('ui_or_find_friend')}</button>`);

@@ -207,12 +207,18 @@ async def run(b,w,h):
   check(await pg.locator('#cutstage').count()==0 and await pg.locator('#obnm').count()==0,f'{tag}: Echo #2 skips the opening cutscene and the name question')
   await meet_after_pick(pg,'owl')
   seen=[]
-  for _ in range(12):
+  for _ in range(24):
     bt=await pg.evaluate("((document.querySelector('.scene.ob')||{}).dataset||{}).beat||''")
     if bt:seen.append(bt)
     if await pg.locator('#orkeep').count():break
     if bt=='glow':break
     go=pg.locator('#orgo')
+    # Later Echoes sometimes send the child back to find another friend (12% of invitations).
+    if bt=='decline':
+      await T(pg,'#orff',500);await meet_after_pick(pg,'owl')
+      await pg.wait_for_timeout(1500)
+      check(await pg.locator('#orlf.drift').count()==0,f'{tag}: the previous Echo\'s departure animation does not hide the next Echo')
+      continue
     if await pg.locator('#orinv').count():await T(pg,'#orinv',500)
     elif await go.count():await T(pg,'#orgo',500)
     else:await pg.wait_for_timeout(500)
