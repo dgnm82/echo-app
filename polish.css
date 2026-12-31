@@ -48,7 +48,7 @@
 #screen :is(#obskip,.btn.small:not(.ico)){--bt-top:#FFFDF7;--bt-face:var(--toy-cream);--bt-lip:var(--toy-cream-lip);--bt-ink:var(--toy-ink)}
 /* selected: deeper face + ink ring + a check mark, so it never depends on colour alone */
 #screen :is(.btn,.orcard).sel{box-shadow:0 var(--toy-lip) 0 var(--bt-lip,var(--toy-gold-lip)),0 0 0 2px var(--toy-ink),inset 0 1.5px 0 rgba(255,255,255,.55);outline:none;filter:saturate(1.15) brightness(.97)}
-#screen :is(.orcard,.orchip).sel::after{content:"\\2713";position:absolute;right:3px;top:2px;font-size:10px;line-height:10px;color:var(--toy-ink);font-weight:700}
+#screen :is(.orcard,.orchip).sel::after{content:"\2713";position:absolute;right:3px;top:2px;font-size:10px;line-height:10px;color:var(--toy-ink);font-weight:700}   /* Dec 31: one backslash (the doubled one showed a literal "\2713" on screen) */
 #screen :is(.orcard,.orchip){position:relative}
 /* disabled: flat, no lip, muted but >= 4.5:1 text contrast */
 #screen .btn:disabled,#screen .btn[aria-disabled=true]{--bt-ink:var(--toy-off-ink);color:var(--toy-off-ink);background:var(--toy-off);box-shadow:0 2px 0 var(--toy-off-lip);opacity:1;transform:none}
@@ -585,3 +585,36 @@
 /* every game screen, like Echo It Back (echoback.css): #gs is overflow:hidden, which is still a scroll container, so the Echo's glow canvas
    (13px past the 180px screen in Den Dig) let a tap or focus scroll the whole game sideways and pushed the end card off the left edge */
 #screen #gs.scene{overflow:hidden;overflow:clip}
+
+/* ---- Dec 31: opening screens polish (name, family picker, colours, invite) + the first-Echo cutscene ---- */
+/* real pixel scenery behind the steps (game.js obScn), 1:1 from the bottom, sky colour above it on tall phones; a soft top scrim keeps the plum header panel calm */
+#screen .scene.ob>.pxbg.pxbg-scn{background-repeat:no-repeat;background-position:center bottom;background-size:100% auto;animation:none}
+#screen .scene.ob.obscn>.pxbg-scn::after{content:"";position:absolute;inset:0;background:linear-gradient(rgba(36,22,44,.28),rgba(36,22,44,0) 34%,rgba(36,22,44,0) 72%,rgba(36,22,44,.14));pointer-events:none}
+#screen .scene.ob.obscn .obsmall{display:inline-block;padding:1px 8px;border-radius:var(--toy-r-pill);background:rgba(36,22,44,.5);text-shadow:none}
+#screen .scene.ob.obscn .obfield span{padding:1px 5px;border-radius:var(--toy-r-pill);background:rgba(36,22,44,.5)}
+#screen .scene.ob.obscn .obfield input{border:0;box-shadow:0 2px 0 var(--toy-cream-lip),0 0 0 1px rgba(59,42,92,.25);background:#FFFDF7}
+#screen .scene.ob.obscn .obpanel{box-shadow:0 2px 0 rgba(36,22,44,.35)}
+#screen .scene.ob.obscn.orconvo .orbr .hint,#screen .scene.ob.obscn.orconvo .orbr .obhint:not(button){padding:1px 6px;border-radius:var(--toy-r-pill);background:rgba(36,22,44,.5);color:#FFF6E6;text-shadow:none}
+/* family picker: 2x3 cards, each a window onto the family's home with a real family Echo standing in it */
+#screen .orgrid.orfamgrid{grid-template-columns:1fr 1fr;gap:6px 6px;width:168px;margin:6px auto 0}
+#screen .orcard.orfamcard{height:auto;min-height:0;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:0;padding:3px 3px 1px}
+#screen .orcard.orfamcard .orfamwin{position:relative;display:block;width:auto;height:50px;max-width:none;min-height:0;border-radius:7px;overflow:hidden;background-repeat:no-repeat;background-size:180px 320px;image-rendering:pixelated;box-shadow:inset 0 0 0 1px rgba(59,42,92,.2)}
+#screen .orcard.orfamcard .orfamspr{position:absolute;left:50%;bottom:0;width:48px;height:48px;max-width:none;min-height:0;margin-left:-24px}
+#screen .orcard.orfamcard .orfamspr .px-echo{position:absolute;left:0;bottom:0}
+#screen .orcard.orfamcard .orfamlbl{display:block;text-align:center;font-size:11px;line-height:15px;font-weight:600;white-space:nowrap;padding:1px 0 0;max-width:none;min-height:0}
+#screen .orcard.orfamcard.sel{background:linear-gradient(#FFF3C8,var(--toy-gold-top))}
+#screen .orcard.orfamcard.sel .orfamspr{animation:orfamhop .5s steps(5) 1}
+@keyframes orfamhop{40%{transform:translateY(-6px)}70%{transform:translateY(-2px)}}
+#screen .orcard.orfamcard.sel::after{right:6px;top:6px;width:14px;height:14px;border-radius:50%;background:var(--toy-ink);color:#FFF6E6;font-size:9px;line-height:14px;text-align:center;z-index:2;box-shadow:0 0 0 1.5px #FFF6E6}
+.scene.ob.calm .orfamcard.sel .orfamspr{animation:none}
+@media (prefers-reduced-motion:reduce){#screen .orcard.orfamcard.sel .orfamspr{animation:none}}
+/* first-Echo cutscene: the Echo arrives at 2x (crisp, was a blurry 1.25x), the glow sits on it on every phone height, and "Tap to go on" is a soft pill */
+#screen .obcut .cutecho{bottom:66px}
+#screen .obcut .cutecho .px-echo{transform:none;transform-origin:bottom center;margin-left:0}
+/* the notes gather it at 1x (NoteFX.arrive's canvas stays inside the scene), then it grows to a crisp 2x hero (game.js obWelcome adds .grown) */
+#screen .obcut .cutecho.grown .px-echo{transform:scale(2);transition:transform 280ms steps(4)}
+#screen .obcut.cutlow .cutecho.grown .px-echo{transition:none}
+@media (prefers-reduced-motion:reduce){#screen .obcut .cutecho.grown .px-echo{transition:none}}
+#screen .obcut .cutgather{top:auto;bottom:114px}
+#screen .obcut .cutaura{left:-36px;top:-36px;width:72px;height:72px}
+#screen .obcut div.obhint{left:50%;right:auto;transform:translateX(-50%);bottom:10px;padding:2px 10px;border-radius:var(--toy-r-pill);background:rgba(36,22,44,.55);color:#FFF6E6;text-shadow:none;white-space:nowrap}

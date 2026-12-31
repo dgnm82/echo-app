@@ -28,7 +28,7 @@ ART="""(()=>{const sc=document.getElementById('app')||document.getElementById('s
   return {beat:((document.querySelector('.scene.ob')||{}).dataset||{}).beat||'',
     bg:bg?{cls:bg.className,img:getComputedStyle(bg).backgroundImage}:null,
     discover:!!document.querySelector('.pxbg-discover'),
-    dusk:!!(bg&&bg.classList.contains('pxbg-dusk')),
+    dusk:!!(bg&&(bg.classList.contains('pxbg-dusk')||(bg.classList.contains('pxbg-scn')&&/_dusk\.png/.test(bg.style.backgroundImage)))),   // Dec 31: the family's own dusk scene
     echo:box(lf),bub:box(bub),bubOn:vis(bub),tail,
     ornm:!!document.getElementById('ornm'),strip:!!document.querySelector('.orstrip'),
     names:!!document.querySelector('.ornames'),fam:!!document.querySelector('.orfamline'),
@@ -56,7 +56,7 @@ async def to_colours(b,p,animal):
 
 def layout_ok(info,tag,size=None,wing=False):
   check(not info['discover'] and 'bg_discover' not in ((info.get('bg') or {}).get('img') or ''),f'{tag}: no bg_discover')
-  check(info['dusk'] and 'pxbg-dusk' in ((info.get('bg') or {}).get('cls') or ''),f'{tag}: dusk gradient class')
+  check(info['dusk'],f'{tag}: dusk backdrop (the family home scene at dusk, Dec 31)')
   e=info['echo']
   check(bool(e),f'{tag}: Echo is mounted')
   if not e:return size

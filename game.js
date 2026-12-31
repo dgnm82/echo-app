@@ -394,7 +394,17 @@ function titleRun(sc,sp,al,v,b,Fm,fg,own){const low=lowFx(),fps=Fm.fps||12;
     actors.forEach(a=>{if(a.own)return;const tk=a.st.ticks||[];if(++a.t>=(tk[a.f]||2)){a.t=0;a.f=(a.f+1)%a.st.frames}if(a.moving){a.x+=a.dir*a.speed;if(a.x>a.x1||a.x<a.x0){a.dir=-a.dir;a.x=Math.max(a.x0,Math.min(a.x1,a.x))}}place(a)})},Math.round(1000/fps));
   actors.forEach(place)})}
 function obSceneBg(cls){return cls&&cls.includes('orconvo')?'dusk':cls&&cls.includes('meadow')?'discover':'night'}
-function obScene(cls,inner){h(`<div class="scene ob ${cls||''}${lowFx()?' calm':''}"><div class="bg pxbg pxbg-${obSceneBg(cls)}"></div>${inner}</div>`)}
+// Dec 31 (Daniel: the opening screens should match the rest of the app): the name, family, colour and invite steps stand in real
+// pixel scenery (px/scenes, 180x320, drawn 1:1 from the bottom) instead of flat stars / a flat dusk gradient. Before a family is
+// picked: the dusk meadow; after: that family's own home scene. sky = the scene's top colour, so tall phones get no seam.
+const OB_SCN={slyte:'clearing',whimber:'grove',twitchel:'twitchel_garden',cloverkin:'cloverkin_meadow',tidelings:'tidelings_meadow',glimmerlings:'glimmerlings_meadow'};
+const OB_SKY={meadow:'#5E4890',clearing:'#5E4890',grove:'#5E4890',twitchel_garden:'#5E4890',cloverkin_meadow:'#442F58',tidelings_meadow:'#322442',glimmerlings_meadow:'#3A2A50'};
+// family picker windows: [x, y] of the 75x50 crop of each family's day scene (a landmark + the ground the Echo stands on)
+const OB_WIN={slyte:[105,185],whimber:[0,200],twitchel:[52,185],cloverkin:[105,185],tidelings:[0,185],glimmerlings:[0,170]};
+const OB_PAL={slyte:'ember-russet',whimber:'sky-teal',twitchel:'moon-lilac',cloverkin:'buttercup',tidelings:'driftwood',glimmerlings:'rose-quartz'};
+function obScn(fid,t){const k=(fid&&OB_SCN[fid])||'meadow';return {url:`px/scenes/${k}_${t||'dusk'}.png`,sky:OB_SKY[k]||'#5E4890'}}
+function obScene(cls,inner,scn){const bg=scn?`<div class="bg pxbg pxbg-scn" style="background-color:${scn.sky};background-image:url(${scn.url})"></div>`:`<div class="bg pxbg pxbg-${obSceneBg(cls)}"></div>`;
+  h(`<div class="scene ob ${cls||''}${lowFx()?' calm':''}${scn?' obscn':''}">${bg}${inner}</div>`)}
 function obLock(pos){return `<button class="oblock ${pos||'br'}" id="oblock" aria-label="Grown-ups corner: press and hold"><i style="background-image:url(px/origin/lock.png)"></i><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/></svg></button>`}
 function obWireLock(back){const b=document.getElementById('oblock');if(!b)return;let t=null,t0=0;
   const down=e=>{e.preventDefault();e.stopPropagation();t0=Date.now();b.classList.add('hold');t=setTimeout(()=>{b.classList.remove('hold');pcGate(back)},OBC.gate.holdMs)};
@@ -428,7 +438,8 @@ function obWelcome(){
   const low=lowFx();if(low)sc.classList.add('cutlow');
   const sound=n=>{if(!window.EchoBack||(S&&S.music===false))return;CUT_NOTES[n].forEach((s,i)=>setTimeout(()=>{if(!gone)try{EchoBack.playNote('slyte',s,{vol:n===1?.55:.7})}catch(e){}},i*(low?120:230)))};
   const show=n=>{beat=n;stage.dataset.beat=String(n+1);cap.textContent=CUT_BEATS[n];sound(n);
-    if(n===2){const el=$('#cutecho .px-echo');if(el&&window.NoteFX&&NoteFX.arrive&&!low){try{NoteFX.arrive({el,fam:'slyte',pal:el.dataset.pal,seed:22,onDone:()=>{try{window.PIXEL&&PIXEL.react&&PIXEL.react(el,'happy')}catch(e){}}})}catch(e){}}}
+    if(n===2){const el=$('#cutecho .px-echo'),grow=()=>{const c=$('#cutecho');if(c)c.classList.add('grown')};   // Dec 31: then it grows to a 2x hero
+      if(el&&window.NoteFX&&NoteFX.arrive&&!low){try{NoteFX.arrive({el,fam:'slyte',pal:el.dataset.pal,seed:22,onDone:()=>{grow();try{window.PIXEL&&PIXEL.react&&PIXEL.react(el,'happy')}catch(e){}}})}catch(e){grow()}}else grow()}
     clearTimeout(tm);if(n<2)tm=setTimeout(()=>{if(!gone&&beat===n)next()},3400)};   // ~10 s across the 3 beats; the last beat waits for a tap
   const leave=()=>{gone=true;clearTimeout(tm);obName()};
   const next=()=>{if(beat<2)show(beat+1);else leave()};
@@ -439,7 +450,7 @@ function obName(val){
   obScene('obname',`<div class="obpanel"><b>${U('ui_ob_name_ask')}</b><small id="obnh" hidden></small></div>
    <div class="obfield"><input id="obnm" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="next" aria-label="Name or nickname" value="${(val||'').replace(/"/g,'')}"><span id="obct">0/10</span></div>
    <div class="obsmall">${U('ui_ob_name_presets')}</div><div class="obchips">${UA('ui_ob_presets').map(p=>`<button class="btn small obchip" data-n="${p}">${p}</button>`).join('')}</div>
-   <div class="row obrow"><button class="btn" id="obskip">${U('ui_ob_skip')}</button><button class="btn" id="obnext">Next &gt;</button></div>`);
+   <div class="row obrow"><button class="btn" id="obskip">${U('ui_ob_skip')}</button><button class="btn" id="obnext">Next &gt;</button></div>`,obScn());
   const inp=$('#obnm'),hint=m=>{const el=$('#obnh');el.textContent=m||'';el.hidden=!m};
   const ct=()=>{$('#obct').textContent=inp.value.length+'/10';hint(/\s/.test(inp.value.trim())?U('ui_ob_name_short'):'')};inp.oninput=ct;ct();
   app.querySelectorAll('.obchip').forEach(b=>b.onclick=()=>{SFX('ui_tap');inp.value=b.dataset.n;ct()});
@@ -447,7 +458,7 @@ function obName(val){
   $('#obnext').onclick=()=>{const r=obNameCheck(inp.value);if(!inp.value.trim())return obSetChild(null),orSeen();
     if(!r.ok){SFX('ui_back');inp.value='';ct();hint(U('ui_ob_name_again'));return}obConfirm(r.name)}}
 function obConfirm(n){
-  obScene('obconfirm',`<div class="obpanel big">${((OBL.ui_ob_name_confirm||[])[0]||{text:'{child}?'}).text.replace('{child}',n)}</div><div class="row obrow"><button class="btn" id="obyes">${U('ui_ob_yes_change',0)}</button><button class="btn" id="obch">${U('ui_ob_yes_change',1)}</button></div>`);
+  obScene('obconfirm',`<div class="obpanel big">${((OBL.ui_ob_name_confirm||[])[0]||{text:'{child}?'}).text.replace('{child}',n)}</div><div class="row obrow"><button class="btn" id="obyes">${U('ui_ob_yes_change',0)}</button><button class="btn" id="obch">${U('ui_ob_yes_change',1)}</button></div>`,obScn());
   $('#obyes').onclick=()=>{SFX('bond_meter_tick');obSetChild(n);orSeen()};$('#obch').onclick=()=>{SFX('ui_back');obName(n)}}
 function obSetChild(n){S=S&&S.setupDone===0?S:{voice:true,music:true,vars:{},setupDone:0,oseed:Math.floor(Math.random()*2e9)+1,originIdx:0,songs:[]};
   // Nov 1: no age step. A new child starts on the simplest reading band (5-6); the warm-up nudges it, play grows it (bandAuto).
@@ -504,16 +515,19 @@ function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];i
     if(window.MusicFX){try{MusicFX.homeSound(m.animal)}catch(e){}}
     setTimeout(()=>{orCamera.sess=null;orInvite()},lowFx()?300:900)},120)}
 function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin','tidelings','glimmerlings']).filter(k=>F[k]);let sel=null;
-  const icon=fid=>{const a=(F.animalOrder||[]).find(k=>F.animals[k].family===fid);return a?(F.animals[a].icon||a):fid};
+  // Dec 31: 2x3 cards, each a little window onto the family's home scene with a real family Echo standing in it (was a head icon row)
+  // a fixed, existing sheet per family (look_default + OB_PAL colour, fluff 0), so the picker never probes a missing variant
+  const win=fid=>{const w=OB_WIN[fid]||[0,185],f=F[fid],g={seed:11,pal:OB_PAL[fid],fluff:0,look:f.look_default},spr=window.PIXEL?(PIXEL[f.sprite]?PIXEL[f.sprite](g,2):PIXEL.echo(f.sprite,g,2)):'';
+    return `<span class="orfamwin" style="background-image:url(${obScn(fid,'day').url});background-position:${-w[0]}px ${-w[1]}px"><span class="orfamspr">${spr}</span></span>`};
   obScene('orseen orfamstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
-   <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}"><i style="background-image:url(px/origin/${icon(fid)}.png)"></i><span>${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
-   <button class="btn obnextbtn" id="ornext" disabled>&gt; Next</button>`);
+   <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}">${win(fid)}<span class="orfamlbl">${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
+   <button class="btn obnextbtn" id="ornext" disabled>&gt; Next</button>`,obScn());
   app.querySelectorAll('.orfamcard').forEach(b=>b.onclick=()=>{SFX('ui_tap');sel=b.dataset.f;app.querySelectorAll('.orfamcard').forEach(x=>x.classList.toggle('sel',x===b));$('#ornext').disabled=false;say(F[sel].plural||F[sel].label)});
   $('#ornext').onclick=()=>{if(sel)orSeenAnimal(sel)}}
 function orSeenAnimal(fid){const F=FAM();let sel=null;const list=(F.animalOrder||[]).filter(a=>F.animals[a]&&F.animals[a].family===fid);
   obScene('orseen oranimalstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
    <div class="orgrid">${list.map(a=>`<button class="orcard${F.animals[a].label.length>6?' long':''}" data-a="${a}" aria-label="${F.animals[a].label}"><i style="background-image:url(px/origin/${F.animals[a].icon||a}.png)"></i><span>${F.animals[a].label}</span></button>`).join('')}</div>
-   <div class="orsteps"><button class="btn" id="orback" aria-label="Back">&lt; Back</button><button class="btn obnextbtn" id="ornext" disabled>&gt; Next</button></div>`);
+   <div class="orsteps"><button class="btn" id="orback" aria-label="Back">&lt; Back</button><button class="btn obnextbtn" id="ornext" disabled>&gt; Next</button></div>`,obScn(fid));
   app.querySelectorAll('.orcard').forEach(b=>b.onclick=()=>{SFX('ui_tap');sel=b.dataset.a;app.querySelectorAll('.orcard').forEach(x=>x.classList.toggle('sel',x===b));$('#ornext').disabled=false;say(F.animals[sel].label)});
   $('#orback').onclick=()=>{SFX('ui_tap');orSeenFamily()};
   $('#ornext').onclick=()=>{if(!sel)return;if(!S.origin||S.origin.idx!==(S.originIdx||0))orStart();const A=F.animals[sel];S.origin.animal=sel;S.vars.origin_animal=A.word;save();
@@ -524,7 +538,7 @@ function orColours(fid){const F=FAM(),f=F[fid];S.origin.family=fid;S.vars.family
   const chipB=c=>`<button class="orchip" data-c="${c.id}" aria-label="${c.label}"><i style="background:${c.hex}"></i><span>${c.label}</span></button>`;
   obScene('orcolours',`<div class="obpanel"><b>${U('ui_or_colours_ask')}</b></div>
    <div class="orchips">${f.chips.filter(c=>c.real).map(chipB).join('')}</div><div class="obsmall ortoy">${U('ui_or_colours_toy')}</div><div class="orchips">${f.chips.filter(c=>!c.real).map(chipB).join('')}</div>
-   <button class="btn" id="orunsure">${U('ui_or_not_sure')}</button>`);
+   <button class="btn" id="orunsure">${U('ui_or_not_sure')}</button>`,obScn(fid));
   app.querySelectorAll('.orchip').forEach(b=>b.onclick=()=>{SFX('ui_tap');const c=f.chips.find(x=>x.id===b.dataset.c);Object.assign(S.origin,{ramp:c.ramp,accent:null,chip:c.id,src:'chips'});save();orInvite()});
   $('#orunsure').onclick=()=>{SFX('ui_tap');const real=f.chips.filter(c=>c.real).slice(0,6),c=real[Math.floor(rnd((S.oseed+S.origin.idx*31)>>>0||1)()*real.length)];Object.assign(S.origin,{ramp:c.ramp,accent:null,chip:c.id,src:'unsure'});save();orInvite()}}   // seeded from the 6 real colours
 // playtest: origin copy is data-driven from FAMILIES ("I'm a Howling! The Echo of a dog, fox or wolf!")
@@ -542,7 +556,7 @@ function orMount(){const F=FAM(),o=S.origin,fid=o.family,f=F[fid],wing=orWing(f,
   obScene(`orconvo orinvite${wing?' orwing':''}`,`<div class="ortop"><div class="obpanel small" id="orpanel" hidden></div></div>
      <div class="obbubwrap" id="obbwrap" style="display:none"><div class="obbub" id="obb"></div></div>
      <div class="orlightform" id="orlf">${wing?'<i class="orperch" aria-hidden="true"></i>':''}<i class="orshadow" aria-hidden="true"></i><div class="orsprite">${obSprite(fid,o.seed,o.ramp,1)}</div><i class="ornote a">♪</i><i class="ornote b">♫</i></div>
-     <div class="orbr" id="orbr"></div>`)}
+     <div class="orbr" id="orbr"></div>`,obScn(fid))}
 async function orInvite(){const F=FAM(),o=S.origin,fid=o.family,f=F[fid];await Dialogue.load(f.dialogue);if(window.MusicFX)setTimeout(()=>MusicFX.homeSound(o.animal),500);
   const seed=(S.oseed+o.idx*7919+o.attempt*104729)>>>0||1;o.seed=seed;
   orMount();orBeatHello()}
@@ -587,7 +601,7 @@ function orName(page){const F=FAM(),o=S.origin,f=F[o.family];page=page||0;const 
     <div class="orlightform" id="orlf">${wing?'<i class="orperch" aria-hidden="true"></i>':''}<i class="orshadow" aria-hidden="true"></i><div class="orsprite">${obSprite(o.family,o.seed,o.ramp,1)}</div></div>
     <div class="ornames">${six.map(n=>`<button class="btn small ornm" data-n="${n}">${n}</button>`).join('')}</div>
     <div class="row obrow"><button class="btn small" id="ormore">${U('ui_or_name_more')}</button><button class="btn small" id="ortype">${U('ui_or_name_type')}</button></div>
-    <div class="orbr"><button class="btn" id="orkeep">${U('ui_or_name_keep',0,{default_name:dn})}</button><div class="hint">${U('ui_pick_hint')||'Tap to choose'}</div></div>`);
+    <div class="orbr"><button class="btn" id="orkeep">${U('ui_or_name_keep',0,{default_name:dn})}</button><div class="hint">${U('ui_pick_hint')||'Tap to choose'}</div></div>`,obScn(o.family));
   orSetBeat('name');
   app.querySelectorAll('.ornm').forEach(b=>pickTap(b,()=>say(b.dataset.n),()=>orFinish(b.dataset.n,false)));
   $('#ormore').onclick=()=>{SFX('ui_tap');orName(page+1)};

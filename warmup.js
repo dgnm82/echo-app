@@ -69,7 +69,10 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
   const burst=add(el('i','wusp wuburst',...P('pat_burst',[74,202]),32,12));burst.hidden=true;
   const heart=add(el('i','wusp wuheart',...P('heart_beat',[84,154]),13,13));heart.hidden=true;
   const stage=add(el('div','wustage',0,0,180,320));
-  const pips=P('moment_pips',[[49,36],[71,36],[93,36],[115,36]]).map((p,i)=>{const e=add(el('i','wusp wupip',p[0],p[1],16,16));frame(e,i,0,16,16);if(mode==='copy'&&i>0)e.hidden=true;return e});
+  // Dec 31: the moment pips sit on a soft cream tray (they were floating on the sky); the cue gets a round badge (warmup.css)
+  const PP=P('moment_pips',[[49,36],[71,36],[93,36],[115,36]]),PV=mode==='copy'?PP.slice(0,1):PP,tx=Math.min(...PV.map(p=>p[0]))-6,tw=Math.max(...PV.map(p=>p[0]))+16+6-tx;
+  const tray=add(el('i','wutray',tx,PP[0][1]-4,tw,24));
+  const pips=PP.map((p,i)=>{const e=add(el('i','wusp wupip',p[0],p[1],16,16));frame(e,i,0,16,16);if(mode==='copy'&&i>0)e.hidden=true;return e});
   const cue=add(el('i','wusp wucue',...P('cue',[82,58]),16,16));cue.hidden=true;
   const bub=add(el('div','wubub',8,78));bub.hidden=true;bub.setAttribute('aria-live','polite');
   const dim=add(el('div','wudim',0,0,180,320));dim.hidden=true;
@@ -82,24 +85,29 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
   function talk(k,ms){const l=api.line&&api.line(k);if(!l||!l.text){bub.hidden=true;return null}bub.textContent=l.text;bub.hidden=false;if(api.say)try{api.say(l.text,l.expr)}catch(e){}
     clearTimeout(talk.t);talk.t=later(ms||2600,()=>{bub.hidden=true});return l}
   const note=(s,v,w)=>{try{if(EB&&EB.playNote)EB.playNote(fam,s,{vol:v==null?1:v,when:w})}catch(e){}};
+  // Dec 31: little notes that float up from whoever is singing, and a sound ring (both skipped with reduced motion)
+  const EH=P('echo_cell_48',[66,164]),EX=EH[0]+24,EY=EH[1]+6;let flyN=0;
+  function fly(x,y,dx){if(RM)return;const n=el('b','wufly',x,y);n.textContent=(flyN++)%2?'\u266B':'\u266A';n.style.setProperty('--dx',(dx==null?((flyN%3)-1)*5:dx)+'px');cv.appendChild(n);setTimeout(()=>n.remove(),1000/sp)}
+  function ring(x,y,big){if(RM)return;const r=el('i','wuring'+(big?' big':''),x,y);cv.appendChild(r);setTimeout(()=>r.remove(),700/sp)}
   const colOf=s=>EB&&EB.colOf&&EB.nameOf?EB.colOf(EB.nameOf(fam,s)):0;   // notes_shaped.png (10 cols, C5 own column)
   const colOf9=s=>EB&&EB.colOf9&&EB.nameOf?EB.colOf9(EB.nameOf(fam,s)):0;   // copy_pads.png is still 9 cols (no C5)
   // a motif / song: [[degree, octave, ticks]...] at bpm; each(i, step) on every note; returns its length (ms)
-  function sing(seq,bpm,each,gains){let t=0;const ev=[];seq.forEach((x,i)=>{const s=stepOf(x);ev.push({t,fn:w=>{note(s,gains?gains[i%gains.length]:1,w);if(each)acue(w,()=>each(i,s))}});t+=x[2]*60000/bpm/TPB});aseq(ev);return t}
+  function sing(seq,bpm,each,gains){let t=0;const ev=[];seq.forEach((x,i)=>{const s=stepOf(x);ev.push({t,fn:w=>{note(s,gains?gains[i%gains.length]:1,w);acue(w,()=>{fly(EX,EY);if(each)each(i,s)})}});t+=x[2]*60000/bpm/TPB});aseq(ev);return t}
   const yay=()=>{const d=sing(M().yay.by_family[fam]||M().yay.by_family.slyte,M().yay.bpm,null,[.8]);API.yayUntil=performance.now()+d;return d};   // yayUntil: musicfx.js keeps the Purrlings motif off right after it
   let tapH=null;const input=W.Press.on(cv,{down(e,info){if(tapH)tapH(e.getAttribute('data-press'),info.t,e)}},{sel:'[data-press]'});
   const res={r:{copy:0,beat:0,pitch:0,rhythm:0},notes:null,ticks:null,beatTaps:[],mode,taps:0};
   const clearStage=()=>{stage.innerHTML='';tapH=null};
   const hitBox=(rect,key,label)=>{const b=el('button','wuhit',rect[0],rect[1],rect[2],rect[3]);b.setAttribute('data-press',key);b.setAttribute('aria-label',label);stage.appendChild(b);return b};
   // ---- intro (+ the "Let's play!" button; it goes on by itself after ~6 s)
-  function mIntro(next){talk('wu_intro',T.introAuto);const g=api.line&&api.line('wu_btn_go');const b=hitBox([50,272,80,24],'go',(g&&g.text)||'Go');b.className='wuhit wugo';b.textContent=(g&&g.text)||'';
+  function mIntro(next){talk('wu_intro',T.introAuto);const g=api.line&&api.line('wu_btn_go');const b=hitBox([44,266,92,28],'go',(g&&g.text)||'Go');b.className='wuhit wugo';b.textContent=(g&&g.text)||'';
     let done=false;const go=()=>{if(done)return;done=true;clearStage();talk('wu_intro_go',T.goSay);later(T.goSay,next)};tapH=k=>{if(k==='go'){res.taps++;go()}};later(T.introAuto,go)}
   const between=next=>{talk('wu_next',T.next);later(T.next,next)};
   // ---- 1. copy two notes (sol-mi, Cole's motif)
   function mCopy(next){pip(0);clearStage();const mo=M().copy,seq=mo.by_family[fam]||mo.by_family.slyte,ask=seq.map(stepOf),pads={};
     [['mi',2,'copy_pad_mi',[30,252]],['sol',4,'copy_pad_sol',[102,242]]].forEach(([n,s,k,d])=>{const p=P(k,d),t=TAP[k]||[p[0]-4,p[1]-4,56,56];
-      const pad=el('i','wusp wupad',p[0],p[1],48,48);frame(pad,colOf9(s),0,48,48);stage.appendChild(pad);hitBox(t,n,n==='sol'?'High note':'Low note');pads[s]=pad});
-    const lit=s=>{const p=pads[s];if(!p)return;frame(p,colOf9(s),1,48,48);setTimeout(()=>frame(p,colOf9(s),0,48,48),350/sp)};
+      stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wupad',p[0],p[1],48,48);frame(pad,colOf9(s),0,48,48);stage.appendChild(pad);hitBox(t,n,n==='sol'?'High note':'Low note');pads[s]=pad});
+    const lit=s=>{const p=pads[s];if(!p)return;frame(p,colOf9(s),1,48,48);p.classList.add('on');ring(parseFloat(p.style.left)+24,parseFloat(p.style.top)+24);fly(parseFloat(p.style.left)+22,parseFloat(p.style.top)-4,0);
+      setTimeout(()=>{frame(p,colOf9(s),0,48,48);p.classList.remove('on')},350/sp)};
     setCue('ear');talk('wu_copy_show',T.say+800);
     later(T.say,()=>{const d=sing(seq,mo.bpm,(i,s)=>lit(s));later(d,()=>{setCue('turn');talk('wu_copy_turn',2400);const ans=[];let gt=null;const at=later(T.auto,()=>end(true));
       tapH=(k,t)=>{const s=k==='sol'?4:k==='mi'?2:null;if(s==null)return;clearTimeout(at);clearTimeout(gt);note(s);lit(s);ans.push(s);res.taps++;
@@ -110,52 +118,55 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
           const d2=sing(again,mo.bpm,(i,s)=>lit(s));later(d2,()=>{setCue(null);next()})})})}})})}
   // ---- 2. tap my heartbeat (Cole: 10 steady beats, lub-dub weight; 2 alone, then the child joins)
   function mBeat(next){pip(1);clearStage();const mo=M().beat,seq=mo.by_family[fam]||mo.by_family.slyte,ms=60000/mo.bpm;
-    const p=P('beat_pad',[66,246]),pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,0,0,48,48);stage.appendChild(pad);
+    const p=P('beat_pad',[66,246]);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,0,0,48,48);stage.appendChild(pad);
     hitBox(TAP.beat_pad||[58,238,64,64],'beat','Tap with the heartbeat');hitBox(TAP.heartbeat_echo||[50,146,80,70],'beat','Tap with the heartbeat');
     glow.hidden=false;heart.hidden=false;glow.classList.toggle('static',RM);heart.classList.toggle('static',RM);if(!RM){frame(glow,0,0,80,80);frame(heart,0,0,13,13)}
     setCue('ear');talk('wu_beat_show',T.say);const beats=[],taps=[];
-    const tapsA=[];tapH=(k,tt)=>{if(k!=='beat')return;taps.push(tt);tapsA.push(W.Music&&Music.audioAt?Music.audioAt(tt):null);res.taps++;frame(pad,0,1,48,48);setTimeout(()=>frame(pad,0,0,48,48),120/sp)};
+    const tapsA=[];tapH=(k,tt)=>{if(k!=='beat')return;taps.push(tt);tapsA.push(W.Music&&Music.audioAt?Music.audioAt(tt):null);res.taps++;frame(pad,0,1,48,48);pad.classList.add('on');ring(p[0]+24,p[1]+24);setTimeout(()=>{frame(pad,0,0,48,48);pad.classList.remove('on')},120/sp)};
     // beats and taps are compared on the audio clock: a beat is its scheduled start time, a tap is when it happened in heard-audio
     // time (Music.audioAt, minus the Music.latency calibration offset, default 0). No audio clock: both stay performance.now().
     later(T.say,()=>{aseq(seq.map((x,i)=>({t:i*ms,fn:w=>{if(w!=null){beats.push(w*1000);beats.ac=1}else beats.push(W.Press.now());note(stepOf(x),mo.gain[i%mo.gain.length]*.7,w);acue(w,()=>{if(i===mo.skip){setCue('turn');talk('wu_beat_turn',2400)}
-        if(!RM){frame(glow,1,0,80,80);frame(heart,1,0,13,13);setTimeout(()=>frame(glow,2,0,80,80),120/sp);setTimeout(()=>frame(glow,0,0,80,80),320/sp);setTimeout(()=>frame(heart,0,0,13,13),150/sp)}})}})));
+        if(!RM){ring(EX,EY+18,1);frame(glow,1,0,80,80);frame(heart,1,0,13,13);setTimeout(()=>frame(glow,2,0,80,80),120/sp);setTimeout(()=>frame(glow,0,0,80,80),320/sp);setTimeout(()=>frame(heart,0,0,13,13),150/sp)}})}})));
       later(seq.length*ms+60*sp,()=>{tapH=null;setCue(null);if(beats.ac)tapsA.forEach((a,j)=>{if(a!=null)taps[j]=a*1000});const sc=ML.scoreBeat(taps.map(x=>x*sp),beats.map(x=>x*sp),{bpm:mo.bpm,beats:mo.beats,skip:mo.skip});res.r.beat=sc;res.beatTaps=taps.map(x=>x*sp);
         talk(!taps.length?'wu_beat_wait':sc>=.7?'wu_beat_with':'wu_beat_own',T.outcome+600);
         later(T.outcome,()=>{const y=yay();later(y,()=>{glow.hidden=true;heart.hidden=true;next()})})})})}
-  // ---- 3. which little note goes up high (listen only, Pixal's change: both on the same perch, same look, idle until tapped;
-  // after the tap - or none - the Echo always plays low then high, and the higher one does a little reveal hop)
-  // Art (Pixal, Nov 1 change): both chirps are chirp_same_<side> on perch_low.png at the chirp_low_<side> / perch_low_<side> spots.
-  // A tapped chirp stays chirp_same (f2 happy) - its look never gives the answer. Only the reveal uses chirp_reveal_<side>, on the higher one.
+  // ---- 3. which little note goes up high (listen only, Pixal's change: both birds look the same and sit on the same stump,
+  // idle until tapped; after the tap - or none - the Echo always plays low then high, and the higher one does a little reveal hop)
+  // Dec 31 (Daniel: "hard to see the birds singing"): px/warmup/songbird_<side>.png (36x34 x 5: idle, sing A, sing B, happy, blink;
+  // tools/make_songbirds.py) replaces the 28 px chirps. The bird that sings opens its beak and flaps (A/B), with a warm glow,
+  // rising notes and sound rings; the other one stays still. Looks never give the answer: the tapped bird is "happy" whichever it is,
+  // only the reveal (happy + hop + sparkle) marks the higher one. Reduced motion: the sing A frame and the glow, no movement.
   function mPitch(next){pip(2);clearStage();const mo=M().high,trials=mo.by_family[fam]||mo.by_family.slyte,out=[],side=['l','r'];let i=0;
-    const perch=[P('perch_low_l',[12,204]),P('perch_low_r',[144,204])],pos=[P('chirp_low_l',[10,180]),P('chirp_low_r',[142,180])];
-    perch.forEach(p=>stage.appendChild(el('i','wusp wuperch',p[0],p[1],24,12)));
-    const ch=pos.map(p=>{const e=el('i','wusp wuchirp',p[0],p[1],28,28);stage.appendChild(e);return e});
-    hitBox(TAP.chirp_left||[0,104,60,112],'L','Left little note');hitBox(TAP.chirp_right||[120,104,60,112],'R','Right little note');
-    const same=j=>A+'chirp_same_'+side[j];
-    const look=(j,f,img)=>{const e=ch[j];e.style.backgroundImage='url('+(img||same(j)+'.png')+')';e.classList.remove('hop');frame(e,f,0,28,28)};
+    const pos=[P('songbird_l',[5,168]),P('songbird_r',[139,168])];
+    const ch=pos.map((p,j)=>{stage.appendChild(el('i','wusp wusbperch',p[0]-2,p[1]+29,40,14));
+      const b=el('div','wuchirp wusb '+side[j],p[0],p[1],36,34);
+      b.innerHTML='<i class="wusbglow"></i><i class="wusbring"></i><i class="wusbring r2"></i><i class="wusp wusbird"></i><span class="wusbnotes" aria-hidden="true"><b>\u266A</b><b>\u266B</b><b>\u266A</b></span><i class="wusbstar" aria-hidden="true"></i>';
+      stage.appendChild(b);return b});
+    hitBox(TAP.chirp_left||[0,104,60,112],'L','Left bird');hitBox(TAP.chirp_right||[120,104,60,112],'R','Right bird');
+    const look=(j,st)=>{const e=ch[j];e.classList.remove('sing','happy','reveal','hop');if(st)st.split(' ').forEach(c=>e.classList.add(c))};
     const pipMs=60000/mo.bpm/TPB;
-    // one chirp sounds: f1 while it sings (reduced motion: the _static frame), back to f0 (or to `after`) when it ends
-    function side1(j,stepv,after){aseq(mo.pip.map(pp=>({t:pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,fn:w=>note(stepv,.9,w)})));if(RM)look(j,0,same(j)+'_static.png');else look(j,1);
-      const d=mo.pip.reduce((a,pp)=>a+pp[1],0)*pipMs;later(d,after||(()=>look(j,0)));return d}
+    // one bird sings: "sing" while it sounds, back to idle (or to `after`) when it ends
+    function side1(j,stepv,after){aseq(mo.pip.map(pp=>({t:pp[1]===mo.pip[0][1]?0:mo.pip[0][1]*pipMs,fn:w=>note(stepv,.9,w)})));look(j,'sing');
+      const d=mo.pip.reduce((a,pp)=>a+pp[1],0)*pipMs;later(Math.max(d,420),after||(()=>look(j,'')));return d}
     function trial(){const tr=trials[i],lo=stepOf(tr.low),hi=stepOf(tr.high),hiSide=api.seed!=null?((api.seed>>i)&1):(Math.random()<.5?1:0),pit=[hiSide?lo:hi,hiSide?hi:lo];
-      look(0,0);look(1,0);setCue('ear');talk(i===0?'wu_high_show':'wu_high_more',T.say+1200);
-      later(i===0?T.say:T.pitchSay2,()=>{const d=side1(0,pit[0]);later(d+mo.gap_ticks*pipMs,()=>{const d2=side1(1,pit[1]);later(d2,turn)})});
+      look(0,'');look(1,'');setCue('ear');talk(i===0?'wu_high_show':'wu_high_more',T.say+1200);
+      later(i===0?T.say:T.pitchSay2,()=>{const d=side1(0,pit[0]);later(Math.max(d,420)+mo.gap_ticks*pipMs,()=>{const d2=side1(1,pit[1]);later(Math.max(d2,420),turn)})});
       function turn(){setCue('turn');talk('wu_high_turn',2400);const at=later(T.pitchAuto,()=>done(null));tapH=k=>{if(k!=='L'&&k!=='R')return;clearTimeout(at);res.taps++;done(k==='L'?0:1)}}
-      function done(j){tapH=null;setCue('ear');out.push(j==null?null:j===hiSide);if(j!=null){note(pit[j]);look(j,2)}   // the tapped one: chirp_same f2, whichever it is
+      function done(j){tapH=null;setCue('ear');out.push(j==null?null:j===hiSide);if(j!=null){note(pit[j]);look(j,'happy')}   // the tapped one is happy, whichever it is
         talk(j==null?'wu_high_wait':j===hiSide?'wu_high_up':'wu_high_low',T.pitchOutcome+2100);   // the line stays as long as before; only the silent wait before the sparkle is shorter
-        // afterwards the Echo always plays low then high; the higher one reveals as it ends, the lower one is happy (chirp_same f2)
-        later(T.pitchOutcome,()=>{const y=yay();later(y+T.yayGap,()=>{const loS=1-hiSide,d=side1(loS,lo,()=>look(loS,2));later(d,()=>{const dh=side1(hiSide,hi,()=>reveal(hiSide));
-          later(dh+T.chirpTail,()=>{i++;if(i<trials.length)trial();else{res.r.pitch=ML.scorePitch(out);next()}})})})})}
-      function reveal(j){look(j,0,A+'chirp_reveal_'+side[j]+(RM?'_static':'')+'.png');if(!RM){void ch[j].offsetWidth;ch[j].classList.add('hop')}}}
+        // afterwards the Echo always plays low then high; the higher one reveals as it ends, the lower one is happy
+        later(T.pitchOutcome,()=>{const y=yay();later(y+T.yayGap,()=>{const loS=1-hiSide,d=side1(loS,lo,()=>look(loS,'happy'));later(Math.max(d,420),()=>{const dh=side1(hiSide,hi,()=>reveal(hiSide));
+          later(Math.max(dh,420)+T.chirpTail,()=>{i++;if(i<trials.length)trial();else{res.r.pitch=ML.scorePitch(out);next()}})})})})}
+      function reveal(j){look(j,'happy reveal');if(!RM){void ch[j].offsetWidth;ch[j].classList.add('hop')}}}
     trial()}
   // ---- 4. clap it back (ta ti-ti ta on one bright note; the child pats it back on the paw / feather pad)
   function mRhythm(next){pip(3);clearStage();const mo=M().clap,seq=mo.by_family[fam]||mo.by_family.slyte,col=fam==='whimber'?2:1,hd=stepOf(seq[0]);
-    const p=P('beat_pad',[66,246]),pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,col,0,48,48);stage.appendChild(pad);hitBox(TAP.beat_pad||[58,238,64,64],'pat','Pat it back');
-    const puff=()=>{burst.hidden=false;burst.classList.toggle('static',RM);if(RM){setTimeout(()=>{burst.hidden=true},200/sp);return}
+    const p=P('beat_pad',[66,246]);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,col,0,48,48);stage.appendChild(pad);hitBox(TAP.beat_pad||[58,238,64,64],'pat','Pat it back');
+    const puff=()=>{ring(p[0]+24,p[1]+24);burst.hidden=false;burst.classList.toggle('static',RM);if(RM){setTimeout(()=>{burst.hidden=true},200/sp);return}
       frame(burst,0,0,32,12);setTimeout(()=>frame(burst,1,0,32,12),70/sp);setTimeout(()=>frame(burst,2,0,32,12),140/sp);setTimeout(()=>{burst.hidden=true},210/sp)};
     setCue('ear');talk('wu_clap_show',T.say+800);
     later(T.say,()=>{const d=sing(seq,mo.bpm,()=>puff());later(d,()=>{setCue('turn');talk('wu_clap_turn',2400);const taps=[];let gt=null;const at=later(T.auto,()=>end(true));
-      tapH=(k,tt)=>{if(k!=='pat')return;clearTimeout(at);clearTimeout(gt);taps.push(tt);res.taps++;note(hd,.8);puff();frame(pad,col,1,48,48);setTimeout(()=>frame(pad,col,0,48,48),120/sp);
+      tapH=(k,tt)=>{if(k!=='pat')return;clearTimeout(at);clearTimeout(gt);taps.push(tt);res.taps++;note(hd,.8);puff();frame(pad,col,1,48,48);pad.classList.add('on');setTimeout(()=>{frame(pad,col,0,48,48);pad.classList.remove('on')},120/sp);
         if(taps.length>=seq.length+4)return end(false);gt=later(T.patEnd,()=>end(false))};
       function end(none){tapH=null;setCue('ear');const tp=taps.map(x=>x*sp),sc=none?0:ML.scoreRhythm(tp,mo.ticks);res.r.rhythm=sc;res.ticks=none?null:quantize(tp);
         talk(none?'wu_clap_wait':sc===1?'wu_clap_same':sc>0?'wu_clap_count':'wu_clap_new',T.outcome+800);

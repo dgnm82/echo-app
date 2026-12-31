@@ -58,21 +58,32 @@ async def run_taps(b,p,tag,touch=False,rm=False,shots=True):
   for i in range(8):await tap(pg,'beat',touch);await pg.wait_for_timeout(int(714/2)-20)
   await shot('05_beat_taps')
   await pg.wait_for_selector('.wu [data-press="L"]',timeout=25000);await pg.wait_for_timeout(500);await shot('06_chirps_same')
-  imgs=await pg.evaluate("[...document.querySelectorAll('.wuchirp')].map(e=>e.style.backgroundImage)")
-  check(len(imgs)==2 and all('chirp_same' in i for i in imgs),f'{tag}: both chirps idle as chirp_same ({imgs})')
+  # Dec 31: the songbirds (px/warmup/songbird_<side>.png) - same art both sides; state is a class (sing / happy / reveal)
+  B="(()=>[...document.querySelectorAll('.wuchirp')].map(e=>({c:e.className,img:getComputedStyle(e.querySelector('.wusbird')).backgroundImage,an:getComputedStyle(e.querySelector('.wusbird')).animationName})))()"
+  bs=await pg.evaluate(B)
+  check(len(bs)==2 and all('songbird' in x['img'] for x in bs) and not any(k in x['c'] for x in bs for k in ('happy','reveal')),f'{tag}: both birds start the same (same songbird art, no happy / reveal) ({bs})')
+  sung=set()
+  for _ in range(200):
+    s=await pg.evaluate("[...document.querySelectorAll('.wuchirp')].map(e=>e.classList.contains('sing'))")
+    if sum(s)>1:check(False,f'{tag}: only one bird sings at a time');break
+    if s[0]:sung.add(0)
+    if s[1]:sung.add(1)
+    if len(sung)==2:break
+    await pg.wait_for_timeout(30)
+  check(sung=={0,1},f'{tag}: each bird sings in turn ({sung})')
   for trial in range(2):
     check(await turn(pg),f'{tag}: chirp turn {trial+1}')
     await tap(pg,'R' if trial==0 else 'L',touch);await pg.wait_for_timeout(150)
-    imgs=await pg.evaluate("[...document.querySelectorAll('.wuchirp')].map(e=>e.style.backgroundImage)")
-    check(all('chirp_same' in i for i in imgs) and not any('chirp_high' in i or 'chirp_low' in i for i in imgs),f'{tag}: a tapped chirp stays chirp_same')
+    bs=await pg.evaluate(B)
+    check(all('songbird' in x['img'] for x in bs) and not any('reveal' in x['c'] for x in bs) and ('happy' in bs[1 if trial==0 else 0]['c']),f'{tag}: the tapped bird is happy, no reveal yet ({[x["c"] for x in bs]})')
     if trial==0:await shot('07_chirp_tapped')
     for _ in range(120):
-      if await pg.evaluate("[...document.querySelectorAll('.wuchirp')].some(e=>e.style.backgroundImage.includes('chirp_reveal'))"):break
+      if await pg.evaluate("[...document.querySelectorAll('.wuchirp')].some(e=>e.classList.contains('reveal'))"):break
       await pg.wait_for_timeout(50)
-    hop=await pg.evaluate("[...document.querySelectorAll('.wuchirp')].map(e=>[e.style.backgroundImage.includes('chirp_reveal'),e.classList.contains('hop')])")
+    hop=await pg.evaluate("[...document.querySelectorAll('.wuchirp')].map(e=>[e.classList.contains('reveal'),e.classList.contains('hop')])")
     check(sum(1 for x in hop if x[0])==1,f'{tag}: exactly one chirp reveals (the higher)')
     check(all(x[1]==(x[0] and not rm) for x in hop),f'{tag}: hop only on the reveal{" (none: reduced motion)" if rm else ""}')
-    if rm:check(await pg.evaluate("[...document.querySelectorAll('.wuchirp')].some(e=>e.style.backgroundImage.includes('chirp_reveal_') && e.style.backgroundImage.includes('_static'))"),f'{tag}: static reveal frame')
+    if rm:check(await pg.evaluate("[...document.querySelectorAll('.wuchirp.reveal')].every(e=>getComputedStyle(e).animationName==='none'&&getComputedStyle(e.querySelector('.wusbird')).animationName==='none')"),f'{tag}: static reveal (no hop, no flap)')
     if trial==0:await shot('08_chirp_reveal')
   await pg.wait_for_selector('.wu [data-press="pat"]',timeout=25000);await pg.wait_for_timeout(400);await shot('09_clap_show')
   check(await turn(pg),f'{tag}: clap turn')

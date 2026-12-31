@@ -1,7 +1,7 @@
 /* Hatching-song warm-up (Music School Phase 1, step 1). Art: px/warmup/* (Pixal), laid out on the 180x320 canvas and scaled to fit.
    Never tints sprite pixels: every state is a frame swap. Reduced motion (.rm or prefers-reduced-motion): static frames, no hop. */
 .wu{position:absolute;top:0;right:0;bottom:0;left:0;z-index:60;background:#24162C;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
-.wucv{position:absolute;left:0;top:0;width:180px;height:320px;transform-origin:0 0;background:#2E2452 center/180px 320px no-repeat;image-rendering:pixelated;overflow:hidden}
+.wucv{position:absolute;left:0;top:0;width:180px;height:320px;transform-origin:0 0;background:#2E2452 center/180px 320px no-repeat;image-rendering:pixelated;overflow:visible}
 .wucv>*,.wustage>*{position:absolute}
 .wustage{pointer-events:none}.wustage .wuhit,.wucv .wuhit{pointer-events:auto}
 .wusp{display:block;background-repeat:no-repeat;image-rendering:pixelated}
@@ -13,21 +13,67 @@
 .wupad{background-image:url(px/warmup/copy_pads.png)}
 .wubeat{background-image:url(px/warmup/beat_pads.png)}
 .wuperch{background-image:url(px/warmup/perch_low.png)}
-.wuchirp{background-image:url(px/warmup/chirp_same_l.png)}
-.wuchirp.hop{animation:wuhop .45s steps(4) 1}
-@keyframes wuhop{40%{transform:translateY(-5px)}70%{transform:translateY(-2px)}}
+.wuchirp.hop{animation:wuhop .5s steps(5) 1}
+@keyframes wuhop{40%{transform:translateY(-8px)}70%{transform:translateY(-3px)}}
 .wupip{background-image:url(px/warmup/moment_pips.png)}
 .wucue{background-image:url(px/warmup/cues.png)}
 .wuhit{display:block;margin:0;padding:0;border:0;background:transparent;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:none}
 .wuhit:focus-visible{outline:2px solid #FFF6E6;outline-offset:-2px}
-.wugo{font:8px/10px PS2P,monospace;color:#3B2A5C;background:#FFF6E6;border:1px solid #3B2A5C;box-shadow:0 2px 0 #23183a;border-radius:2px}
-.wubub{width:164px;box-sizing:border-box;background:#FFF6E6;color:#3B2A5C;border:1px solid #3B2A5C;box-shadow:0 2px 0 #23183a;padding:4px 5px;font:8px/10px PS2P,monospace;border-radius:2px;text-align:left}
-.wudim{background:rgba(36,22,44,.43)}
+/* Dec 31: soft-toy go button + speech card (polish.css tokens), so the warm-up matches the rest of the app */
+.wugo{font:600 11px/13px Fredoka,'Trebuchet MS',system-ui,sans-serif;color:#3B2A5C;border:0;border-radius:999px;background:linear-gradient(#FFE08F,#FFD27A);box-shadow:0 3px 0 #E0A23E,inset 0 1.5px 0 rgba(255,255,255,.55);animation:wugo 1.6s ease-in-out infinite}   /* a soft halo pulse (no movement, so the button stays still under a finger) */
+.wugo:active{transform:translateY(2px);box-shadow:0 1px 0 #E0A23E}
+@keyframes wugo{50%{box-shadow:0 3px 0 #E0A23E,inset 0 1.5px 0 rgba(255,255,255,.55),0 0 0 3px rgba(255,246,200,.75)}}
+.wubub{width:164px;box-sizing:border-box;background:linear-gradient(#FFFDF7,#FFF6E6);color:#3B2A5C;border:0;box-shadow:0 2px 0 #E3D2B4,0 0 0 1px rgba(59,42,92,.16);padding:5px 7px 6px;font:500 9px/11px Fredoka,'Trebuchet MS',system-ui,sans-serif;border-radius:8px;text-align:left}
+#screen .wu .wubub{font-size:9px;line-height:11px;font-weight:500}#screen .wu .wugo{font-size:11px;line-height:13px}
+.wudim{background:rgba(36,22,44,.43);box-shadow:0 0 0 400px rgba(36,22,44,.43)}   /* Dec 31: the spread also dims the strip outside the 180x320 canvas on tall phones */
 .wucard{background:url(px/warmup/firstsong_card.png) no-repeat;cursor:pointer}.wucard>*{position:absolute}.wucard.lit{background-image:url(px/warmup/firstsong_card_lit.png)}
 .wunote{display:block;background:url(px/notes/notes_shaped.png?v=10col) no-repeat;background-size:1000% 200%;background-position:calc(var(--c) * 100% / 9) 100%;image-rendering:pixelated}
 .wumark{background-image:url(px/warmup/beat_marks.png)}
-.wu.rm .wuchirp.hop{animation:none}
-@media (prefers-reduced-motion:reduce){.wuchirp.hop{animation:none}}
+.wu.rm .wuchirp.hop,.wu.rm .wugo{animation:none}
+@media (prefers-reduced-motion:reduce){.wuchirp.hop,.wugo{animation:none}}
+/* ---- Dec 31 polish: moment tray, cue badge, pad shadows + glow, notes and rings that show who is singing ---- */
+.wutray{border-radius:12px;background:rgba(255,246,230,.88);box-shadow:0 2px 0 rgba(227,210,180,.95),0 0 0 1px rgba(59,42,92,.12)}
+.wucue{border-radius:50%;background-color:#FFF6E6;box-shadow:0 0 0 3px #FFF6E6,0 2px 0 3px #E3D2B4}
+.wupadsh{border-radius:50%;background:rgba(36,22,44,.22)}
+.wupad,.wubeat{transition:transform 80ms ease-out}
+.wupad.on,.wubeat.on{transform:translateY(-1px);filter:drop-shadow(0 0 2px #FFF3B0) drop-shadow(0 0 3px #FFD27A)}
+#screen .wu .wufly{position:absolute;margin:-7px 0 0 -4px;font:700 12px/12px Fredoka,system-ui,sans-serif;color:#FFF6C2;text-shadow:0 0 3px #FFB020,1px 1px 0 #8A4E0A,-1px -1px 0 #8A4E0A,1px -1px 0 #8A4E0A,-1px 1px 0 #8A4E0A;pointer-events:none;animation:wufly 1s ease-out forwards}
+@keyframes wufly{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1;transform:translate(calc(var(--dx)*.2),-4px) scale(1)}100%{opacity:0;transform:translate(var(--dx),-26px) scale(.9)}}
+.wuring{width:0;height:0;pointer-events:none}
+.wuring::after{content:"";position:absolute;left:-10px;top:-10px;width:20px;height:20px;box-sizing:border-box;border-radius:50%;border:1.5px solid #FFE08A;box-shadow:0 0 3px rgba(255,200,90,.7);animation:wuring .7s ease-out forwards}
+.wuring.big::after{border-color:#FFB3CE;box-shadow:0 0 3px rgba(255,143,184,.6)}
+@keyframes wuring{0%{opacity:.95;transform:scale(.4)}100%{opacity:0;transform:scale(2.4)}}
+/* moment 3 songbirds (px/warmup/songbird_<side>.png, 36x34 x 5 frames: idle, sing A, sing B, happy, blink) */
+.wusb{overflow:visible}.wusb>*{position:absolute;display:block}
+.wusbperch{background-image:url(px/warmup/songbird_perch.png)}
+.wusbird{left:0;top:0;width:36px;height:34px;background-repeat:no-repeat;image-rendering:pixelated;background-position:0 0;animation:wusbblink 3.6s steps(1) infinite}
+.wusb.l .wusbird{background-image:url(px/warmup/songbird_l.png)}.wusb.r .wusbird{background-image:url(px/warmup/songbird_r.png);animation-delay:-1.7s}
+@keyframes wusbblink{0%{background-position:0 0}93%{background-position:-144px 0}97%{background-position:0 0}}
+.wusb.sing .wusbird{animation:wusbsing .28s steps(1) infinite}
+@keyframes wusbsing{0%{background-position:-36px 0}50%{background-position:-72px 0}}
+.wusb.sing{animation:wusbbob .28s steps(1) infinite}
+@keyframes wusbbob{0%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+.wusb.happy .wusbird{animation:none;background-position:-108px 0}
+.wusbglow{left:-16px;top:-18px;width:68px;height:68px;border-radius:50%;background:radial-gradient(circle,rgba(255,250,214,.95) 0,rgba(255,224,138,.75) 32%,rgba(255,200,90,.32) 55%,rgba(255,200,90,0) 71%);opacity:0;transition:opacity 120ms}
+.wusb.sing .wusbglow{opacity:1;animation:wusbpulse .56s ease-in-out infinite alternate}
+@keyframes wusbpulse{from{transform:scale(.9)}to{transform:scale(1.08)}}
+.wusbring{top:10px;width:0;height:0}.wusb.l .wusbring{left:32px}.wusb.r .wusbring{left:4px}
+.wusbring::after{content:"";position:absolute;left:-7px;top:-7px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;border:2px solid #FFE08A;box-shadow:0 0 2px rgba(255,176,32,.6);opacity:0}
+.wusb.sing .wusbring::after{animation:wusbring .84s ease-out infinite}.wusb.sing .wusbring.r2::after{animation-delay:.42s}
+@keyframes wusbring{0%{opacity:1;transform:scale(.5)}100%{opacity:0;transform:scale(2.6)}}
+.wusbnotes{top:-8px;width:20px;height:22px;--dx:7px}.wusb.l .wusbnotes{left:26px}.wusb.r .wusbnotes{left:-10px;--dx:-7px}
+#screen .wu .wusbnotes b{position:absolute;left:4px;bottom:0;font:700 14px/14px Fredoka,system-ui,sans-serif;color:#FFF6C2;text-shadow:0 0 3px #FFB020,1px 1px 0 #8A4E0A,-1px -1px 0 #8A4E0A,1px -1px 0 #8A4E0A,-1px 1px 0 #8A4E0A;opacity:0}
+.wusb.sing .wusbnotes b{animation:wusbnote 1.05s ease-out infinite}.wusb.sing .wusbnotes b:nth-child(2){animation-delay:.35s}.wusb.sing .wusbnotes b:nth-child(3){animation-delay:.7s}
+@keyframes wusbnote{0%{opacity:0;transform:translate(0,4px) scale(.7)}15%{opacity:1;transform:translate(calc(var(--dx)*.3),0) scale(1)}100%{opacity:0;transform:translate(var(--dx),-20px) scale(.9)}}
+.wusbstar{left:12px;top:-12px;width:12px;height:12px;opacity:0}
+.wusbstar::before,.wusbstar::after{content:"";position:absolute;left:5px;top:0;width:2px;height:12px;background:#FFE08A;box-shadow:0 0 2px #FFB020}.wusbstar::after{left:0;top:5px;width:12px;height:2px}
+.wusb.reveal .wusbstar{opacity:1;animation:wusbstar .9s steps(6) infinite}
+@keyframes wusbstar{50%{transform:scale(.6) rotate(45deg)}}
+/* reduced motion: the sing A frame and a still glow + one still note; no flapping, rings, hop or twinkle */
+.wu.rm .wusbird,.wu.rm .wusb.sing,.wu.rm .wusb.sing .wusbglow,.wu.rm .wusb.reveal .wusbstar{animation:none}
+.wu.rm .wusb.sing .wusbird{background-position:-36px 0}
+.wu.rm .wusb.sing .wusbnotes b,.wu.rm .wusbring::after{animation:none}.wu.rm .wusb.sing .wusbnotes b:first-child{opacity:1}
+@media (prefers-reduced-motion:reduce){.wusbird,.wusb.sing,.wusb.sing .wusbglow,.wusb.reveal .wusbstar,.wusb.sing .wusbnotes b,.wusbring::after,.wuring::after,.wufly{animation:none}.wusb.sing .wusbird{background-position:-36px 0}.wusb.sing .wusbnotes b:first-child{opacity:1}}
 /* Memory Book: "Our first song" card (same art, tap = play) */
 .bkfirst{position:relative;display:block;width:112px;height:64px;margin:4px 0;padding:0;border:0;background:url(px/warmup/firstsong_card.png) no-repeat;image-rendering:pixelated;cursor:pointer}
 .bkfirst.playing{background-image:url(px/warmup/firstsong_card_lit.png)}
