@@ -447,10 +447,10 @@ function obWelcome(){
   sc.onclick=()=>{if(gone)return;clearTimeout(tm);next()};
   show(0)}
 function obName(val){
-  obScene('obname',`<div class="obpanel"><b>${U('ui_ob_name_ask')}</b><small id="obnh" hidden></small></div>
+  obScene('obname',`<div class="obsheet"><div class="obpanel"><b>${U('ui_ob_name_ask')}</b><small id="obnh" hidden></small></div>
    <div class="obfield"><input id="obnm" maxlength="10" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" inputmode="text" enterkeyhint="next" aria-label="Name or nickname" value="${(val||'').replace(/"/g,'')}"><span id="obct">0/10</span></div>
    <div class="obsmall">${U('ui_ob_name_presets')}</div><div class="obchips">${UA('ui_ob_presets').map(p=>`<button class="btn small obchip" data-n="${p}">${p}</button>`).join('')}</div>
-   <div class="row obrow"><button class="btn" id="obskip">${U('ui_ob_skip')}</button><button class="btn" id="obnext">Next &gt;</button></div>`,obScn());
+   <div class="row obrow"><button class="btn" id="obskip">${U('ui_ob_skip')}</button><button class="btn" id="obnext">Next &gt;</button></div></div>`,obScn());
   const inp=$('#obnm'),hint=m=>{const el=$('#obnh');el.textContent=m||'';el.hidden=!m};
   const ct=()=>{$('#obct').textContent=inp.value.length+'/10';hint(/\s/.test(inp.value.trim())?U('ui_ob_name_short'):'')};inp.oninput=ct;ct();
   app.querySelectorAll('.obchip').forEach(b=>b.onclick=()=>{SFX('ui_tap');inp.value=b.dataset.n;ct()});
@@ -458,7 +458,7 @@ function obName(val){
   $('#obnext').onclick=()=>{const r=obNameCheck(inp.value);if(!inp.value.trim())return obSetChild(null),orSeen();
     if(!r.ok){SFX('ui_back');inp.value='';ct();hint(U('ui_ob_name_again'));return}obConfirm(r.name)}}
 function obConfirm(n){
-  obScene('obconfirm',`<div class="obpanel big">${((OBL.ui_ob_name_confirm||[])[0]||{text:'{child}?'}).text.replace('{child}',n)}</div><div class="row obrow"><button class="btn" id="obyes">${U('ui_ob_yes_change',0)}</button><button class="btn" id="obch">${U('ui_ob_yes_change',1)}</button></div>`,obScn());
+  obScene('obconfirm',`<div class="obsheet"><div class="obpanel big">${((OBL.ui_ob_name_confirm||[])[0]||{text:'{child}?'}).text.replace('{child}',n)}</div><div class="row obrow"><button class="btn" id="obyes">${U('ui_ob_yes_change',0)}</button><button class="btn" id="obch">${U('ui_ob_yes_change',1)}</button></div></div>`,obScn());
   $('#obyes').onclick=()=>{SFX('bond_meter_tick');obSetChild(n);orSeen()};$('#obch').onclick=()=>{SFX('ui_back');obName(n)}}
 function obSetChild(n){S=S&&S.setupDone===0?S:{voice:true,music:true,vars:{},setupDone:0,oseed:Math.floor(Math.random()*2e9)+1,originIdx:0,songs:[]};
   // Nov 1: no age step. A new child starts on the simplest reading band (5-6); the warm-up nudges it, play grows it (bandAuto).
@@ -599,8 +599,8 @@ function orName(page){const F=FAM(),o=S.origin,f=F[o.family];page=page||0;const 
   const six=L.slice((page*6)%L.length,(page*6)%L.length+6),wing=orWing(f,o.family);
   obScene(`orconvo orname${wing?' orwing':''}`,`<div class="ortop"><div class="obpanel" id="orpanel"><b>${U('ui_or_name_ask')}</b></div></div>
     <div class="orlightform" id="orlf">${wing?'<i class="orperch" aria-hidden="true"></i>':''}<i class="orshadow" aria-hidden="true"></i><div class="orsprite">${obSprite(o.family,o.seed,o.ramp,1)}</div></div>
-    <div class="ornames">${six.map(n=>`<button class="btn small ornm" data-n="${n}">${n}</button>`).join('')}</div>
-    <div class="row obrow"><button class="btn small" id="ormore">${U('ui_or_name_more')}</button><button class="btn small" id="ortype">${U('ui_or_name_type')}</button></div>
+    <div class="orsheet"><div class="ornames">${six.map(n=>`<button class="btn small ornm" data-n="${n}">${n}</button>`).join('')}</div>
+    <div class="row obrow"><button class="btn small" id="ormore">${U('ui_or_name_more')}</button><button class="btn small" id="ortype">${U('ui_or_name_type')}</button></div></div>
     <div class="orbr"><button class="btn" id="orkeep">${U('ui_or_name_keep',0,{default_name:dn})}</button><div class="hint">${U('ui_pick_hint')||'Tap to choose'}</div></div>`,obScn(o.family));
   orSetBeat('name');
   app.querySelectorAll('.ornm').forEach(b=>pickTap(b,()=>say(b.dataset.n),()=>orFinish(b.dataset.n,false)));

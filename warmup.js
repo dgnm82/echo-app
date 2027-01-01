@@ -59,25 +59,36 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     acue=(w,f)=>{const g=()=>{if(cur&&cur.tok===tok)f()};if(W.Music&&Music.cue)Music.cue(w,g);else g()};
   const man=api.manifest||{},LY=man.layout||{},P=(k,d)=>LY[k]||d,TAP=LY.tap||{};
   const root=document.createElement('div');root.className='wu'+(RM?' rm':'');root.id='wu';
-  const cv=document.createElement('div');cv.className='wucv';if(api.bg)cv.style.backgroundImage='url('+api.bg+')';root.appendChild(cv);
-  const fit=()=>{const w=root.clientWidth||180,h=root.clientHeight||320,k=Math.min(w/180,h/320);cv.style.transform='translate('+Math.round((w-180*k)/2)+'px,'+Math.round((h-320*k)/2)+'px) scale('+k+')'};
+  const cv=document.createElement('div');cv.className='wucv';root.appendChild(cv);(api.host||document.body).appendChild(root);
+  // Dec 31 pass 2 (Daniel: "a lot of dead space in the test screens"): the canvas takes the phone's whole height. Tall phones get up to
+  // 120 extra rows (HC): D1 of them go into the plain sky (the scene art is cut at row 100, so the stage moves down with its stump) and the
+  // rest into more ground, where the pads and "Let's play!" sit. The Echo stands bigger on the stump (2x with room for it, 1.5x on 320 rows).
+  const k0=Math.min((root.clientWidth||180)/180,(root.clientHeight||320)/320),HC=Math.max(320,Math.min(440,Math.floor((root.clientHeight||320)/k0+.01))),EXT=HC-320,
+    D1=2*Math.round(EXT*.225),D2=EXT-D1,PY=D1+Math.round(D2*.6),GY=D1+Math.round(D2*.7),ES=EXT>=60?2:1.5,dn=(p,d)=>[p[0],p[1]+d].concat(p.slice(2));
+  cv.style.height=HC+'px';
+  const fit=()=>{const w=root.clientWidth||180,h=root.clientHeight||HC,k=Math.min(w/180,h/HC);cv.style.transform='translate('+Math.round((w-180*k)/2)+'px,'+Math.round((h-HC*k)/2)+'px) scale('+k+')'};
   const add=e=>{cv.appendChild(e);return e};
+  // the scene art on a canvas: rows 0-99 (canopy + sky), D1 more sky rows, rows 100-319 (stump + ground), D2 more ground rows (rows 288-319 repeated)
+  const bgc=add(document.createElement('canvas'));bgc.className='wubg';bgc.width=180;bgc.height=HC;
+  if(api.bg){const im=new Image();im.onload=()=>{const g=bgc.getContext('2d'),SP=100,blit=(sy,h,dy)=>g.drawImage(im,0,sy,180,h,0,dy,180,h);g.imageSmoothingEnabled=false;
+    blit(0,SP,0);for(let y=0;y<D1;y+=8)blit(SP-8,Math.min(8,D1-y),SP+y);blit(SP,320-SP,SP+D1);for(let y=0;y<D2;y+=32)blit(288,Math.min(32,D2-y),320+D1+y)};im.src=api.bg}
   // z-order (Pixal): spot, heartglow, Echo, pat burst, heart, perches, chirps, pads, pips + cue
-  add(el('i','wusp wuspot',...P('stage_spot',[58,201]),64,12));
-  const glow=add(el('i','wusp wuglow',...P('heartglow',[50,146]),80,80));glow.hidden=true;
-  const echo=add(el('div','wuecho',...P('echo_cell_48',[66,164]).slice(0,2),48,48));echo.innerHTML=api.sprite||'';
-  const burst=add(el('i','wusp wuburst',...P('pat_burst',[74,202]),32,12));burst.hidden=true;
-  const heart=add(el('i','wusp wuheart',...P('heart_beat',[84,154]),13,13));heart.hidden=true;
-  const stage=add(el('div','wustage',0,0,180,320));
+  const EC=dn(P('echo_cell_48',[66,164]),D1),FY=EC[1]+48,ET=FY-48*ES,ECY=FY-24*ES;   // feet row, the (scaled) Echo's top and middle
+  const spot=add(el('i','wusp wuspot',...dn(P('stage_spot',[58,201]),D1),64,12));spot.style.transform='scale('+ES+',1)';
+  const glow=add(el('i','wusp wuglow',50,Math.round(ECY-40),80,80));glow.hidden=true;glow.style.transform='scale('+ES+')';
+  const echo=add(el('div','wuecho',EC[0],EC[1],48,48));echo.innerHTML=api.sprite||'';echo.style.transform='scale('+ES+')';echo.style.transformOrigin='50% 100%';
+  const burst=add(el('i','wusp wuburst',...dn(P('pat_burst',[74,202]),D1),32,12));burst.hidden=true;
+  const HUP=ET-3-13*ES>=132,heart=add(el('i','wusp wuheart',84,Math.round(HUP?ET-3-6.5*ES-6.5:FY-48*ES*.27-6.5),13,13));heart.hidden=true;heart.style.transform='scale('+ES+')';   // above its head (on its tummy when the speech card needs that room)
+  const stage=add(el('div','wustage',0,0,180,HC));
   // Dec 31: the moment pips sit on a soft cream tray (they were floating on the sky); the cue gets a round badge (warmup.css)
   const PP=P('moment_pips',[[49,36],[71,36],[93,36],[115,36]]),PV=mode==='copy'?PP.slice(0,1):PP,tx=Math.min(...PV.map(p=>p[0]))-6,tw=Math.max(...PV.map(p=>p[0]))+16+6-tx;
   const tray=add(el('i','wutray',tx,PP[0][1]-4,tw,24));
   const pips=PP.map((p,i)=>{const e=add(el('i','wusp wupip',p[0],p[1],16,16));frame(e,i,0,16,16);if(mode==='copy'&&i>0)e.hidden=true;return e});
   const cue=add(el('i','wusp wucue',...P('cue',[82,58]),16,16));cue.hidden=true;
   const bub=add(el('div','wubub',8,78));bub.hidden=true;bub.setAttribute('aria-live','polite');
-  const dim=add(el('div','wudim',0,0,180,320));dim.hidden=true;
-  const card=add(el('div','wucard',...P('firstsong_card',[34,120]),112,64));card.hidden=true;card.setAttribute('data-press','card');card.setAttribute('role','button');
-  (api.host||document.body).appendChild(root);fit();W.addEventListener('resize',fit);
+  const dim=add(el('div','wudim',0,0,180,HC));dim.hidden=true;
+  const card=add(el('div','wucard',P('firstsong_card',[34,120])[0],Math.round((HC-64)/2),112,64));card.hidden=true;card.setAttribute('data-press','card');card.setAttribute('role','button');
+  fit();W.addEventListener('resize',fit);
   // ---- helpers
   let cueT=null;
   function setCue(k){clearInterval(cueT);cue.hidden=!k;if(!k)return;if(k==='ear')return frame(cue,0,0,16,16);let f=1;frame(cue,1,0,16,16);if(!RM)cueT=setInterval(()=>{f=f===1?2:1;frame(cue,f,0,16,16)},500/sp)}
@@ -86,7 +97,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     clearTimeout(talk.t);talk.t=later(ms||2600,()=>{bub.hidden=true});return l}
   const note=(s,v,w)=>{try{if(EB&&EB.playNote)EB.playNote(fam,s,{vol:v==null?1:v,when:w})}catch(e){}};
   // Dec 31: little notes that float up from whoever is singing, and a sound ring (both skipped with reduced motion)
-  const EH=P('echo_cell_48',[66,164]),EX=EH[0]+24,EY=EH[1]+6;let flyN=0;
+  const EX=EC[0]+24,EY=Math.round(ET)+6;let flyN=0;
   function fly(x,y,dx){if(RM)return;const n=el('b','wufly',x,y);n.textContent=(flyN++)%2?'\u266B':'\u266A';n.style.setProperty('--dx',(dx==null?((flyN%3)-1)*5:dx)+'px');cv.appendChild(n);setTimeout(()=>n.remove(),1000/sp)}
   function ring(x,y,big){if(RM)return;const r=el('i','wuring'+(big?' big':''),x,y);cv.appendChild(r);setTimeout(()=>r.remove(),700/sp)}
   const colOf=s=>EB&&EB.colOf&&EB.nameOf?EB.colOf(EB.nameOf(fam,s)):0;   // notes_shaped.png (10 cols, C5 own column)
@@ -99,12 +110,12 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
   const clearStage=()=>{stage.innerHTML='';tapH=null};
   const hitBox=(rect,key,label)=>{const b=el('button','wuhit',rect[0],rect[1],rect[2],rect[3]);b.setAttribute('data-press',key);b.setAttribute('aria-label',label);stage.appendChild(b);return b};
   // ---- intro (+ the "Let's play!" button; it goes on by itself after ~6 s)
-  function mIntro(next){talk('wu_intro',T.introAuto);const g=api.line&&api.line('wu_btn_go');const b=hitBox([44,266,92,28],'go',(g&&g.text)||'Go');b.className='wuhit wugo';b.textContent=(g&&g.text)||'';
+  function mIntro(next){talk('wu_intro',T.introAuto);const g=api.line&&api.line('wu_btn_go');const b=hitBox([44,266+GY,92,28],'go',(g&&g.text)||'Go');b.className='wuhit wugo';b.textContent=(g&&g.text)||'';
     let done=false;const go=()=>{if(done)return;done=true;clearStage();talk('wu_intro_go',T.goSay);later(T.goSay,next)};tapH=k=>{if(k==='go'){res.taps++;go()}};later(T.introAuto,go)}
   const between=next=>{talk('wu_next',T.next);later(T.next,next)};
   // ---- 1. copy two notes (sol-mi, Cole's motif)
   function mCopy(next){pip(0);clearStage();const mo=M().copy,seq=mo.by_family[fam]||mo.by_family.slyte,ask=seq.map(stepOf),pads={};
-    [['mi',2,'copy_pad_mi',[30,252]],['sol',4,'copy_pad_sol',[102,242]]].forEach(([n,s,k,d])=>{const p=P(k,d),t=TAP[k]||[p[0]-4,p[1]-4,56,56];
+    [['mi',2,'copy_pad_mi',[30,252]],['sol',4,'copy_pad_sol',[102,242]]].forEach(([n,s,k,d])=>{const p=dn(P(k,d),PY),t=dn(TAP[k]||[p[0]-4,p[1]-PY-4,56,56],PY);
       stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wupad',p[0],p[1],48,48);frame(pad,colOf9(s),0,48,48);stage.appendChild(pad);hitBox(t,n,n==='sol'?'High note':'Low note');pads[s]=pad});
     const lit=s=>{const p=pads[s];if(!p)return;frame(p,colOf9(s),1,48,48);p.classList.add('on');ring(parseFloat(p.style.left)+24,parseFloat(p.style.top)+24);fly(parseFloat(p.style.left)+22,parseFloat(p.style.top)-4,0);
       setTimeout(()=>{frame(p,colOf9(s),0,48,48);p.classList.remove('on')},350/sp)};
@@ -118,8 +129,8 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
           const d2=sing(again,mo.bpm,(i,s)=>lit(s));later(d2,()=>{setCue(null);next()})})})}})})}
   // ---- 2. tap my heartbeat (Cole: 10 steady beats, lub-dub weight; 2 alone, then the child joins)
   function mBeat(next){pip(1);clearStage();const mo=M().beat,seq=mo.by_family[fam]||mo.by_family.slyte,ms=60000/mo.bpm;
-    const p=P('beat_pad',[66,246]);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,0,0,48,48);stage.appendChild(pad);
-    hitBox(TAP.beat_pad||[58,238,64,64],'beat','Tap with the heartbeat');hitBox(TAP.heartbeat_echo||[50,146,80,70],'beat','Tap with the heartbeat');
+    const p=dn(P('beat_pad',[66,246]),PY);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,0,0,48,48);stage.appendChild(pad);
+    hitBox(dn(TAP.beat_pad||[58,238,64,64],PY),'beat','Tap with the heartbeat');hitBox([Math.round(90-24*ES-4),Math.round(ET),Math.round(48*ES+8),Math.round(48*ES)],'beat','Tap with the heartbeat');
     glow.hidden=false;heart.hidden=false;glow.classList.toggle('static',RM);heart.classList.toggle('static',RM);if(!RM){frame(glow,0,0,80,80);frame(heart,0,0,13,13)}
     setCue('ear');talk('wu_beat_show',T.say);const beats=[],taps=[];
     const tapsA=[];tapH=(k,tt)=>{if(k!=='beat')return;taps.push(tt);tapsA.push(W.Music&&Music.audioAt?Music.audioAt(tt):null);res.taps++;frame(pad,0,1,48,48);pad.classList.add('on');ring(p[0]+24,p[1]+24);setTimeout(()=>{frame(pad,0,0,48,48);pad.classList.remove('on')},120/sp)};
@@ -137,12 +148,12 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
   // rising notes and sound rings; the other one stays still. Looks never give the answer: the tapped bird is "happy" whichever it is,
   // only the reveal (happy + hop + sparkle) marks the higher one. Reduced motion: the sing A frame and the glow, no movement.
   function mPitch(next){pip(2);clearStage();const mo=M().high,trials=mo.by_family[fam]||mo.by_family.slyte,out=[],side=['l','r'];let i=0;
-    const pos=[P('songbird_l',[5,168]),P('songbird_r',[139,168])];
+    const pos=[dn(P('songbird_l',[5,168]),D1),dn(P('songbird_r',[139,168]),D1)];
     const ch=pos.map((p,j)=>{stage.appendChild(el('i','wusp wusbperch',p[0]-2,p[1]+29,40,14));
       const b=el('div','wuchirp wusb '+side[j],p[0],p[1],36,34);
       b.innerHTML='<i class="wusbglow"></i><i class="wusbring"></i><i class="wusbring r2"></i><i class="wusp wusbird"></i><span class="wusbnotes" aria-hidden="true"><b>\u266A</b><b>\u266B</b><b>\u266A</b></span><i class="wusbstar" aria-hidden="true"></i>';
       stage.appendChild(b);return b});
-    hitBox(TAP.chirp_left||[0,104,60,112],'L','Left bird');hitBox(TAP.chirp_right||[120,104,60,112],'R','Right bird');
+    hitBox(dn(TAP.chirp_left||[0,104,60,112],D1),'L','Left bird');hitBox(dn(TAP.chirp_right||[120,104,60,112],D1),'R','Right bird');
     const look=(j,st)=>{const e=ch[j];e.classList.remove('sing','happy','reveal','hop');if(st)st.split(' ').forEach(c=>e.classList.add(c))};
     const pipMs=60000/mo.bpm/TPB;
     // one bird sings: "sing" while it sounds, back to idle (or to `after`) when it ends
@@ -161,7 +172,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
     trial()}
   // ---- 4. clap it back (ta ti-ti ta on one bright note; the child pats it back on the paw / feather pad)
   function mRhythm(next){pip(3);clearStage();const mo=M().clap,seq=mo.by_family[fam]||mo.by_family.slyte,col=fam==='whimber'?2:1,hd=stepOf(seq[0]);
-    const p=P('beat_pad',[66,246]);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,col,0,48,48);stage.appendChild(pad);hitBox(TAP.beat_pad||[58,238,64,64],'pat','Pat it back');
+    const p=dn(P('beat_pad',[66,246]),PY);stage.appendChild(el('i','wupadsh',p[0]+2,p[1]+42,44,10));const pad=el('i','wusp wubeat',p[0],p[1],48,48);frame(pad,col,0,48,48);stage.appendChild(pad);hitBox(dn(TAP.beat_pad||[58,238,64,64],PY),'pat','Pat it back');
     const puff=()=>{ring(p[0]+24,p[1]+24);burst.hidden=false;burst.classList.toggle('static',RM);if(RM){setTimeout(()=>{burst.hidden=true},200/sp);return}
       frame(burst,0,0,32,12);setTimeout(()=>frame(burst,1,0,32,12),70/sp);setTimeout(()=>frame(burst,2,0,32,12),140/sp);setTimeout(()=>{burst.hidden=true},210/sp)};
     setCue('ear');talk('wu_clap_show',T.say+800);
@@ -172,7 +183,7 @@ function start(api){stop();const fam=api.fam,RM=!!api.lowfx,sp=Math.max(.05,+api
         talk(none?'wu_clap_wait':sc===1?'wu_clap_same':sc>0?'wu_clap_count':'wu_clap_new',T.outcome+800);
         later(T.outcome,()=>{const y=yay();later(y+T.yayGap,()=>{const again=res.ticks?res.ticks.map(t=>[seq[0][0],seq[0][1],t]):seq;const d2=sing(again,mo.bpm,()=>puff());later(d2,()=>{setCue(null);next()})})})}})})}
   // ---- the first song + the card (the child's 2 notes in the slots, one beat mark per pat), the heartbeat softly underneath
-  function mSong(next){clearStage();pips.forEach(e=>e.hidden=true);setCue(null);
+  function mSong(next){clearStage();pips.forEach(e=>e.hidden=true);tray.hidden=true;setCue(null);
     const song=firstSong(res.notes,res.ticks,tempoOf(res.beatTaps));res.song=song;if(api.onResult)try{api.onResult(res)}catch(e){}
     const t=api.line&&api.line('wu_book_title');card.setAttribute('aria-label',(t&&t.text)||'Our first song');
     card.innerHTML='';card.hidden=false;dim.hidden=false;

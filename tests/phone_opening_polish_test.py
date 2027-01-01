@@ -76,6 +76,9 @@ async def size_run(b,w,h):
   await pg.locator('.scene.ob').first.click();await pg.wait_for_selector('#obnm')
   check('meadow_dusk' in await pg.evaluate(BG),f'{tag}: name step in the dusk meadow');await scan(pg,f'{tag} name')
   check(all(await pg.evaluate(INVIEW,'#obnm,.obchip,#obskip,#obnext')),f'{tag}: name step controls on screen')
+  n=await pg.evaluate("""(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),c=document.querySelector('.scene.ob').getBoundingClientRect(),h=document.querySelector('.obsheet').getBoundingClientRect();
+    return {fill:Math.abs(c.bottom-s.bottom)<2,mid:Math.abs((h.top+h.bottom)/2-(s.top+s.bottom)/2)<s.height*.08}})()""")
+  check(n['fill'] and n['mid'],f'{tag}: name step fills the screen and its card sits in the middle ({n})')
   await pg.fill('#obnm','Mia');await pg.locator('#obnext').click();await pg.wait_for_timeout(300);await pg.locator('#obyes').click()
   await picker(pg)
   fam=await pg.evaluate("""(()=>{const c=[...document.querySelectorAll('.orfamcard')],nx=document.querySelector('#ornext').getBoundingClientRect(),W=innerWidth,H=innerHeight;
@@ -103,6 +106,13 @@ async def size_run(b,w,h):
   check(all(await pg.evaluate(INVIEW,'.ornm,#ormore,#ortype,#orkeep,.orsprite')),f'{tag}: naming step on screen');await scan(pg,f'{tag} naming')
   await pg.locator('#orkeep').click();await pg.wait_for_selector('.wu',timeout=10000);await pg.wait_for_timeout(800)
   check(all(await pg.evaluate(INVIEW,'.wubub,.wugo,.wutray')),f'{tag}: warm-up intro on screen');await scan(pg,f'{tag} warm-up')
+  # Dec 31 pass 2 (Daniel: dead space): the warm-up canvas spans the whole screen height; hidden sprites stay hidden; the Echo stands big on the stump
+  f=await pg.evaluate("""(()=>{const s=document.querySelector('#screen').getBoundingClientRect(),c=document.querySelector('.wucv').getBoundingClientRect(),k=s.width/180,
+    e=document.querySelector('.wuecho .px-echo').getBoundingClientRect(),g=document.querySelector('.wugo').getBoundingClientRect(),b=document.querySelector('.wubub').getBoundingClientRect();
+    return {fill:Math.abs(c.top-s.top)<2&&Math.abs(c.bottom-s.bottom)<2,hid:[...document.querySelectorAll('.wu [hidden]')].every(x=>getComputedStyle(x).display==='none'),
+      big:e.height/k>=71,gap:(g.top-e.bottom)/k,clear:b.bottom<=e.top+1}})()""")
+  check(f['fill'],f'{tag}: warm-up canvas fills the screen height');check(f['hid'],f'{tag}: hidden warm-up sprites (heart, glow, cue) are not drawn')
+  check(f['big'] and f['clear'],f'{tag}: the Echo stands 1.5x-2x on the stump, clear of the speech card ({f})');check(f['gap']>=16,f'{tag}: "Let\'s play!" sits well below the Echo ({f["gap"]:.0f})')
   await pg.locator('.wu [data-press="go"]').click()
   # skip to the bird moment quickly: tap through copy + beat
   await pg.wait_for_selector('.wu [data-press="sol"]',timeout=15000)

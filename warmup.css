@@ -5,6 +5,7 @@
 .wucv>*,.wustage>*{position:absolute}
 .wustage{pointer-events:none}.wustage .wuhit,.wucv .wuhit{pointer-events:auto}
 .wusp{display:block;background-repeat:no-repeat;image-rendering:pixelated}
+.wu [hidden]{display:none!important}   /* Dec 31 pass 2: .wusp's display:block beat the hidden attribute, so the heart, its glow, the pat burst and the cue badge showed all the time */
 .wuspot{background-image:url(px/warmup/stage_spot.png)}
 .wuglow{background-image:url(px/warmup/heartglow.png)}.wuglow.static{background-image:url(px/warmup/heartglow_static.png);background-position:0 0!important}
 .wuheart{background-image:url(px/warmup/heart_beat.png)}.wuheart.static{background-image:url(px/warmup/heart_beat_static.png);background-position:0 0!important}
@@ -24,7 +25,7 @@
 .wugo:active{transform:translateY(2px);box-shadow:0 1px 0 #E0A23E}
 @keyframes wugo{50%{box-shadow:0 3px 0 #E0A23E,inset 0 1.5px 0 rgba(255,255,255,.55),0 0 0 3px rgba(255,246,200,.75)}}
 .wubub{width:164px;box-sizing:border-box;background:linear-gradient(#FFFDF7,#FFF6E6);color:#3B2A5C;border:0;box-shadow:0 2px 0 #E3D2B4,0 0 0 1px rgba(59,42,92,.16);padding:5px 7px 6px;font:500 9px/11px Fredoka,'Trebuchet MS',system-ui,sans-serif;border-radius:8px;text-align:left}
-#screen .wu .wubub{font-size:9px;line-height:11px;font-weight:500}#screen .wu .wugo{font-size:11px;line-height:13px}
+#screen .wu .wubub{font-size:10px;line-height:13px;font-weight:500}#screen .wu .wugo{font-size:11px;line-height:13px}
 .wudim{background:rgba(36,22,44,.43);box-shadow:0 0 0 400px rgba(36,22,44,.43)}   /* Dec 31: the spread also dims the strip outside the 180x320 canvas on tall phones */
 .wucard{background:url(px/warmup/firstsong_card.png) no-repeat;cursor:pointer}.wucard>*{position:absolute}.wucard.lit{background-image:url(px/warmup/firstsong_card_lit.png)}
 .wunote{display:block;background:url(px/notes/notes_shaped.png?v=10col) no-repeat;background-size:1000% 200%;background-position:calc(var(--c) * 100% / 9) 100%;image-rendering:pixelated}
@@ -80,3 +81,7 @@
 .bkfirst .wunote,.bkfirst .wumark{position:absolute}
 /* Home invite chip for existing saves (Pixal, Nov 1): same size/frame as the EIB chip; all other .eibinv rules unchanged */
 .eibinv.wuinv{background-image:url(px/warmup/invite_chip.png)}
+
+/* Dec 31 pass 2: the scene art is drawn on a canvas as tall as the phone (warmup.js: extra sky + ground rows), so there is no dead strip */
+.wucv>.wubg{left:0;top:0;width:180px;image-rendering:pixelated;pointer-events:none}
+.wuecho,.wuheart,.wuglow{transform-origin:50% 50%}
