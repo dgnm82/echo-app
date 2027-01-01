@@ -87,7 +87,8 @@ async def adopt(pg,w,big):
   await pg.fill('#obnm','Mia'); await T(pg,'#obnext'); await T(pg,'#obyes')
   await pg.evaluate("__echo.setBand('7-8')")
   # family-first picker: the Tidelings card, then its 8 sea animals
-  await pg.wait_for_selector('.orfamcard,#orcamctl:not([hidden]) #orpick',timeout=15000)
+  await pg.wait_for_selector('.orfamcard,#orlist,#orcamctl:not([hidden]) #orpick',timeout=15000)
+  if await pg.locator('#orlist').count(): await T(pg,'#orlist')
   if await pg.locator('#orcamctl:not([hidden]) #orpick').count(): await T(pg,'#orpick')
   fams=await pg.evaluate("[...document.querySelectorAll('.orfamcard')].map(e=>e.dataset.f)")
   check('tidelings' in fams and len(fams)==6,f'{w}: picker shows 6 family cards incl. Tidelings (Wave 6C: + Glimmerlings) {fams}')

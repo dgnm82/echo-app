@@ -40,7 +40,10 @@ async def main():
     errs=[];reqs=[]
     # A) fake camera, no vision model: the window opens first; a miss offers retry + pick
     ctx,pg=await to_origin(b,p,errs,reqs)
-    check(await pg.locator('#orvid').count()==1 and await pg.locator('.orfamcard').count()==0,'A: the Magic Window opens first (camera-first Origin)')
+    # Jan 1: with a camera, the wild-or-list choice comes first (Daniel: not straight to the camera)
+    check(await pg.locator('#orwild').count()==1 and await pg.locator('#orlist').count()==1 and await pg.locator('#orvid').count()==0 and await pg.locator('.orfamcard').count()==0,'A: the wild-or-list choice opens first when a camera is available')
+    await T(pg,'#orwild',800)
+    check(await pg.locator('#orvid').count()==1 and await pg.locator('.orfamcard').count()==0,'A: Find an Echo in the wild opens the Magic Window')
     check((await pg.inner_text('#orcamask')).strip()==band('ui_or_cam_ask','7-8'),'A: ask copy is the 7-8 line (Phase B: one 7-8 dialogue band, even for a new 5-6 child)')
     hint=''
     for _ in range(30):
@@ -71,6 +74,7 @@ async def main():
     await ctx.close()
     # B) a confident vision label -> straight to the invite with that animal
     ctx,pg=await to_origin(b,p,errs,reqs,VISION)
+    await pg.wait_for_selector('#orwild',timeout=8000);await T(pg,'#orwild',800)
     try:await pg.wait_for_selector('#orinv,#orgo,.scene.orinvite,#orcammiss:not([hidden])',timeout=20000)
     except Exception:pass
     o=await pg.evaluate("__echo.state.origin||{}")
@@ -81,10 +85,52 @@ async def main():
       print('note: B fell back to the picker (the fake frame tripped the conservative person / doubt gate)');check(await pg.locator('#orpick').count()==1,'B: conservative fallback still offers Pick your Echo')
     await common(pg,'B');await ctx.close()
     # C) declined and D) no camera API -> the picker straight away
-    for tag,init in (('C declined',DENY),('D no camera',NOAPI)):
+    # C) camera API present but permission declined: the choice shows; Find an Echo in the wild then falls back to the picker
+    ctx,pg=await to_origin(b,p,errs,reqs,DENY)
+    await pg.wait_for_timeout(600);check(await pg.locator('#orwild').count()==1 and await pg.locator('#orvid').count()==0,'C declined: the wild-or-list choice shows first (permission is only asked once the camera opens)')
+    await T(pg,'#orwild',1200)
+    check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)") and await pg.locator('#orvid').count()==0,'C declined: Find an Echo in the wild falls back to the family-first picker')
+    await common(pg,'C declined');await pg.locator('#screen').screenshot(path=f'{OUT}/c-picker.png');await ctx.close()
+    # D) no camera API -> the picker straight away, no choice
+    for tag,init in (('D no camera',NOAPI),):
       ctx,pg=await to_origin(b,p,errs,reqs,init)
-      await pg.wait_for_timeout(600);check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)") and await pg.locator('#orvid').count()==0,f'{tag}: straight to the family-first picker')
+      await pg.wait_for_timeout(600);check(await pg.locator('#orwild').count()==0,'D no camera: no wild-or-list choice')
+      check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)") and await pg.locator('#orvid').count()==0,f'{tag}: straight to the family-first picker')
       await common(pg,tag);await pg.locator('#screen').screenshot(path=f'{OUT}/{tag[0].lower()}-picker.png');await ctx.close()
+    # E) Pick from the list -> family-first picker, camera never opened
+    ctx,pg=await to_origin(b,p,errs,reqs)
+    await pg.wait_for_selector('#orlist',timeout=8000)
+    txt=await pg.evaluate("[...document.querySelectorAll('.orchoice')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
+    check(txt==['Find an Echo in the wild Use your camera to spot a real animal','Pick from the list Choose an Echo family yourself'],'E: choice copy '+json.dumps(txt))
+    check('undefined' not in await pg.evaluate("document.querySelector('#app').innerText"),'E: no undefined on the choice')
+    await T(pg,'#orlist',600)
+    check(await pg.evaluate("JSON.stringify([...document.querySelectorAll('.orfamcard')].map(c=>c.dataset.f))===JSON.stringify(FAMILIES.order)") and await pg.locator('#orvid').count()==0,'E: Pick from the list -> the family-first picker, no camera')
+    live=await pg.evaluate("[...document.querySelectorAll('video')].some(v=>v.srcObject&&v.srcObject.getTracks().some(t=>t.readyState==='live'))")
+    check(not live,'E: no live camera stream on the list path')
+    await common(pg,'E list');await ctx.close()
+    # F) from the Magic Window, Pick your Echo still switches to the list
+    ctx,pg=await to_origin(b,p,errs,reqs)
+    await pg.wait_for_selector('#orwild',timeout=8000);await T(pg,'#orwild',800)
+    await pg.wait_for_selector('#orcamctl:not([hidden]) #orpick',timeout=8000);await T(pg,'#orpick',600)
+    check(await pg.locator('.orfamcard').count()==6 and await pg.locator('#orvid').count()==0,'F: Pick your Echo on the Magic Window -> the family-first picker')
+    await ctx.close()
+    # G) Grown-Ups camera switch off -> straight to the family-first picker (saved camOrigin:false, then the mid-origin restart runs orSeen)
+    ctx,pg=await to_origin(b,p,errs,reqs)
+    await pg.wait_for_selector('#orwild',timeout=8000)
+    await pg.evaluate("(()=>{const k='echo-proto-v1',s=JSON.parse(localStorage.getItem(k));s.camOrigin=false;__echo.state.camOrigin=false;localStorage.setItem(k,JSON.stringify(s))})()")
+    await pg.reload();await pg.wait_for_timeout(1200)
+    check(await pg.locator('.orfamcard').count()==6 and await pg.locator('#orwild').count()==0 and await pg.locator('#orvid').count()==0,'G: camera switched off -> straight to the family-first picker')
+    await ctx.close()
+    # H) adopting a new Echo later runs orSeen again: the mid-origin restart with the camera on shows the choice too
+    ctx,pg=await to_origin(b,p,errs,reqs)
+    await pg.wait_for_selector('#orlist',timeout=8000);await T(pg,'#orlist',400)
+    await pg.locator('.orfamcard[data-f="slyte"]').click();await pg.wait_for_timeout(300);await pg.click('#ornext');await pg.wait_for_timeout(300)
+    await pg.locator('.orcard[data-a="fox"]').first.click();await pg.wait_for_timeout(300);await pg.click('#ornext');await pg.wait_for_timeout(500)
+    await pg.evaluate("(()=>{const k='echo-proto-v1',s=JSON.parse(localStorage.getItem(k));s.setupDone=0;s.origin={};s.originIdx=1;localStorage.setItem(k,JSON.stringify(s))})()")
+    await pg.reload();await pg.wait_for_timeout(1200)
+    check(await pg.locator('#orwild').count()==1 and await pg.locator('#orlist').count()==1,'H: a later new Echo (orSeen again) shows the wild-or-list choice too')
+    await T(pg,'#orlist',500);check(await pg.locator('.orfamcard').count()==6,'H: Pick from the list -> family picker for the later Echo')
+    await ctx.close()
     ext=[u for u in reqs if not re.match(r'^(https?://(localhost|127\.0\.0\.1)(:\d+)?/|data:|blob:|about:)',u)]
     check(not ext,'no request leaves localhost '+str(ext[:3]));check(not errs,'no page errors '+str(errs[:3]))
     await b.close()

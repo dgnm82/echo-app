@@ -29,7 +29,7 @@ const game=rd('game.js'),css=rd('pixel.css'),pix=rd('pixel.js');
   const src=rd('camera_match.js').replace(/\/\/.*$/gm,'');ok(!/toDataURL|toBlob|localStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|geolocation/.test(src),'H1: RAM only: no frame export, storage or network in camera_match.js');
   ok(/clearRect\(0,0,SIZE,SIZE\)/.test(src)&&/getTracks\(\)\.forEach/.test(src),'frames are cleared and the camera stops');ok(C.SIZE===360&&C.FPS>=2&&C.FPS<=3,'360x360 at 2-3 fps')}
 // ---------------- H2 / H3 origin flow
-ok(/function orSeen\(\)\{[\s\S]{0,300}CamMatch\.supported\(\)[^\n]*orCamera\(\)/.test(game),'H2: Origin opens the Magic Window first');
+ok(/function orSeen\(\)\{[\s\S]{0,300}CamMatch\.supported\(\)[^\n]*orSeenChoice\(\)/.test(game)&&/id="orwild"[^]*?orCamera\(\)/.test(game.slice(game.indexOf('function orSeenChoice'),game.indexOf('function orSeenPicker'))),'H2: camera available -> wild-or-list choice first; Find an Echo in the wild opens the Magic Window');
 ok(/why==='denied'\|\|why==='no_camera'\)return orSeenPicker\(\)/.test(game),'H2: no camera / declined -> picker');
 ok(/id="orretry"/.test(game)&&/id="orpick"/.test(game),'H2: unmatched scan -> retry + Pick an Echo');
 // ---------------- H1 camera copy (Cole, dialogue/shared.json ui_or_cam_*)

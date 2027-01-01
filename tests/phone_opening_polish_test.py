@@ -48,7 +48,8 @@ async def start(b,w,h):
 async def picker(pg):
   await pg.wait_for_timeout(900)
   for _ in range(3):
-    await pg.wait_for_selector('.orfamcard,#orcamctl:not([hidden]) #orpick',timeout=15000)
+    await pg.wait_for_selector('.orfamcard,#orlist,#orcamctl:not([hidden]) #orpick',timeout=15000)
+    if await pg.locator('#orlist').count(): await pg.locator('#orlist').click();await pg.wait_for_timeout(300)
     if await pg.locator('.orfamcard').count():break
     try:await pg.locator('#orpick').click(timeout=3000)
     except Exception:pass

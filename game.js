@@ -481,7 +481,20 @@ function orStart(src){const o=S.origin;S.origin={idx:S.originIdx||0,attempt:o&&o
 // the camera cannot match (retry + "Pick an Echo"), or there is no camera / access was declined. S.camOrigin===false (Grown-Ups/dev)
 // or no CamMatch -> picker. H3: the picker is two steps, family first, then the Echo within that family (+ Back), then colours.
 function orSeen(){if(!S.origin||S.origin.idx!==(S.originIdx||0))orStart();
-  if(window.CamMatch&&CamMatch.supported()&&S.camOrigin!==false&&!orSeen.pick)return orCamera();orSeen.pick=0;return orSeenFamily()}
+  if(window.CamMatch&&CamMatch.supported()&&S.camOrigin!==false&&!orSeen.pick&&orCamDev!==false)return orSeenChoice();orSeen.pick=0;return orSeenFamily()}
+// Jan 1: a browser can have the camera API but no camera (desktop without a webcam). Then there is nothing to find in the wild, so skip the
+// choice and go straight to the family picker, as before. orCamDev: null = not known yet (treated as "maybe"), false = no video input.
+let orCamDev=null;
+function orCamProbe(){try{const md=navigator.mediaDevices;if(!md||!md.enumerateDevices)return;md.enumerateDevices().then(ds=>{orCamDev=ds.some(d=>d.kind==='videoinput')}).catch(()=>{})}catch(e){}}
+orCamProbe();try{navigator.mediaDevices&&navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',orCamProbe)}catch(e){}
+// Jan 1 (Daniel: "provide an option to find an Echo in the wild or pick from the list of Echos. Not just hop to the camera directly."):
+// when the camera can be used, a two-choice step comes first. No camera / Grown-Ups camera off / nocam -> straight to the family picker, as before.
+function orSeenChoice(){const win=fid=>`<span class="orchoiceart" style="background-image:url(${obScn(fid,'day').url})"><span class="orchoicespr">${obEcho(fid)}</span></span>`;
+  obScene('orseen orway',`<div class="obsheet orchoices"><div class="obpanel"><b>${U('ui_or_way_ask')}</b></div>
+   <button class="orchoice" id="orwild" type="button">${win('slyte')}<span class="orchoicetxt"><b>${U('ui_or_way_wild')}</b><small>${U('ui_or_way_wild_sub')}</small></span></button>
+   <button class="orchoice" id="orlist" type="button"><span class="orchoiceart orchoicelist" style="background-image:url(${obScn('whimber','day').url})"><span class="orchoicespr">${obEcho('whimber')}</span></span><span class="orchoicetxt"><b>${U('ui_or_way_list')}</b><small>${U('ui_or_way_list_sub')}</small></span></button></div>`,obScn());
+  $('#orwild').onclick=()=>{SFX('ui_tap');orCamera()};
+  $('#orlist').onclick=()=>{SFX('ui_tap');orSeenFamily()}}
 function orSeenPicker(){orCamStop();orSeen.pick=1;orSeenFamily()}
 function orCamStop(){if(orCamera.sess){try{orCamera.sess.stop()}catch(e){}orCamera.sess=null}}
 // H1 camera copy (Cole, dialogue/shared.json ui_or_cam_*): one variant per age band ([0]=5-6, [1]=7-8, [2]=9-10, or band:"all")

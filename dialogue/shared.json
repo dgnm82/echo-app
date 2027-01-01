@@ -648,6 +648,36 @@
         "expr": "happy"
       }
     ],
+    "ui_or_way_ask": [
+      {
+        "text": "How will you meet your Echo?",
+        "expr": "happy"
+      }
+    ],
+    "ui_or_way_wild": [
+      {
+        "text": "Find an Echo in the wild",
+        "expr": "happy"
+      }
+    ],
+    "ui_or_way_wild_sub": [
+      {
+        "text": "Use your camera to spot a real animal",
+        "expr": "happy"
+      }
+    ],
+    "ui_or_way_list": [
+      {
+        "text": "Pick from the list",
+        "expr": "happy"
+      }
+    ],
+    "ui_or_way_list_sub": [
+      {
+        "text": "Choose an Echo family yourself",
+        "expr": "happy"
+      }
+    ],
     "ui_or_seen_ask": [
       {
         "text": "Pick your Echo",

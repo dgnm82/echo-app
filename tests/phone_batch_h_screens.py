@@ -44,7 +44,7 @@ async def main():
       if await pg.locator('#obnm').count():break
       await T(pg,'.scene.ob',200)
     await pg.fill('#obnm','Mia');await T(pg,'#obnext');await T(pg,'#obyes');await pg.evaluate("__echo.setBand('7-8')")
-    await pg.wait_for_selector('#orcamctl:not([hidden])',timeout=25000);await pg.wait_for_timeout(600);await shot(pg,'h1_picker_fallback')
+    await pg.click('#orwild');await pg.wait_for_selector('#orcamctl:not([hidden])',timeout=25000);await pg.wait_for_timeout(600);await shot(pg,'h1_picker_fallback')
     await T(pg,'#orpick',800);await shot(pg,'h3_family_picker');await ctx.close()
     # fox: den parallax + sky taps + hum
     ctx,pg,errs=await to_home(b,p,'fox',11);await quiet(pg)

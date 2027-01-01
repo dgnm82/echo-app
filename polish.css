@@ -708,3 +708,22 @@
 #screen .scene.ob.oranimalstep .oranicard[data-a="donkey"] .px-echo{left:3px}
 #screen .scene.ob.oranimalstep .oranicard[data-a="seahorse"] .px-echo{left:-3.5px}
 #screen .scene.ob.oranimalstep .oranicard[data-a="quartz_mole"] .px-echo{left:1.5px}
+/* ---- Jan 1 (Daniel: offer "find an Echo in the wild" or "pick from the list", not straight to the camera): the two-choice step sits in the
+   same soft cream card as naming, on the dusk meadow. Two tall toy buttons, each with a real Echo in a scene window on the left and its words on the right. ---- */
+#screen .scene.ob.obscn.orway{justify-content:center;gap:calc(8px + var(--px-ext,0px)*.08);padding:8px 6px}
+#screen .obsheet.orchoices{width:172px;gap:calc(9px + var(--px-ext,0px)*.07);padding:calc(13px + var(--px-ext,0px)*.05) 8px calc(13px + var(--px-ext,0px)*.05)}
+#screen .orchoices .obpanel b{font-size:14px;line-height:17px;text-align:center}
+#screen .orchoice{display:flex;align-items:center;gap:8px;width:156px;box-sizing:border-box;min-height:calc(70px + var(--px-ext,0px)*.24);margin:0;padding:5px 8px 5px 5px;border:0;border-radius:12px;color:var(--toy-ink);font-family:inherit;text-align:left;cursor:pointer;position:relative}
+#screen .orchoice:active{transform:translateY(var(--toy-press))}
+#screen .orchoice:focus-visible{outline:2px solid var(--toy-ink);outline-offset:2px}
+#screen #orwild{background:linear-gradient(#F1FBFF,#DDF1FA);box-shadow:0 var(--toy-lip) 0 #A9CFDF,inset 0 1.5px 0 #fff,0 0 0 1.5px rgba(59,42,92,.22)}
+#screen #orlist{background:linear-gradient(#FFF9E6,#FBEBC2);box-shadow:0 var(--toy-lip) 0 #DCC48A,inset 0 1.5px 0 #fff,0 0 0 1.5px rgba(59,42,92,.22)}
+#screen #orwild:active{box-shadow:0 1px 0 #A9CFDF,inset 0 1.5px 0 #fff,0 0 0 1.5px rgba(59,42,92,.22)}
+#screen #orlist:active{box-shadow:0 1px 0 #DCC48A,inset 0 1.5px 0 #fff,0 0 0 1.5px rgba(59,42,92,.22)}
+#screen .orchoiceart{position:relative;display:block;flex:none;width:60px;height:calc(60px + var(--px-ext,0px)*.2);border-radius:9px;overflow:hidden;background-repeat:no-repeat;background-position:center 64%;background-size:auto 200%;image-rendering:pixelated;box-shadow:inset 0 0 0 1.5px rgba(59,42,92,.35)}
+#screen .orchoiceart .orchoicespr{position:absolute;left:50%;bottom:-1px;width:48px;height:48px;margin-left:-24px}
+#screen .orchoiceart .orchoicespr .px-echo{position:absolute;left:0;bottom:0}
+#screen .orchoiceart.orchoicelist{background-position:center 70%}
+#screen .orchoicetxt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+#screen .orchoicetxt b{display:block;font-size:12.5px;line-height:15px;font-weight:600}
+#screen .orchoicetxt small{display:block;font-size:10px;line-height:12px;font-weight:500;color:#6B5A8E}

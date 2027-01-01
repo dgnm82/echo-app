@@ -36,6 +36,8 @@ async def to_origin(b, p, errs, reqs, init=None):
     if await pg.locator('#obnm').count(): break
     await T(pg, '.scene.ob', 200)
   await pg.fill('#obnm', 'Mia'); await T(pg, '#obnext'); await T(pg, '#obyes')
+  # Jan 1: the wild-or-list choice comes first when a camera is available
+  await pg.wait_for_selector('#orwild', timeout=8000); await T(pg, '#orwild', 500)
   return ctx, pg
 
 STATE = """(()=>{const vis=el=>!!(el&&!el.hidden&&el.offsetParent!==null);return {miss:vis(document.getElementById('orcammiss')),
