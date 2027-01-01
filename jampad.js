@@ -465,7 +465,7 @@ function start(api){
   function renderStrip(){
     const list=unlockedInstruments();
     const toy=S.harmonyOk?'<button type="button" class="jp-inst jp-toy'+(S.data.harmony?' on':'')+'" data-toy="echo_harmony" aria-pressed="'+(S.data.harmony?'true':'false')+'"><span class="jp-inst-ico">✨</span><span>Echo Harmony</span></button>':'';
-    const drop=dropTunes().length?'<button type="button" class="jp-inst jp-droptune" id="jp-droptune" aria-haspopup="dialog"><span class="jp-inst-ico">🎶</span><span>Drop in a tune</span></button>':'';
+    const drop=dropTunes().length||ancientTunes().length?'<button type="button" class="jp-inst jp-droptune" id="jp-droptune" aria-haspopup="dialog"><span class="jp-inst-ico">🎶</span><span>Drop in a tune</span></button>':'';
     stripEl.innerHTML=drop+toy+list.map(inst=>{
       const on=inst.id===S.data.selectedInst;
       return '<button type="button" class="jp-inst'+(on?' on':'')+'" data-inst="'+inst.id+'" style="--ic:'+inst.color+'" role="tab" aria-selected="'+(on?'true':'false')+'"><span class="jp-inst-ico">'+inst.icon+'</span><span>'+inst.name+'</span></button>';
@@ -851,8 +851,29 @@ function start(api){
   // loops with their groove. Notes snap to Jam Pad's scale-locked pads (do re mi sol la), so it always fits the other loops. Undo
   // takes it back out. No tunes yet = no button (nothing locked or greyed out).
   function dropTunes(){return (Array.isArray(api.tunes)?api.tunes:[]).filter(t=>t&&Array.isArray(t.steps)&&t.steps.length>=2).slice(0,6)}
+  // Ancient Echoes this child has met (api.ancientTunes, from game.js; met only, current family first). Never the ones not found yet.
+  function ancientTunes(){return (Array.isArray(api.ancientTunes)?api.ancientTunes:[]).filter(t=>t&&t.ancient&&Array.isArray(t.notes)&&t.notes.filter(x=>x&&x[0]).length>=2)}
   const sigInst=()=>{const v=W.FamilyMusic&&W.FamilyMusic.prof(fam)&&W.FamilyMusic.prof(fam).voice;return INST_MAP[v]?v:'musicbox'};
+  // An Ancient Echo's whole sung hook -> a Jam Pad melody track. Song v2 notes [degree 1-7, octave, ticks, half-steps] at tpb 12 become
+  // Jam Pad ticks (4 a beat); rests (degree 0) leave a gap. Jam Pad's pads are the pentatonic do re mi sol la (2 octaves), so each note
+  // moves to the nearest pad by pitch, folded by octaves into the pads' range so low / high hooks keep their shape. A hook longer than
+  // the longest loop (8 bars) is gently slowed to fit, so none of it is cut off.
+  const JP_SEMI=NOTE_STEPS.map(s=>SCALE[((s%7)+7)%7]+12*Math.floor(s/7));
+  function ancientPad(x){let m=SCALE[clamp((x[0]|0)-1,0,6)]+12*(x[1]|0)+(x[3]|0);const lo=JP_SEMI[0],hi=JP_SEMI[JP_SEMI.length-1];
+    while(m<lo)m+=12;while(m>hi)m-=12;let b=0;JP_SEMI.forEach((p,i)=>{if(Math.abs(p-m)<Math.abs(JP_SEMI[b]-m))b=i});return b}
+  function ancientTrack(t){
+    const tpb=t.tpb>0?t.tpb:12,k=BEAT_TICKS/tpb,on=[];let pos=0;
+    t.notes.forEach(x=>{if(!Array.isArray(x))return;if(x[0])on.push({at:pos,note:ancientPad(x)});pos+=Math.max(0,+x[2]||0)});
+    if(on.length<2||!(pos>0))return null;
+    const MAX=LEN_OPTS[LEN_OPTS.length-1];let one=Math.max(1,Math.round(pos*k));const fit=one>MAX?MAX/one:1;one=Math.min(MAX,Math.round(one*fit));
+    const base=[],used=new Set();
+    on.forEach(e=>{let tk=Math.min(one-1,Math.round(e.at*k*fit));while(used.has(tk+':'+e.note)&&tk<one-1)tk++;if(used.has(tk+':'+e.note))return;used.add(tk+':'+e.note);base.push({tick:tk,note:e.note})});   // only the same note twice on one tick is nudged
+    const want=S.data.bars*BAR_TICKS,len=one<=want?want:(LEN_OPTS.find(L=>L>=one)||MAX);
+    const events=[];for(let at=0;at===0||at+one<=len;at+=one)base.forEach(e=>{if(at+e.tick<len)events.push({tick:at+e.tick,note:e.note})});
+    return normTrack({inst:sigInst(),muted:false,len,events});
+  }
   function tuneTrack(t){
+    if(t&&t.ancient)return ancientTrack(t);
     const idx=s=>{let b=0;NOTE_STEPS.forEach((p,i)=>{if(Math.abs(p-s)<Math.abs(NOTE_STEPS[b]-s))b=i});return b};
     const steps=t.steps.slice(0,16).map(x=>x|0);
     const tk=Array.isArray(t.ticks)&&t.ticks.length>=steps.length?t.ticks.slice(0,steps.length).map(x=>clamp(Math.round((x|0)/6),2,8)):steps.map(()=>BEAT_TICKS);   // Song Jar ticks are 24 a beat
@@ -873,12 +894,15 @@ function start(api){
     later(()=>{if(statusEl.textContent.indexOf('is looping')>0)setStatus(defaultStatus())},2600);
     return slot}
   function closeTuneSheet(){const sh=root.querySelector('.jp-tunesheet');if(sh)sh.remove()}
-  function openTuneSheet(){closeTuneSheet();const L=dropTunes();if(!L.length)return;
-    const dots=t=>t.steps.slice(0,8).map(s=>{const i=NOTE_STEPS.reduce((b,p,k)=>Math.abs(p-s)<Math.abs(NOTE_STEPS[b]-s)?k:b,0);return '<i style="background:'+NOTE_COLORS[i]+'"></i>'}).join('');
+  function openTuneSheet(){closeTuneSheet();const J=dropTunes(),A=ancientTunes();if(!J.length&&!A.length)return;
+    const L=J.concat(A),heads=J.length&&A.length;
+    const dots=t=>(t.ancient?t.notes.filter(x=>Array.isArray(x)&&x[0]).map(x=>NOTE_STEPS[ancientPad(x)]):t.steps).slice(0,8).map(s=>{const i=NOTE_STEPS.reduce((b,p,k)=>Math.abs(p-s)<Math.abs(NOTE_STEPS[b]-s)?k:b,0);return '<i style="background:'+NOTE_COLORS[i]+'"></i>'}).join('');
+    const row=(t,i)=>'<button type="button" class="jp-ts-tune'+(t.ancient?' ancient':'')+'" data-ti="'+i+'"'+(t.ancient?' data-anc="'+String(t.id||'').replace(/[^\w-]/g,'')+'"':'')+'><span class="jp-ts-t">'+String(t.title||(t.ancient?'Ancient Echo':'Your tune')).replace(/[<>&]/g,'')+'</span><span class="jp-ts-d">'+dots(t)+'</span></button>';
     const sh=document.createElement('div');sh.className='jp-tunesheet';sh.setAttribute('role','dialog');sh.setAttribute('aria-label','Drop in a tune');
     sh.innerHTML='<div class="jp-ts-top"><b>Drop in a tune</b><button type="button" class="jp-ts-x" aria-label="Close">✕</button></div><div class="jp-ts-list">'+
-      L.map((t,i)=>'<button type="button" class="jp-ts-tune" data-ti="'+i+'"><span class="jp-ts-t">'+String(t.title||'Your tune').replace(/[<>&]/g,'')+'</span><span class="jp-ts-d">'+dots(t)+'</span></button>').join('')+'</div>';
-    root.querySelector('.jp-deck-zone').appendChild(sh);
+      (heads?'<div class="jp-ts-h">Your tunes</div>':'')+J.map((t,i)=>row(t,i)).join('')+
+      (A.length?'<div class="jp-ts-h jp-ts-ha"><i class="jp-ts-star" aria-hidden="true">✦</i>Ancient Echoes</div>':'')+A.map((t,i)=>row(t,J.length+i)).join('')+'</div>';
+    root.appendChild(sh);   // over the whole Jam Pad, so the child's tunes and found Ancient Echoes fit on small phones
     sh.querySelector('.jp-ts-x').onclick=closeTuneSheet;
     sh.querySelectorAll('[data-ti]').forEach(b=>b.onclick=()=>dropTune(L[+b.dataset.ti]))}
   S.dropTune=dropTune;S.openTuneSheet=openTuneSheet;

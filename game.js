@@ -1681,7 +1681,7 @@ function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const min
     onDone:r=>{if($('#gs')!==gs)return;Harmonies.stop();
       musicEndCard({mode:'harmonies',did:[`We made ${r.turns} sweet harmonies!`],tune:r.steps?{steps:r.steps,bpm:96,title:'Our Harmony Tune',label:'Hear our tune',min:2}:null,onAgain:()=>harmoniesGame()})}});musicLesson('harmonies');});}
 function jamPadGame(initialInst,dropTune){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
-    tunes:jarTunes(),dropTune:dropTune&&Array.isArray(dropTune.steps)?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
+    tunes:jarTunes(),ancientTunes:ancientJamTunes(),dropTune:dropTune&&Array.isArray(dropTune.steps)?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
     onSaved:()=>{if($('#gs')!==gs)return;musicEndCard({mode:'jampad',did:['Your jam is safe in the Song Jar!'],againLbl:'Keep jamming',onAgain:()=>{},onDone:bye,stop:()=>JamPad.stop(),get finished(){return notes>=JAM_CREDIT}})},
     onNote:()=>{if(++notes%JAM_CREDIT===0&&notes<=3*JAM_CREDIT){S.needs.play=clamp(S.needs.play+C.restore.play);save()}},   // Cohesion P1: real jamming fills Play, like the turns in Duet
     onDone:()=>{if($('#gs')!==gs)return;bye()}});musicLesson('jampad');}
@@ -1763,6 +1763,13 @@ function cardNudge(gs){const cd=gs.querySelector('.g2card');if(!cd)return;{const
 function jarTunes(){if(!window.SongJar)return [];const j=SongJar.load();
   const L=(j.myTunes||[]).map(t=>({title:t.title,steps:t.steps.slice(),ticks:t.ticks,bpm:t.bpm,fam:t.fam,at:t.savedAt||0})).concat((j.phrases||[]).map(p=>({title:p.title,steps:p.steps.slice(),bpm:p.bpm,fam:p.fam||FID(),at:p.foundAt||0})));
   return L.sort((a,b)=>b.at-a.at).slice(0,8)}
+// ancientJamTunes: the Ancient Echoes this child has met, across every family (Songbook ml.met, h>0), current family first, then in the
+// order they were first heard. Each carries its whole sung hook (echo notes [degree, octave, ticks, half-steps], tpb 12) for Jam Pad to drop in.
+function ancientJamTunes(){let H=[];try{H=window.EchoBack&&EchoBack.ancientHeard?EchoBack.ancientHeard(kidId()):[]}catch(e){H=[]}
+  const seen=new Set(),cur=FID(),L=[];
+  H.forEach(t=>{if(!t||!t.id||seen.has(t.id)||!t.echo||!Array.isArray(t.echo.n))return;seen.add(t.id);
+    L.push({id:t.id,title:String(t.title||'Ancient Echo'),fam:t.fam,ancient:true,notes:t.echo.n.map(x=>x.slice()),tpb:t.echo.tpb||12,bpm:(t.echo.bpm||t.bpm)||96,order:(t.heard&&t.heard.o)||0})});
+  return L.filter(t=>t.fam===cur).concat(L.filter(t=>t.fam!==cur).sort((a,b)=>a.order-b.order))}
 // jarFind: a game finds the next of the family's own 10 tunes (SongJar.FAM_PHRASES), named after the family's game; null once all are found
 function jarFind(game){if(!window.SongJar||!SongJar.discoverPhrase)return null;const d=SongJar.discoverPhrase({fam:FID(),source:(GG().titles||{})[game]||'Echo'});return d&&d.isNew?d.phrase:null}
 // handoff: smooth hand-off from an end card into the next activity. The card's sounds stop, the game loop fades out (Music.fade) under a
