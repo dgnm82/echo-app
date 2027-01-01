@@ -152,6 +152,27 @@ def _chain(s, pts, radii, c, dy=0, ink=False, dx=0):
     for b in boxes: s.raw.ellipse(b, fill=G.hx(c))
 G.Spr.__init__ = _fit_init; G.Spr.T = _T; G.Spr.tbox = _tbox; G.Spr.px = _px; G.Spr.outline = _outline
 G.Spr.eye = _lock(_eye); G.Spr.smile = _lock(_smile); G.Spr.blush = _lock(_blush); G.hc_eye = _lock(_hc_eye)
+# Dec 31 cute pass: every Glimmerling gets the big 3x4 sparkly eye (2 px shine + a soft second glint), same expressions
+def _eye_big(s, x, y):
+    """3x4 sparkly eye (a 2 px shine + a soft second glint), same expression set as _eye"""
+    m = X['eyes']; s.eyes.append((x + 1, y))
+    if m == 'open':
+        s.rect(x, y, x+2, y+3, EYE_INK); s.px(x, y, EYE_SH); s.px(x, y+1, EYE_SH); s.px(x+2, y+2, EYE_SH)
+    elif m == 'look':
+        s.rect(x, y, x+2, y+3, EYE_INK); s.px(x+1, y, EYE_SH); s.px(x+2, y, EYE_SH); s.px(x+2, y+1, EYE_SH)
+    elif m == 'down':
+        s.rect(x, y+1, x+2, y+3, EYE_INK); s.px(x, y+1, EYE_SH); s.px(x, y+2, EYE_SH)
+    elif m == 'wide':
+        s.rect(x-1, y-1, x+2, y+3, EYE_INK); s.px(x-1, y-1, EYE_SH); s.px(x, y-1, EYE_SH); s.px(x-1, y, EYE_SH); s.px(x+2, y+2, EYE_SH)
+    elif m == 'closed':
+        s.px(x-1, y+2, EYE_INK); s.rect(x, y+3, x+2, y+3, EYE_INK); s.px(x+3, y+2, EYE_INK)
+    elif m == 'happy':
+        s.px(x-1, y+3, EYE_INK); s.px(x, y+2, EYE_INK); s.px(x+1, y+1, EYE_INK); s.px(x+2, y+2, EYE_INK); s.px(x+3, y+3, EYE_INK)
+    elif m == 'sleepy':
+        s.rect(x-1, y+2, x+3, y+2, EYE_INK); s.rect(x, y+3, x+2, y+3, EYE_INK)
+    elif m == 'sad':
+        s.rect(x, y+1, x+2, y+3, EYE_INK); s.px(x, y+1, EYE_SH); s.px(x, y+2, EYE_SH); s.px(x-1, y-1, EYE_INK); s.px(x, y-2, EYE_INK)
+G.Spr.eye = _lock(_eye_big)
 G.ell_o = _ell_o; G.chain = _chain
 
 # ---------------------------------------------------------------- looks (tools/glimmerlings_rig.py)
@@ -253,7 +274,7 @@ def place(im, ov, near):
     """paste ov where it covers only empty pixels (1 px margin), nearest to 'near'; skip if there is no room"""
     a = np.array(im)[..., 3] > 0; h, w = ov.height, ov.width; best = None
     for y in range(MARGIN, N - h - MARGIN + 1):
-        for x in range(MARGIN, N - w - MARGIN + 1):
+        for x in range(MARGIN, N - w - MARGIN):   # Dec 31: 1 px spare on the right for the Tier 2 dance sway (+1 px)
             if a[max(0, y-1):y+h+1, max(0, x-1):x+w+1].any(): continue
             d = (x + w/2 - near[0])**2 + (y + h/2 - near[1])**2
             if best is None or d < best[0]: best = (d, x, y)

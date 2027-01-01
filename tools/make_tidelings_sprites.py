@@ -199,16 +199,155 @@ def seahorse_home(s, k=0):
 def kf(fn):   # k-ignoring preview function -> (s, k)
     return lambda s, k=0: fn(s)
 
+# ---------------------------------------------------------------- Dec 31 cute pass: big sparkly eyes + redrawn dolphin / turtle / penguin / octopus
+def _eye_big(s, x, y):
+    """3x4 sparkly eye (a 2 px shine + a soft second glint), same expression set as _eye"""
+    m = X['eyes']; s.eyes.append((x + 1, y))
+    if m == 'open':
+        s.rect(x, y, x+2, y+3, EYE_INK); s.px(x, y, EYE_SH); s.px(x, y+1, EYE_SH); s.px(x+2, y+2, EYE_SH)
+    elif m == 'look':
+        s.rect(x, y, x+2, y+3, EYE_INK); s.px(x+1, y, EYE_SH); s.px(x+2, y, EYE_SH); s.px(x+2, y+1, EYE_SH)
+    elif m == 'down':
+        s.rect(x, y+1, x+2, y+3, EYE_INK); s.px(x, y+1, EYE_SH); s.px(x, y+2, EYE_SH)
+    elif m == 'wide':
+        s.rect(x-1, y-1, x+2, y+3, EYE_INK); s.px(x-1, y-1, EYE_SH); s.px(x, y-1, EYE_SH); s.px(x-1, y, EYE_SH); s.px(x+2, y+2, EYE_SH)
+    elif m == 'closed':
+        s.px(x-1, y+2, EYE_INK); s.rect(x, y+3, x+2, y+3, EYE_INK); s.px(x+3, y+2, EYE_INK)
+    elif m == 'happy':
+        s.px(x-1, y+3, EYE_INK); s.px(x, y+2, EYE_INK); s.px(x+1, y+1, EYE_INK); s.px(x+2, y+2, EYE_INK); s.px(x+3, y+3, EYE_INK)
+    elif m == 'sleepy':
+        s.rect(x-1, y+2, x+3, y+2, EYE_INK); s.rect(x, y+3, x+2, y+3, EYE_INK)
+    elif m == 'sad':
+        s.rect(x, y+1, x+2, y+3, EYE_INK); s.px(x, y+1, EYE_SH); s.px(x, y+2, EYE_SH); s.px(x-1, y-1, EYE_INK); s.px(x, y-2, EYE_INK)
+def _smile_w(s, x, y):
+    """wider 5 px smile / mouths for the big-eyed redraws"""
+    m = X['mouth']
+    if m == 'smile':
+        s.px(x, y, INK); s.px(x+1, y+1, INK); s.px(x+2, y+1, INK); s.px(x+3, y+1, INK); s.px(x+4, y, INK)
+    elif m == 'open':
+        s.rect(x+1, y, x+3, y+1, INK); s.px(x+2, y+1, HEART); s.px(x, y, INK); s.px(x+4, y, INK)
+    elif m == 'o':
+        s.rect(x+1, y, x+3, y+2, INK); s.px(x+2, y+1, HEART)
+    elif m == 'chew':
+        s.rect(x+1, y+1, x+3, y+1, INK)
+    elif m == 'frown':
+        s.px(x+1, y+1, INK); s.px(x+2, y, INK); s.px(x+3, y+1, INK)
+G.Spr.eye2 = _lock(_eye_big); G.Spr.smile2 = _lock(_smile_w)
+ORANGE, ORANGE_D = '#FFB04A', '#E8863A'
+
+def penguin2_home(s, k=0, waddle=False):
+    """Round baby penguin, front on: dark hood framing a heart-shaped cream face + belly, big sparkly eyes, golden beak + feet."""
+    B, Sh, W = '#4A4A78', '#38385E', '#FFFFFF'
+    f = (0, 1, 2, 1)[k % 4]; st = (0, 1, 0, -1)[k % 4] if waddle else 0
+    fo = 2 if waddle else 0
+    # flippers (behind the body), flapping with k
+    s.poly([(12, 24), (5 - fo, 31 - f), (4 - fo, 35 - f), (7, 36), (13, 32)], Sh)
+    s.poly([(36, 24), (43 + fo, 31 - f), (44 + fo, 35 - f), (41, 36), (35, 32)], Sh)
+    # feet
+    s.ell(14, 39 - max(0, st), 22, 44 - max(0, st), ORANGE); s.ell(26, 39 - max(0, -st), 34, 44 - max(0, -st), ORANGE)
+    s.px(18, 43 - max(0, st), ORANGE_D); s.px(30, 43 - max(0, -st), ORANGE_D)
+    # round body + hood
+    G.ell_o(s, 9, 5, 39, 43, B)
+    s.poly([(22, 5), (24, 1), (26, 5)], B)                 # baby head tuft
+    s.ell(13, 24, 35, 42, W)                               # belly
+    s.ell(12, 10, 25, 27, W); s.ell(23, 10, 36, 27, W)     # heart-shaped face mask
+    s.eye2(16, 15); s.eye2(29, 15)
+    s.blush(14, 21); s.blush(32, 21)
+    s.poly([(21, 20), (27, 20), (24, 24)], ORANGE); s.rect(22, 20, 26, 20, ORANGE); s.px(24, 23, ORANGE_D)
+def penguin2_waddle(s, k=0): penguin2_home(s, k, True)
+def penguin2_swim(s, k=0):
+    """Penguin torpedo swim (side), bigger head + the same face mask and sparkly eye."""
+    B, Sh, W = '#4A4A78', '#38385E', '#FFFFFF'
+    f = (0, 1, 2, 1)[k % 4]
+    s.ell(2, 20 + f // 2, 10, 25 + f // 2, ORANGE); s.ell(2, 26 - f // 2, 10, 31 - f // 2, ORANGE)
+    G.ell_o(s, 6, 14, 38, 38, B); s.ell(10, 27, 36, 38, W)
+    G.ell_o(s, 22, 8, 42, 30, B)                          # big round head
+    s.ell(27, 12, 41, 28, W)                              # face mask
+    s.eye2(33, 16); s.blush(36, 22)
+    s.poly([(41, 20), (47, 22), (41, 25)], ORANGE); s.px(44, 22, ORANGE_D)
+    s.poly([(24, 27 + f), (11, 31 + 2 * f), (13, 34 + f), (25, 31)], Sh)
+
+def dolphin2(s, k=0, swim=False):
+    """Joyful dolphin: a curved leap with a round melon, smiling bottlenose, dorsal fin, flipper and a curled fluke."""
+    B, Sh, L = '#8FC8F4', '#6AAEE0', '#E8F6FF'
+    fw = (0, -2, 0, 2)[k % 4]
+    if swim:   # level swim: body along x, fluke up/down
+        path = G.bez((30, 22), (18, 20), (7, 24 + fw // 2), 14)
+        G.chain(s, path, G.lerp(10, 2.6, 14), B, ink=True)
+        s.poly([(8, 24 + fw // 2), (1, 17 + fw), (3, 24 + fw // 2), (1, 31 + fw), (8, 26 + fw // 2)], B)
+        s.poly([(16, 14), (21, 7), (25, 14)], Sh)          # dorsal
+        s.ell(20, 9, 40, 31, B)
+        s.ell(23, 22, 40, 32, L); G.chain(s, path[2:10], [4, 3.6, 3.2, 2.8, 2.5, 2.2, 2, 1.8], L, dy=5)
+        s.ell(35, 18, 46, 27, B); s.ell(36, 22, 46, 28, L)
+        s.poly([(25, 28), (22, 36 - fw // 2), (30, 30)], Sh)
+        s.eye2(30, 15); s.blush(33, 21); s.smile2(38, 24)
+        return
+    # playful leap: a diagonal arc, head up-right, fluke down-left
+    path = G.bez((30, 19), (17, 22), (9, 35), 14)
+    s.poly([(13, 18), (13, 9), (22, 15)], Sh)              # dorsal fin on the back
+    fy = fw // 2
+    s.poly([(10, 33), (1, 30 + fy), (4, 36), (5, 44 + fy), (13, 37)], B)   # curled fluke
+    G.chain(s, path, G.lerp(10, 2.6, 14), B, ink=True)
+    G.chain(s, path[2:11], G.lerp(4.5, 2, 9), L, dx=2, dy=3)   # pale belly
+    s.ell(19, 6, 40, 29, B)                           # round melon head
+    s.ell(23, 19, 39, 29, L)                               # pale chin / throat
+    s.ell(34, 12, 46, 20, B); s.ell(35, 16, 46, 21, L)     # bottlenose beak
+    s.poly([(23, 26), (26, 35 + fy), (31, 28)], Sh)        # flipper
+    s.eye2(29, 11); s.blush(32, 18); s.smile2(37, 17)
+def dolphin2_home(s, k=0): dolphin2(s, k)
+def dolphin2_swim(s, k=0): dolphin2(s, k, True)
+
+def turtle2(s, k=0, swim=False):
+    """Front-facing sea turtle: a big friendly head in front of a domed, patterned shell; waving front flippers."""
+    S, Sh, P, K, K2 = '#7ACF9A', '#4FAE7E', '#BFE8A0', '#D8F4B0', '#A8D888'
+    w = (0, 1, 2, 1)[k % 4] * (2 if swim else 1)
+    # back flippers peeking out under the shell
+    s.poly([(10, 34), (4, 40), (9, 42), (15, 37)], K); s.poly([(38, 34), (44, 40), (39, 42), (33, 37)], K)
+    # dome shell
+    G.ell_o(s, 4, 6, 44, 38, S)
+    s.ell(5, 30, 43, 38, Sh)                                                  # rim shadow
+    for cx, cy, rx, ry in ((24, 14, 6, 5), (13, 18, 4, 4), (35, 18, 4, 4), (18, 25, 4, 3), (30, 25, 4, 3)):
+        s.ell(cx-rx-1, cy-ry-1, cx+rx+1, cy+ry+1, Sh); s.ell(cx-rx, cy-ry, cx+rx, cy+ry, P)
+    s.px(22, 11, K); s.px(23, 11, K); s.px(12, 16, K); s.px(34, 16, K)        # warm scute highlights
+    # front flippers (wave)
+    s.poly([(14, 30), (3, 30 - w), (0, 33 - w), (4, 36 - w // 2), (15, 35)], K)
+    s.poly([(34, 30), (45, 30 - w), (47, 33 - w), (43, 36 - w // 2), (33, 35)], K)
+    # big head + neck in front
+    G.ell_o(s, 13, 20, 35, 42, K)
+    s.eye2(17, 26); s.eye2(28, 26)
+    s.blush(15, 32); s.blush(32, 32); s.smile2(22, 33)
+def turtle2_home(s, k=0): turtle2(s, k)
+def turtle2_swim(s, k=0): turtle2(s, k, True)
+
+def octopus2(s, k=0, swim=False):
+    """Chibi octopus: a big round head with spots, sparkly eyes + cheeks, and 6 curly arms splayed round the base."""
+    P, Sh, Sp = '#C8A0F4', '#A47ED8', '#F0DCFF'
+    sp = (0, 1, 2, 1)[k % 4] * (2 if swim else 1)
+    arms = [  # base, control, tip, curl direction
+        ((14, 30), (4, 32), (3, 40 - sp), -1), ((18, 32), (11, 40), (9, 44), 1), ((22, 33), (20, 42), (17, 45), -1),
+        ((26, 33), (28, 42), (31, 45), 1), ((30, 32), (37, 40), (39, 44), -1), ((34, 30), (44, 32), (45, 40 - sp), 1)]
+    for i, (a, c, t, cd) in enumerate(arms):
+        w = (0, 1, 0, -1)[(k + i) % 4] if not swim else 0
+        t = (t[0] + w, t[1]); pts = G.bez(a, c, t, 8) + [(t[0] + cd * 1.5, t[1] - 1), (t[0] + cd * 2.2, t[1] - 2.4)]
+        G.chain(s, pts, G.lerp(3.6, 1.5, 8) + [1.3, 1.1], Sh if i in (1, 4) else P, ink=True)
+    s.ell(8, 3, 41, 37, INK); s.ell(8, 3, 40, 36, Sh); s.ell(8, 3, 38, 34, P)   # big round head, soft lower-right shade
+    s.ell(12, 6, 18, 11, Sp); s.ell(30, 5, 34, 8, Sp); s.ell(35, 10, 37, 13, Sp)   # spots
+    s.eye2(15, 17); s.eye2(30, 17); s.blush(12, 23); s.blush(34, 23); s.smile2(21, 24)
+def octopus2_home(s, k=0): octopus2(s, k)
+def octopus2_swim(s, k=0): octopus2(s, k, True)
+penguin_waddle = penguin2_waddle   # walk_frame / fit_look call penguin_waddle by name
+G.Spr.eye = G.Spr.eye2                # sea otter / seal / seahorse keep their v4 bodies but get the big sparkly eyes too
+
 LOOKS = ['sea_otter', 'seal', 'dolphin', 'sea_turtle', 'penguin', 'octopus', 'seahorse', 'hermit_crab']
 BASE = 'sea_otter'
 # home: the approved v4 home pose; move: home movement (pixel.js walk 0-5); swim: the approved game swim loop (games + fast swim)
 RIG = {
     'sea_otter':  dict(home=kf(G.sea_otter_float), move=kf(G.sea_otter_float), swim=G.sea_otter_swim, bobmove=True),
     'seal':       dict(home=kf(G.seal_bob), move=G.seal_swim, swim=G.seal_swim),
-    'dolphin':    dict(home=G.dolphin_swim, move=G.dolphin_swim, swim=G.dolphin_swim),
-    'sea_turtle': dict(home=G.sea_turtle_swim, move=G.sea_turtle_swim, swim=G.sea_turtle_swim),
-    'penguin':    dict(home=penguin_home, move=penguin_waddle, swim=G.penguin_swim),
-    'octopus':    dict(home=octopus_home, move=G.octopus_swim, swim=G.octopus_swim),
+    'dolphin':    dict(home=dolphin2_home, move=dolphin2_swim, swim=dolphin2_swim),
+    'sea_turtle': dict(home=turtle2_home, move=turtle2_swim, swim=turtle2_swim),
+    'penguin':    dict(home=penguin2_home, move=penguin2_waddle, swim=penguin2_swim),
+    'octopus':    dict(home=octopus2_home, move=octopus2_swim, swim=octopus2_swim),
     'seahorse':   dict(home=seahorse_home, move=G.seahorse_swim, swim=G.seahorse_swim),
     'hermit_crab':dict(home=kf(G.hermit_crab_tiptoe), move=kf(G.hermit_crab_tiptoe), swim=G.hermit_crab_drift, bobmove=True),
 }
@@ -320,8 +459,8 @@ STAR = glyph(['.#.', '###', '.#.'], SPARK)
 def place(im, ov, near):
     """paste ov where it covers only empty pixels (1 px margin), nearest to 'near'; skip if there is no room"""
     a = np.array(im)[..., 3] > 0; h, w = ov.height, ov.width; best = None
-    for y in range(1, N - h):
-        for x in range(1, N - w):
+    for y in range(2, N - h - 1):      # Dec 31: >= 2 px from every edge, so the Tier 2 dance sway (+-1 px) never reaches the edge
+        for x in range(2, N - w - 1):
             if a[max(0, y-1):y+h+1, max(0, x-1):x+w+1].any(): continue
             d = (x + w/2 - near[0])**2 + (y + h/2 - near[1])**2
             if best is None or d < best[0]: best = (d, x, y)

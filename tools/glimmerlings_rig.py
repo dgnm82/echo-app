@@ -132,20 +132,22 @@ def crystal_hedgehog_move(s, k=0): crystal_hedgehog_pose(s, k, step=k)
 
 # ---------------------------------------------------------------- quartz mole (front-facing, big paws, quartz hat)
 def quartz_mole_home(s, k=0, step=0):
+    """Dec 31 cute pass: round mole with a pale muzzle, a small pink nose + smile, and tidy digging paws resting on its belly"""
     w = (0, 1, 2, 1)[k % 4]
-    H.ell_o(s, 10, 12, 38, 42, BODY)                                                      # chubby pear body
-    s.ell(15, 26, 33, 41, BELLY)
+    H.ell_o(s, 9, 11, 39, 42, BODY)                                                       # chubby round body
+    s.ell(14, 28, 34, 41, BELLY)
     s.poly([(20, 11), (22, 2), (25, 1), (28, 11)], GEM2); s.poly([(22, 11), (23, 3), (25, 3), (26, 11)], GEM)   # quartz crystal hat
     s.poly([(16, 12), (18, 6), (21, 12)], GEM2); s.poly([(27, 12), (30, 7), (32, 12)], GEM)
     s.px(24, 4, GEM3); s.px(29, 9, GEM3)
-    for side in (-1, 1):                                                                 # big digging paws (wave with k)
-        x = 24 + side * 14; y = 30 - (w if side > 0 else 0)
-        H.ell_o(s, x - 5, y - 4, x + 5, y + 4, NOSE)
-        for t in (-3, 0, 3): s.px(x + t, y + 4, ACC)
+    s.ell(16, 20, 32, 30, BELLY)                                                          # pale muzzle
     s.rect(16, 41, 21, 42, ACC); s.rect(27, 41, 32, 42, ACC)                              # feet
-    s.eye(18, 19); s.eye(28, 19)
-    H.ell_o(s, 21, 22, 27, 27, NOSE); s.px(23, 23, '#FFFFFE')                             # big pink nose
-    s.blush(15, 24); s.blush(31, 24); s.smile(22, 29)
+    for side in (-1, 1):                                                                 # digging paws (wave with k)
+        x = 24 + side * 11; y = 34 - (w if side > 0 else 0)
+        H.ell_o(s, x - 4, y - 3, x + 4, y + 3, NOSE)
+        for t in (-2, 0, 2): s.px(x + t, y - 3, '#FFFFFE')                               # little pale claws
+    s.eye(17, 16); s.eye(29, 16)
+    H.ell_o(s, 22, 21, 26, 24, NOSE); s.px(23, 22, '#FFFFFE')                             # small pink nose
+    s.blush(14, 23); s.blush(33, 23); s.smile(22, 26)
 def quartz_mole_move(s, k=0):
     """waddle: the body rocks a pixel, feet step in turn"""
     st = (0, 1, 0, -1)[k % 4]
@@ -177,11 +179,11 @@ def glow_beetle_pose(s, k=0, step=0, fly=False):
     s.line([(22, 14), (20, 33)], ACC)                                                     # shell seam
     s.ell(12, 17, 18, 22, GEM3); s.ell(25, 16, 29, 19, FIN)                               # sheen
     for (x, y) in ((14, 27), (27, 25)): gem(s, x, y, 1)                                  # gem spots
-    H.ell_o(s, 30, 17, 45, 33, SHADE)                                                     # round head
-    s.ell(33, 25, 44, 32, BELLY)
+    H.ell_o(s, 29, 16, 46, 34, SHADE)                                                     # round head (Dec 31: bigger)
+    s.ell(32, 20, 45, 33, BELLY)                                                          # pale face so the sparkly eye reads
     for ax, ay in ((36, 18), (40, 19)):                                                   # antennae with glow balls
         s.line([(ax, ay), (ax + 2, ay - 7 + (p % 2))], ACC); H.ell_o(s, ax + 1, ay - 10 + (p % 2), ax + 4, ay - 7 + (p % 2), GEM)
-    s.eye(37, 22); s.blush(39, 27); s.smile(40, 29)
+    s.eye(37, 22); s.blush(40, 28); s.smile(40, 29)
 def glow_beetle_home(s, k=0): glow_beetle_pose(s, k)
 def glow_beetle_move(s, k=0): glow_beetle_pose(s, k, step=k)
 def glow_beetle_run(s, k=0): glow_beetle_pose(s, k, step=k, fly=True)
