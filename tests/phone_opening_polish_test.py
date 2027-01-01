@@ -156,7 +156,7 @@ async def ani_run(b,w,h,fid):
     const rb=e=>e.getBoundingClientRect(),inn=(p,q)=>p.left>=q.left-1&&p.right<=q.right+1&&p.top>=q.top-1&&p.bottom<=q.bottom+1;
     const spr=c.map(e=>{const s=e.querySelector('.px-echo'),l=e.querySelector('.oranilbl');if(!s)return {ok:false,why:'no sprite',a:e.dataset.a};
       const u=getComputedStyle(s).backgroundImage,look=LK[e.dataset.a],cr=rb(e);
-      const why=[look?u.includes('_'+look+'_'):/px\/[a-z]+_[a-z]+(-[a-z]+)?_f0\.png/.test(u),!/px.origin/.test(u),getComputedStyle(s).imageRendering==='pixelated',inn(rb(s),cr),inn(rb(l),cr),l.scrollWidth<=l.clientWidth+1&&l.scrollHeight<=l.clientHeight+1];
+      const why=[look?u.includes('_'+look+'_'):/px\/[a-z]+_[a-z]+(-[a-z]+)?_f0\.png/.test(u),!/px.origin/.test(u),getComputedStyle(s).imageRendering==='pixelated',rb(s).top>=cr.top-1&&rb(s).bottom<=cr.bottom+1,inn(rb(l),cr),l.scrollWidth<=l.clientWidth+1&&l.scrollHeight<=l.clientHeight+1];
       return {a:e.dataset.a,look,ok:why.every(Boolean),why:why.map(x=>x?1:0).join(''),u:u.slice(-40),s:[rb(s).top-cr.top,cr.bottom-rb(s).bottom,rb(s).left-cr.left,cr.right-rb(s).right].map(Math.round)}});
     const rs=c.map(rb);let ov=0;for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const p=rs[i],q=rs[j];if(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)ov++}
     const bk=rb(document.querySelector('#orback')),nx=rb(document.querySelector('#ornext')),g=rb(document.querySelector('.oranigrid'));
@@ -165,7 +165,7 @@ async def ani_run(b,w,h,fid):
     return {n:c.length,want:want.length,order:c.map(e=>e.dataset.a).join()===want.join(),spr,ov,inview:rs.concat([bk,nx]).every(r=>r.left>=-1&&r.top>=-1&&r.right<=W+1&&r.bottom<=H+1),
       clearBtns:rs.every(r=>r.bottom<=Math.min(bk.top,nx.top)+1),btn:[bk.height,nx.height,bk.width,nx.width],rowLens:Object.values(rows).map(r=>r.length),cen:Math.max(...cen)}})""",fam_animals(fid))
   check(a['n']==a['want'] and a['order'],f'{tag}: every animal is on the picker ({a["n"]}/{a["want"]})')
-  bad_s=[x for x in a['spr'] if not x['ok']];check(not bad_s,f'{tag}: each card shows that animal\'s own full-body Echo, crisp and inside its card ({bad_s[:2]})')
+  bad_s=[x for x in a['spr'] if not x['ok']];check(not bad_s,f'{tag}: each card shows that animal\'s own full-body Echo, crisp and inside its card ({bad_s[:2]})')   # (Jan 1: sideways placement is checked on the visible Echo + glow below, since off-centre sheets are nudged to centre them)
   overlap=await pg.evaluate("""(async()=>{const out=[];
     for(const c of document.querySelectorAll('.oranicard')){
       const s=c.querySelector('.px-echo'),l=c.querySelector('.oranilbl');if(!s||!l){out.push(c.dataset.a+' missing art or name');continue}
@@ -198,6 +198,38 @@ async def ani_run(b,w,h,fid):
   s=await pg.evaluate("(()=>{const e=document.querySelector('.oranicard.sel');return e?{an:getComputedStyle(e.querySelector('.px-echo')).animationName,bg:getComputedStyle(e).backgroundImage.slice(0,60),next:!document.querySelector('#ornext').disabled}:null})()")
   check(s and s['an']=='orfamhop' and 'gradient' in s['bg'] and s['next'],f'{tag}: the picked animal hops on a gold card and Next wakes up ({s})')
   await pg.wait_for_timeout(600)
+  # Jan 1 (Daniel: "I don't think the check mark is necessary if the echo is highlighted. The echo and their name should remain centered
+  # on their button"): the picked animal card shows no check mark (the gold face marks it); every Echo + glow and every name sits on
+  # its card's centre line, picked or not, and the glow keeps a gap above the name.
+  hl=await pg.evaluate("""(()=>{const e=document.querySelector('.oranicard.sel'),o=document.querySelector('.oranicard:not(.sel)');if(!e||!o)return null;
+    const cs=getComputedStyle(e);return {ck:getComputedStyle(e,'::after').content,diff:cs.backgroundImage!==getComputedStyle(o).backgroundImage}})()""")
+  check(hl and hl['ck'] in ('none','normal') and hl['diff'],f'{tag}: the picked animal card has no check mark, and its gold face still marks it ({hl})')
+  cen=await pg.evaluate("""(async()=>{const out=[];
+    for(const c of document.querySelectorAll('.oranicard')){
+      const cr=c.getBoundingClientRect(),cx=(cr.left+cr.right)/2,s=c.querySelector('.px-echo'),l=c.querySelector('.oranilbl'),cs=getComputedStyle(s);
+      const m=cs.backgroundImage.match(/url\(["']?(.*?)["']?\)/),im=new Image();im.src=m[1];await im.decode();
+      const sr=s.getBoundingClientRect(),k=sr.width/48,pos=cs.backgroundPosition.split(' ').map(v=>parseFloat(v)||0);
+      const cv=document.createElement('canvas');cv.width=48;cv.height=48;const x2=cv.getContext('2d');x2.drawImage(im,pos[0],pos[1]);
+      const bd=x2.getImageData(0,0,48,48).data;let L=99,R=-1;
+      for(let j=0;j<48;j++)for(let i=0;i<48;i++)if(bd[(j*48+i)*4+3]>20){L=Math.min(L,i);R=Math.max(R,i)}
+      let uL=sr.left+L*k,uR=sr.left+(R+1)*k,glowBot=sr.top+48*k;
+      const a=s.querySelector('canvas.aura');
+      if(a&&a.width){const W=a.width,H=a.height,d=a.getContext('2d').getImageData(0,0,W,H).data,on=(i,j)=>d[(j*W+i)*4+3]>20,seen=new Uint8Array(W*H);let best=null;
+        for(let j=0;j<H;j++)for(let i=0;i<W;i++){if(!on(i,j)||seen[j*W+i])continue;const st=[[i,j]];seen[j*W+i]=1;let n=0,cL=i,cR=i,cB=j;
+          while(st.length){const [x,y]=st.pop();n++;cL=Math.min(cL,x);cR=Math.max(cR,x);cB=Math.max(cB,y);
+            for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;if(on(xx,yy)&&!seen[yy*W+xx]){seen[yy*W+xx]=1;st.push([xx,yy])}}}
+          if(!best||n>best[0])best=[n,cL,cR,cB]}
+        if(best){const ar=a.getBoundingClientRect(),ak=ar.width/W;uL=Math.min(uL,ar.left+best[1]*ak);uR=Math.max(uR,ar.left+(best[2]+1)*ak);glowBot=Math.max(glowBot,ar.top+(best[3]+1)*ak)}}
+      const range=document.createRange();range.selectNodeContents(l);const tr=[...range.getClientRects()].filter(r=>r.width&&r.height);
+      const nL=Math.min(...tr.map(r=>r.left)),nR=Math.max(...tr.map(r=>r.right)),nT=Math.min(...tr.map(r=>r.top));
+      out.push({a:c.dataset.a,sel:c.classList.contains('sel'),echo:+(((uL+uR)/2-cx)/k).toFixed(2),name:+(((nL+nR)/2-cx)/k).toFixed(2),gap:+((nT-glowBot)/k).toFixed(1),
+        inCard:uL>=cr.left-0.5&&uR<=cr.right+0.5})}
+    return out})()""")
+  off=[x for x in cen if abs(x['echo'])>1 or abs(x['name'])>1]
+  check(cen and not off,f'{tag}: every Echo (with its glow) and every name is centred on its button ({off[:3]})')
+  check(any(x['sel'] for x in cen) and all(abs(x['echo'])<=1 for x in cen if x['sel']),f'{tag}: the picked Echo stays centred too ({[x for x in cen if x["sel"]]})')
+  tight=[x for x in cen if x['gap']<3 or not x['inCard']]
+  check(not tight,f'{tag}: every Echo + glow stays inside its card with breathing room above the name ({tight[:3]})')
   if ANI_SHOTS:os.makedirs(ANI_SHOTS,exist_ok=True);await pg.screenshot(path=f'{ANI_SHOTS}/{w}x{h}_{fid}.png')
   await scan(pg,tag);check(not errs,f'{tag}: no errors / failed requests ({errs[:3]})')
   await ctx.close()

@@ -681,3 +681,30 @@
 #screen .scene.ob.oranimalstep .orsteps{width:168px;justify-content:center;gap:10px;align-items:center}
 #screen .scene.ob.oranimalstep .orsteps .btn{position:static;height:30px;min-height:30px;width:78px;min-width:0;margin:0;padding:0;font-size:13px;line-height:15px}
 #screen .scene.ob.oranimalstep .orsteps .btn:disabled{box-shadow:0 var(--toy-lip) 0 var(--toy-off-lip)}
+
+/* ---- Jan 1 (Daniel: "I don't think the check mark is necessary if the echo is highlighted. The echo and their name should remain centered
+   on their button"): animal cards show the pick by the gold face alone (no check mark; the family cards keep theirs). Several Echo
+   sheets are drawn off-centre in their 48 px frame, so each animal's Echo + glow is nudged sideways to sit on the card's centre line, over its name. ---- */
+#screen .scene.ob.oranimalstep .orcard.oranicard.sel::after{content:none}
+#screen .scene.ob.oranimalstep .oranicard[data-a="cat"] .px-echo{left:3px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="lion"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="tiger"] .px-echo{left:3.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="leopard"] .px-echo{left:1.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="snowleopard"] .px-echo{left:2px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="lynx"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="dog"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="wolf"] .px-echo{left:1px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="bird"] .px-echo{left:-1.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="duck"] .px-echo{left:-2.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="dove"] .px-echo{left:-3px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="crow"] .px-echo{left:-1.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="chicken"] .px-echo{left:-2px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="lamb"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="piglet"] .px-echo{left:4px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="highland_cow"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="pony"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="goat"] .px-echo{left:4.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="bunny"] .px-echo{left:2.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="donkey"] .px-echo{left:3px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="seahorse"] .px-echo{left:-3.5px}
+#screen .scene.ob.oranimalstep .oranicard[data-a="quartz_mole"] .px-echo{left:1.5px}
