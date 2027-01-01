@@ -514,10 +514,12 @@ function orCamMatched(m,vid){const F=FAM(),A=F.animals[m.animal],f=F[m.family];i
     if(box&&!lowFx())for(let i=0;i<24;i++){const n=document.createElement('i');n.className='orcamnote';n.textContent=i%2?'♫':'♪';n.style.left=(8+(i*37)%84)+'%';n.style.top=(10+(i*53)%80)+'%';n.style.animationDelay=Math.round(i*450/24)+'ms';box.appendChild(n)}
     if(window.MusicFX){try{MusicFX.homeSound(m.animal)}catch(e){}}
     setTimeout(()=>{orCamera.sess=null;orInvite()},lowFx()?300:900)},120)}
+// a real full-body family Echo for the pickers: a fixed, existing sheet (the look + OB_PAL colour, fluff 0), so no missing variant is probed
+function obEcho(fid,look){const f=FAM()[fid],g={seed:11,pal:OB_PAL[fid],fluff:0,look:look||f.look_default};return window.PIXEL?(PIXEL[f.sprite]?PIXEL[f.sprite](g,2):PIXEL.echo(f.sprite,g,2)):''}
 function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitchel','cloverkin','tidelings','glimmerlings']).filter(k=>F[k]);let sel=null;
   // Dec 31: 2x3 cards, each a little window onto the family's home scene with a real family Echo standing in it (was a head icon row)
   // a fixed, existing sheet per family (look_default + OB_PAL colour, fluff 0), so the picker never probes a missing variant
-  const win=fid=>{const w=OB_WIN[fid]||[0,185],f=F[fid],g={seed:11,pal:OB_PAL[fid],fluff:0,look:f.look_default},spr=window.PIXEL?(PIXEL[f.sprite]?PIXEL[f.sprite](g,2):PIXEL.echo(f.sprite,g,2)):'';
+  const win=fid=>{const w=OB_WIN[fid]||[0,185],spr=obEcho(fid);
     return `<span class="orfamwin" style="background-image:url(${obScn(fid,'day').url});background-position:${-w[0]}px ${-w[1]}px"><span class="orfamspr">${spr}</span></span>`};
   obScene('orseen orfamstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
    <div class="orgrid orfamgrid">${order.map(fid=>`<button class="orcard orfamcard" data-f="${fid}" aria-label="${F[fid].plural||F[fid].label}">${win(fid)}<span class="orfamlbl">${F[fid].plural||F[fid].label}</span></button>`).join('')}</div>
@@ -526,7 +528,7 @@ function orSeenFamily(){const F=FAM(),order=(F.order||['slyte','whimber','twitch
   $('#ornext').onclick=()=>{if(sel)orSeenAnimal(sel)}}
 function orSeenAnimal(fid){const F=FAM();let sel=null;const list=(F.animalOrder||[]).filter(a=>F.animals[a]&&F.animals[a].family===fid);
   obScene('orseen oranimalstep',`<div class="obpanel"><b>${U('ui_or_seen_ask')}</b></div>
-   <div class="orgrid">${list.map(a=>`<button class="orcard${F.animals[a].label.length>6?' long':''}" data-a="${a}" aria-label="${F.animals[a].label}"><i style="background-image:url(px/origin/${F.animals[a].icon||a}.png)"></i><span>${F.animals[a].label}</span></button>`).join('')}</div>
+   <div class="orgrid oranigrid n${list.length}">${list.map(a=>`<button class="orcard oranicard${F.animals[a].label.length>6?' long':''}" data-a="${a}" aria-label="${F.animals[a].label}"><span class="oranispr">${obEcho(fid,F.animals[a].look)}</span><span class="oranilbl">${F.animals[a].label}</span></button>`).join('')}</div>
    <div class="orsteps"><button class="btn" id="orback" aria-label="Back">&lt; Back</button><button class="btn obnextbtn" id="ornext" disabled>&gt; Next</button></div>`,obScn(fid));
   app.querySelectorAll('.orcard').forEach(b=>b.onclick=()=>{SFX('ui_tap');sel=b.dataset.a;app.querySelectorAll('.orcard').forEach(x=>x.classList.toggle('sel',x===b));$('#ornext').disabled=false;say(F.animals[sel].label)});
   $('#orback').onclick=()=>{SFX('ui_tap');orSeenFamily()};

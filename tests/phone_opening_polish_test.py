@@ -142,12 +142,48 @@ async def fam_run(b,fid):
   check(all(await pg.evaluate(INVIEW,'.orsprite,#orbr .btn,#orbr button')),f'{fid}: invite Echo + button on screen')
   check(not errs,f'{fid}: no errors ({errs[:3]})')
   await ctx.close()
+# Dec 31 (Daniel: "on the animal picking page... I'd like those to be the actual Echo images"): every animal of every family shows its own
+# full-body Echo sprite (that animal's look), crisp and inside its card; rows are balanced (4 animals: 2x2); Back and Next are one size.
+ANI_SHOTS=os.environ.get('ANI_SHOTS','')
+import json
+def fam_animals(fid):
+  j=json.load(open(os.path.join(ROOT,'families',fid+'.json')));A=j.get('animals') or {}
+  return [[k,'' if A[k]['look']==j.get('look_base') else A[k]['look']] for k in (j.get('animalOrder') or list(A)) if k in A]   # '' = the family's base look (its base sheet)
+async def ani_run(b,w,h,fid):
+  tag=f'{w}x{h} {fid}';ctx,pg,errs=await start(b,w,h);await to_picker(pg)
+  await pg.locator(f'.orfamcard[data-f="{fid}"]').click();await pg.locator('#ornext').click();await pg.wait_for_selector('.oranicard');await pg.wait_for_timeout(700)
+  a=await pg.evaluate("""(WA=>{const want=WA.map(x=>x[0]),LK=Object.fromEntries(WA),c=[...document.querySelectorAll('.oranicard')],W=innerWidth,H=innerHeight;
+    const rb=e=>e.getBoundingClientRect(),inn=(p,q)=>p.left>=q.left-1&&p.right<=q.right+1&&p.top>=q.top-1&&p.bottom<=q.bottom+1;
+    const spr=c.map(e=>{const s=e.querySelector('.px-echo'),l=e.querySelector('.oranilbl');if(!s)return {ok:false,why:'no sprite',a:e.dataset.a};
+      const u=getComputedStyle(s).backgroundImage,look=LK[e.dataset.a],cr=rb(e);
+      const why=[look?u.includes('_'+look+'_'):/px\/[a-z]+_[a-z]+(-[a-z]+)?_f0\.png/.test(u),!/px.origin/.test(u),getComputedStyle(s).imageRendering==='pixelated',inn(rb(s),cr),inn(rb(l),cr),l.scrollWidth<=l.clientWidth+1&&l.scrollHeight<=l.clientHeight+1];
+      return {a:e.dataset.a,look,ok:why.every(Boolean),why:why.map(x=>x?1:0).join(''),u:u.slice(-40),s:[rb(s).top-cr.top,cr.bottom-rb(s).bottom,rb(s).left-cr.left,cr.right-rb(s).right].map(Math.round)}});
+    const rs=c.map(rb);let ov=0;for(let i=0;i<rs.length;i++)for(let j=i+1;j<rs.length;j++){const p=rs[i],q=rs[j];if(p.left<q.right-1&&q.left<p.right-1&&p.top<q.bottom-1&&q.top<p.bottom-1)ov++}
+    const bk=rb(document.querySelector('#orback')),nx=rb(document.querySelector('#ornext')),g=rb(document.querySelector('.oranigrid'));
+    const rows={};rs.forEach(r=>{const k=Math.round(r.top);(rows[k]=rows[k]||[]).push(r)});
+    const cen=Object.values(rows).map(r=>Math.abs((Math.min(...r.map(x=>x.left))+Math.max(...r.map(x=>x.right)))/2-(g.left+g.right)/2));
+    return {n:c.length,want:want.length,order:c.map(e=>e.dataset.a).join()===want.join(),spr,ov,inview:rs.concat([bk,nx]).every(r=>r.left>=-1&&r.top>=-1&&r.right<=W+1&&r.bottom<=H+1),
+      clearBtns:rs.every(r=>r.bottom<=Math.min(bk.top,nx.top)+1),btn:[bk.height,nx.height,bk.width,nx.width],rowLens:Object.values(rows).map(r=>r.length),cen:Math.max(...cen)}})""",fam_animals(fid))
+  check(a['n']==a['want'] and a['order'],f'{tag}: every animal is on the picker ({a["n"]}/{a["want"]})')
+  bad_s=[x for x in a['spr'] if not x['ok']];check(not bad_s,f'{tag}: each card shows that animal\'s own full-body Echo, crisp and inside its card ({bad_s[:2]})')
+  check(a['ov']==0 and a['inview'] and a['clearBtns'],f'{tag}: cards never overlap each other or Back / Next, all on screen')
+  bh,nh,bw,nw=a['btn'];check(abs(bh-nh)<.6 and abs(bw-nw)<.6,f'{tag}: Back and Next are the same size ({a["btn"]})')
+  rl=a['rowLens'];check(a['cen']<2 and (rl==[2,2] if a['n']==4 else max(rl)<=3 and min(rl)>=1),f'{tag}: rows are balanced and centred ({rl}, off {a["cen"]:.1f})')
+  await pg.locator('.oranicard >> nth=1').click();await pg.wait_for_timeout(120)
+  s=await pg.evaluate("(()=>{const e=document.querySelector('.oranicard.sel');return e?{an:getComputedStyle(e.querySelector('.px-echo')).animationName,bg:getComputedStyle(e).backgroundImage.slice(0,60),next:!document.querySelector('#ornext').disabled}:null})()")
+  check(s and s['an']=='orfamhop' and 'gradient' in s['bg'] and s['next'],f'{tag}: the picked animal hops on a gold card and Next wakes up ({s})')
+  await pg.wait_for_timeout(600)
+  if ANI_SHOTS:os.makedirs(ANI_SHOTS,exist_ok=True);await pg.screenshot(path=f'{ANI_SHOTS}/{w}x{h}_{fid}.png')
+  await scan(pg,tag);check(not errs,f'{tag}: no errors / failed requests ({errs[:3]})')
+  await ctx.close()
 async def main():
   srv=RS(('127.0.0.1',PORT),H);threading.Thread(target=srv.serve_forever,daemon=True).start()
   async with async_playwright() as p:
     b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--headless=new','--autoplay-policy=no-user-gesture-required'])
     for w,h in SIZES:await size_run(b,w,h)
     for fid in SCN:await fam_run(b,fid)
+    for w,h in SIZES:
+      for fid in SCN:await ani_run(b,w,h,fid)
     await b.close()
   srv.shutdown()
   print(f'opening polish phone test: {n[0]} checks, {len(bad)} failed')
