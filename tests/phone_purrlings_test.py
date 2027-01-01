@@ -28,8 +28,8 @@ async def main():
         await to_family(pg,'twitchel')   # family-first picker: the Purrlings step
         cards=await pg.evaluate("[...document.querySelectorAll('.orcard')].map(b=>b.dataset.a)")
         check(all(c in cards for c,_,_ in CATS) and 'snow_leopard' not in cards,'7 cat tiles '+str(cards))
-        ic=await pg.evaluate("[...document.querySelectorAll('.orcard')].filter(b=>%s.includes(b.dataset.a)).map(b=>b.querySelector('i').style.backgroundImage)"%str([c for c,_,_ in CATS]))
-        check(len(set(ic))==7,'each cat has its own tile art')
+        ic=await pg.evaluate("[...document.querySelectorAll('.oranicard')].filter(b=>%s.includes(b.dataset.a)).map(b=>{const s=b.querySelector('.oranispr .px-echo');if(!s)return '';const r=s.getBoundingClientRect(),cs=getComputedStyle(s);return r.width>0&&r.height>0&&cs.display!=='none'&&cs.visibility==='visible'&&cs.backgroundImage!=='none'?cs.backgroundImage:''})"%str([c for c,_,_ in CATS]))
+        check(len(ic)==7 and all(ic) and len(set(ic))==7,'each cat has its own tile art')
         await pg.screenshot(path=f'{OUT}/picker.png')
       await pick(pg,animal);await T('#ornext',300);await T(f'.orchip[data-c={chip}]',900)
       await through_invite(pg,'who')

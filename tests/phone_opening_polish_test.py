@@ -166,6 +166,31 @@ async def ani_run(b,w,h,fid):
       clearBtns:rs.every(r=>r.bottom<=Math.min(bk.top,nx.top)+1),btn:[bk.height,nx.height,bk.width,nx.width],rowLens:Object.values(rows).map(r=>r.length),cen:Math.max(...cen)}})""",fam_animals(fid))
   check(a['n']==a['want'] and a['order'],f'{tag}: every animal is on the picker ({a["n"]}/{a["want"]})')
   bad_s=[x for x in a['spr'] if not x['ok']];check(not bad_s,f'{tag}: each card shows that animal\'s own full-body Echo, crisp and inside its card ({bad_s[:2]})')
+  overlap=await pg.evaluate("""(async()=>{const out=[];
+    for(const c of document.querySelectorAll('.oranicard')){
+      const s=c.querySelector('.px-echo'),l=c.querySelector('.oranilbl');if(!s||!l){out.push(c.dataset.a+' missing art or name');continue}
+      const range=document.createRange();range.selectNodeContents(l);const text=[...range.getClientRects()].filter(r=>r.width&&r.height);
+      const cs=getComputedStyle(s),m=cs.backgroundImage.match(/url\\(["']?(.*?)["']?\\)/);
+      if(!m||!text.length){out.push(c.dataset.a+' missing art or name');continue}
+      const im=new Image();im.src=m[1];await im.decode();
+      const cv=document.createElement('canvas');cv.width=48;cv.height=48;const ctx=cv.getContext('2d');
+      const pos=cs.backgroundPosition.split(' ').map(v=>parseFloat(v)||0);
+      ctx.drawImage(im,-pos[0],-pos[1],48,48,0,0,48,48);
+      const sr=s.getBoundingClientRect(),layers=[[cv,sr.left,sr.top,sr.width,sr.height]];
+      for(const a of s.querySelectorAll('canvas.aura')){const r=a.getBoundingClientRect();if(r.width&&r.height)layers.push([a,r.left,r.top,r.width,r.height])}
+      let hits=0;
+      for(const [layer,x,y,w,h] of layers){
+        if(!layer.width||!layer.height)continue;
+        const data=layer.getContext('2d').getImageData(0,0,layer.width,layer.height).data;
+        for(let j=0;j<layer.height;j++){const py=y+(j+.5)*h/layer.height;
+          const rows=text.filter(r=>py>=r.top&&py<r.bottom);if(!rows.length)continue;
+          for(let i=0;i<layer.width;i++)if(data[(j*layer.width+i)*4+3]>0){const px=x+(i+.5)*w/layer.width;if(rows.some(r=>px>=r.left&&px<r.right))hits++}
+        }
+      }
+      if(hits)out.push(l.textContent+': '+hits+' pixels');
+    }
+    return out})()""")
+  check(not overlap,f'{tag}: animal art and glow never overlap their names ({overlap})')
   check(a['ov']==0 and a['inview'] and a['clearBtns'],f'{tag}: cards never overlap each other or Back / Next, all on screen')
   bh,nh,bw,nw=a['btn'];check(abs(bh-nh)<.6 and abs(bw-nw)<.6,f'{tag}: Back and Next are the same size ({a["btn"]})')
   rl=a['rowLens'];check(a['cen']<2 and (rl==[2,2] if a['n']==4 else max(rl)<=3 and min(rl)>=1),f'{tag}: rows are balanced and centred ({rl}, off {a["cen"]:.1f})')

@@ -666,14 +666,15 @@
 
 /* ---- Dec 31 (Daniel: "on the animal picking page... I'd like those to be the actual Echo images"): each animal card shows that animal's real
    full-body Echo (the family picker's sheets), in rows of 3 that centre the last row (4 animals: a 2x2 block). Back and Next are one size. ---- */
-#screen .scene.ob.oranimalstep .orgrid.oranigrid{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(6px + var(--px-ext,0px)*.03) 6px;width:174px;margin:0 auto}
+#screen .scene.ob.oranimalstep .orgrid.oranigrid{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(4px + var(--px-ext,0px)*.03) 6px;width:174px;margin:0 auto}
 #screen .scene.ob.oranimalstep .orgrid.oranigrid.n4{width:160px}
-#screen .scene.ob.oranimalstep .orcard.oranicard{width:54px;height:calc(70px + var(--px-ext,0px)*.08);justify-content:flex-end;gap:0;padding:0 1px 3px}
+#screen .scene.ob.oranimalstep .orcard.oranicard{width:54px;height:calc(74px + var(--px-ext,0px)*.08);justify-content:flex-end;gap:0;padding:0 1px 2px}
 #screen .scene.ob.oranimalstep .oranicard .oranispr{position:relative;display:block;width:48px;height:48px;max-width:none;min-height:0;padding:0;flex:none}
-#screen .scene.ob.oranimalstep .oranicard .oranispr .px-echo{position:absolute;left:0;bottom:0;image-rendering:pixelated}
-#screen .scene.ob.oranimalstep .orgrid.n4 .orcard.oranicard{width:76px;height:calc(92px + var(--px-ext,0px)*.12)}
-#screen .scene.ob.oranimalstep .orgrid.n4 .oranispr{transform:scale(1.5);transform-origin:50% 100%;margin-top:24px}
-#screen .scene.ob.oranimalstep .oranicard .oranilbl{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:0 1px;margin-top:-3px;font-size:10px;line-height:10px;font-weight:600;min-height:20px;white-space:normal;text-align:center;letter-spacing:-.3px;overflow-wrap:anywhere}
+#screen .scene.ob.oranimalstep .oranicard .oranispr .px-echo{position:absolute;left:0;bottom:3px;image-rendering:pixelated}
+#screen .scene.ob.oranimalstep .orgrid.n4 .orcard.oranicard{width:76px;height:calc(96px + var(--px-ext,0px)*.12)}
+#screen .scene.ob.oranimalstep .orgrid.n4 .oranispr .px-echo{bottom:1px}
+#screen .scene.ob.oranimalstep .orgrid.n4 .oranispr{transform:scale(1.35);transform-origin:50% 100%;margin-top:17px}
+#screen .scene.ob.oranimalstep .oranicard .oranilbl{display:flex;align-items:center;justify-content:center;width:100%;box-sizing:border-box;padding:0 1px;margin-top:2px;font-size:10px;line-height:10px;font-weight:600;min-height:20px;white-space:normal;text-align:center;letter-spacing:-.3px;overflow-wrap:anywhere}
 #screen .scene.ob.oranimalstep .orcard.oranicard.sel{background:linear-gradient(#FFF3C8,var(--toy-gold-top))}
 #screen .scene.ob.oranimalstep .orcard.oranicard.sel .oranispr .px-echo{animation:orfamhop .5s steps(5) 1}
 @media (prefers-reduced-motion:reduce){#screen .scene.ob.oranimalstep .orcard.oranicard.sel .oranispr .px-echo{animation:none}}
