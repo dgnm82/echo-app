@@ -16,6 +16,7 @@ function setup(){
     const m=state.menu;if(!m)return null;
     if(sel==='.choices')return m;
     if(sel==='.choices:not(.talkchoices)')return m.classes.has('talkchoices')?null:m;
+    if(sel==='.sjwrap')return m.classes.has('sjwrap')?m:null;   // Jan 2: the Song Jar is an open menu too
     throw new Error('Unexpected selector '+sel);
   }};
   Object.defineProperty(ov,'innerHTML',{set(){state.menu=null},get(){return state.menu?'open':''}});
@@ -76,5 +77,16 @@ for(const name of ['Play','Games','Feed','Rest']){
   const before=t.state.said.length;t.advance(90000);
   assert.equal(t.state.said.length,before,'conversation stays out of a started game');
   assert.equal(t.state.menu,null);assert.equal(t.state.done,1);
+}
+console.log('active chat menu tests passed');
+for(const name of ['Song Jar']){
+  const t=setup(),c=conversation();t.start(c);t.advance(100);
+  const menu=t.show(name,[name]);menu.classes.add('sjwrap');
+  const before=t.state.said.length;
+  t.advance(20000);
+  assert.equal(t.state.menu,menu,name+' remains open');
+  assert.equal(t.state.said.length,before,name+' pauses conversation');
+  t.ov.innerHTML='';t.advance(300);
+  assert.equal(t.state.menu.name,'conversation','conversation resumes after '+name);
 }
 console.log('active chat menu tests passed');

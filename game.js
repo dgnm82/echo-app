@@ -1142,7 +1142,7 @@ function maybeChat(){
 }
 function initDialogue(){needInit();Dialogue.now=now;S.dlg=S.dlg||{};Dialogue.mem=S.dlg;Dialogue.cfg.carryOnMs=C.carryOnSeconds*1000;Dialogue.setPersona(S.g.seed,(S.origin&&S.origin.animal)||(S.g&&S.g.look));Dialogue.prune()}   // Cole H14: lookPetPhrases by look
 function runConv(conv,done,depth){depth=depth||0;if(typeof conv==='string')conv=Dialogue.lib.conversations.find(c=>c.id===conv);if(!conv||S.napUntil>now())return done&&done();   // Nov 3 (LIST #3): a sleeping Echo starts no talk (a chat queued before "Bye for now" / Rest)
-  Dialogue.run(conv,{sing:()=>{if(window.MusicFX&&MusicFX.sing)MusicFX.sing(FID())},cancelChoices:()=>{ov.innerHTML=''},tangent:()=>B('tangent'),tangentRate:0.10+0.20*Math.max(0,Math.min(1,((S.g.playful||.75)-.5)/.5)),say:(l,ms)=>{if(!document.getElementById('gs')&&!(S.napUntil>now()))talk(l,ms)},menuOpen:()=>!!(document.getElementById('feed')&&ov.querySelector('.choices:not(.talkchoices)')),choose:(list,cb,o)=>{if(!document.getElementById('gs')&&!(S.napUntil>now())){choices(list,cb,o);ov.querySelector('.choices').classList.add('talkchoices')}},   // a game opened mid-talk: the talk just ends
+  Dialogue.run(conv,{sing:()=>{if(window.MusicFX&&MusicFX.sing)MusicFX.sing(FID())},cancelChoices:()=>{ov.innerHTML=''},tangent:()=>B('tangent'),tangentRate:0.10+0.20*Math.max(0,Math.min(1,((S.g.playful||.75)-.5)/.5)),say:(l,ms)=>{if(!document.getElementById('gs')&&!(S.napUntil>now()))talk(l,ms)},menuOpen:()=>!!(document.getElementById('feed')&&(ov.querySelector('.choices:not(.talkchoices)')||ov.querySelector('.sjwrap'))),choose:(list,cb,o)=>{if(!document.getElementById('gs')&&!(S.napUntil>now())){choices(list,cb,o);ov.querySelector('.choices').classList.add('talkchoices')}},   // a game opened mid-talk: the talk just ends
     setVar:(k,v)=>{(S.vars=S.vars||{})[k]=v;save()},
     remember:(t,tag)=>remember(t,tag),bond:n=>addBond(n,false,'choice'),react:k=>react(k),seen:id=>{(S.seen=S.seen||[]).push(id);save()}},(info)=>{addBond(0,false,'reply');save();
     // drift to a linked topic or lose the thought (Overhaul B7); session limit still applies
@@ -1377,11 +1377,39 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
   const closeJar=()=>{stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}SFX('ui_back');d.remove();if(window.Music)Music.duck(false);if(typeof onClose==='function')onClose()};   // bring back whatever loop was under the Song Jar
   if(window.Music)Music.duck(true);   // Song Jar (browse + phrase / Band Jam playback): silence the background loop while it is open
   function bandRowHTML(key){
-    if(!window.BandJam)return '';
+    const jam=window.JamPad?`<button type="button" class="sjjamopen" data-sjjam="${key}" aria-label="Open this song in Jam Pad">🎹 Open in Jam Pad</button>`:'';
+    if(!window.BandJam)return jam?`<div class="sjopenrow">${jam}</div>`:'';
     return `<div class="sjband" role="group" aria-label="Play with a band">${BandJam.STYLES.map(s=>{
       const on=playingKey===key&&playingStyle===s.id;
       return `<button type="button" class="sjbj${on?' on':''}" data-sjbj="${key}" data-bjstyle="${s.id}" aria-pressed="${on?'true':'false'}"><span>${s.icon}</span><span>${s.label}</span></button>`;
-    }).join('')}</div>`;
+    }).join('')}</div>${jam?`<div class="sjopenrow">${jam}</div>`:''}`;
+  }
+  // Jan 2: found Ancient Echoes (across families) live in the Song Jar too, so every song in the collection can open in Jam Pad
+  const ancList=()=>{try{return ancientJamTunes()}catch(e){return []}};
+  const famPlural=f=>(window.FAMILIES&&FAMILIES[f]&&(FAMILIES[f].plural||FAMILIES[f].label))||'Ancient Echo';
+  const esc=x=>String(x==null?'':x).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+  function ancDots(t){const N=(t.notes||[]).filter(x=>Array.isArray(x)&&x[0]).slice(0,8);if(!N.length)return '';
+    const pit=x=>(x[0]|0)+7*(x[1]|0),lo=Math.min(...N.map(pit)),hi=Math.max(...N.map(pit)),span=Math.max(1,hi-lo);
+    return '<span class="sjph-d sjcontour" aria-hidden="true">'+N.map(x=>`<i class="sjdot" style="background:${NOTE_HEX[((x[0]|0)-1+NOTE_HEX.length)%NOTE_HEX.length]};--dy:${hi===lo?4:Math.round((pit(x)-lo)/span*9)}px"></i>`).join('')+'</span>'}
+  function ancOpenHTML(key){return window.JamPad?`<div class="sjopenrow"><button type="button" class="sjjamopen" data-sjjam="${key}" aria-label="Open this song in Jam Pad">🎹 Open in Jam Pad</button></div>`:''}
+  // hand-off: close the Song Jar (never reopening the Memory Book under Jam Pad), clear any stray overlay, open Jam Pad with this song dropped in
+  function openInJamPad(key){
+    const jar=SongJar.load();
+    let t=null;
+    if(key.startsWith('my:')){const m=(jar.myTunes||[])[+key.slice(3)];if(m)t={title:m.title,steps:m.steps.slice(),ticks:m.ticks,bpm:m.bpm,fam:m.fam}}
+    else if(key.startsWith('ph:')){const p=(jar.phrases||[])[+key.slice(3)];if(p)t={title:p.title,steps:p.steps.slice(),bpm:p.bpm,fam:p.fam||FID()}}
+    else if(key.startsWith('anc:')){t=ancList().find(a=>String(a.id)===key.slice(4))||null}
+    if(!t||!window.JamPad)return;
+    const style=playingKey===key?playingStyle:null;   // a band style picked for this song comes along as Jam Pad's tempo feel
+    stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}
+    d.remove();ov.innerHTML='';document.querySelectorAll('.sjwrap').forEach(x=>x.remove());
+    if(window.Music)Music.duck(false);
+    try{const bd=JamPad.load();let ch=false;
+      if(bd&&Array.isArray(bd.tracks)&&bd.tracks.every(Boolean)){bd.tracks=bd.tracks.map(()=>null);ch=true}   // every loop full: make room so the song always lands
+      const want=style?({jazzy:85,classical:100,rocky:118})[style]:null;
+      if(want&&bd&&bd.bpm!==want){bd.bpm=want;ch=true}
+      if(ch)JamPad.save(bd)}catch(e){}
+    jamPadGame(null,t);
   }
   function render(){
     const jar=SongJar.load();
@@ -1391,6 +1419,9 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
     if(!selKey){selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null}
     if(selKey&&selKey.startsWith('my:')&&!myList[+selKey.slice(3)])selKey=myList.length?'my:0':jar.phrases.length?'ph:0':null;
     if(selKey&&selKey.startsWith('ph:')&&!jar.phrases[+selKey.slice(3)])selKey=jar.phrases.length?'ph:0':myList.length?'my:0':null;
+    const ancL=ancList();
+    if(selKey&&selKey.startsWith('anc:')&&!ancL.some(a=>'anc:'+a.id===selKey))selKey=myList.length?'my:0':jar.phrases.length?'ph:0':ancL.length?'anc:'+ancL[0].id:null;
+    if(!selKey&&ancL.length)selKey='anc:'+ancL[0].id;
     const FIDJ=FID(),spUn=SongJar.sparkleUnlocked(jar),spOn=SongJar.sparkleOn(jar),spSteps=SongJar.sparkleSteps(FIDJ);
     // Cohesion P1: Sparkle Notes are a surprise gift once a few tunes are found (no counter before, no solfege marks); the glowing-notes meter and Voices cards are gone (Echo It Back and Duet have voice pills)
     const sparkleHtml=spUn?`<div class="sjsp unlocked sjgift"><div class="sjgift-t">✨ <b>A gift from ${S.g.name}!</b></div><small class="sjsp-hint">Sparkle notes: extra high and low notes for Echo It Back.</small><div class="sjsp-notes" aria-hidden="true">${spSteps.map(s=>`<span class="sjspn${s>=7?' hi':s<0?' lo':''}"><i class="sjdot" style="background:${noteHex(s)}"></i></span>`).join('')}</div>`+
@@ -1417,6 +1448,7 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
       <div class="sjphrases sjmy">${myHtml}</div>
       <h2 class="sjh">Found tunes (${jar.phrases.length})</h2>
       <div class="sjphrases">${phrasesHtml}</div>
+      ${ancL.length?`<h2 class="sjh sjanch">✦ Ancient Echoes (${ancL.length})</h2><div class="sjphrases sjanc">${ancL.map(a=>{const key='anc:'+a.id;return `<div class="sjitem${selKey===key?' sel':''}"><button type="button" class="sjph" data-sjanc="${esc(a.id)}"><span class="sjph-meta"><span class="sjph-t">${esc(a.title)}</span><small>${esc(famPlural(a.fam))}</small></span>${ancDots(a)}</button>${selKey===key?ancOpenHTML(key):''}</div>`}).join('')}</div>`:''}
       ${sparkleHtml}
     </div>`;
     d.querySelector('#sjx').onclick=closeJar;
@@ -1432,7 +1464,8 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
     });
     d.querySelectorAll('[data-sjjopen]').forEach(b=>b.onclick=()=>{
       const j=jamList.find(x=>x.id===b.dataset.sjjopen);if(!j||!window.JamPad||!JamPad.loadSong)return;
-      closeJar();
+      stopJamSong();if(window.BandJam)try{BandJam.stop()}catch(_){}
+      d.remove();if(window.Music)Music.duck(false);   // straight into Jam Pad: don't bring the Memory Book back underneath
       JamPad.loadSong(j);
       jamPadGame();
     });
@@ -1463,6 +1496,14 @@ function openSongJar(onClose){   // onClose: where to go back to (the Memory Boo
       playJarPhrase(p.steps,p.bpm,p.fam,()=>d.querySelector('[data-sjph="'+idx+'"]'));
       render();
     });
+    d.querySelectorAll('[data-sjanc]').forEach(b=>b.onclick=()=>{
+      const a=ancL.find(x=>String(x.id)===b.dataset.sjanc);if(!a)return;
+      stopJamSong();if(window.BandJam)BandJam.stop();playingKey=null;playingStyle=null;
+      selKey='anc:'+a.id;
+      try{if(window.EchoBack&&EchoBack.playEcho)EchoBack.playEcho(a.id)}catch(_){}
+      render();
+    });
+    d.querySelectorAll('[data-sjjam]').forEach(b=>b.onclick=e=>{e.stopPropagation();openInJamPad(b.dataset.sjjam)});
     d.querySelectorAll('[data-sjbj]').forEach(b=>b.onclick=()=>{
       if(!window.BandJam)return;
       stopJamSong();
@@ -1681,7 +1722,7 @@ function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const min
     onDone:r=>{if($('#gs')!==gs)return;Harmonies.stop();
       musicEndCard({mode:'harmonies',did:[`We made ${r.turns} sweet harmonies!`],tune:r.steps?{steps:r.steps,bpm:96,title:'Our Harmony Tune',label:'Hear our tune',min:2}:null,onAgain:()=>harmoniesGame()})}});musicLesson('harmonies');});}
 function jamPadGame(initialInst,dropTune){if(!window.JamPad)return;gameShell('Jam Pad');const gs=$('#gs');gs.classList.add('jampadgame');$('#toast').classList.remove('on');let notes=0;const bye=()=>{JamPad.stop();endGame(notes>=JAM_CREDIT)};$('#quit').onclick=bye;JamPad.start({gs,fam:FID(),echo:svg(S.kind,S.g,'happy'),initialInst:typeof initialInst==='string'?initialInst:null,lowfx:lowFx(),
-    tunes:jarTunes(),ancientTunes:ancientJamTunes(),dropTune:dropTune&&Array.isArray(dropTune.steps)?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
+    tunes:jarTunes(),ancientTunes:ancientJamTunes(),dropTune:dropTune&&(Array.isArray(dropTune.steps)||(dropTune.ancient&&Array.isArray(dropTune.notes)))?dropTune:null,   // Cohesion P2: "Drop in a tune" (the child's saved + found tunes)
     onSaved:()=>{if($('#gs')!==gs)return;musicEndCard({mode:'jampad',did:['Your jam is safe in the Song Jar!'],againLbl:'Keep jamming',onAgain:()=>{},onDone:bye,stop:()=>JamPad.stop(),get finished(){return notes>=JAM_CREDIT}})},
     onNote:()=>{if(++notes%JAM_CREDIT===0&&notes<=3*JAM_CREDIT){S.needs.play=clamp(S.needs.play+C.restore.play);save()}},   // Cohesion P1: real jamming fills Play, like the turns in Duet
     onDone:()=>{if($('#gs')!==gs)return;bye()}});musicLesson('jampad');}

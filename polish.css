@@ -735,3 +735,10 @@
 #screen .orchoicetxt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
 #screen .orchoicetxt b{display:block;font-size:12.5px;line-height:15px;font-weight:600}
 #screen .orchoicetxt small{display:block;font-size:10px;line-height:12px;font-weight:500;color:#6B5A8E}
+
+/* Jan 2: Song Jar -> "Open in Jam Pad" under an expanded song (soft cream/gold pill, one line on every phone) */
+.sjopenrow{display:flex;width:100%;padding:1px 0 2px}
+.sjjamopen{flex:1 1 auto;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:18px;padding:2px 8px;border:1px solid #C9A96A;border-radius:999px;background:linear-gradient(#FFFDF7,#F5E7C4);color:#3B2C59;font-family:inherit;font-size:6.6px;font-weight:700;line-height:1.1;white-space:nowrap;cursor:pointer;box-shadow:0 1px 0 #C9A96A,inset 0 1px 0 rgba(255,255,255,.8)}
+.sjjamopen:active{transform:translateY(1px)}
+#screen .sjcard .sjjamopen{min-height:22px;font-size:7.5px;line-height:9px}
+.sjanch{color:#6B4FA8}
