@@ -291,8 +291,15 @@ function bleedPaint(g,l){const X=BL.ox+l.x,Y=BL.oy+l.y;g.globalAlpha=l.op;
     else if(S!=='auto'&&S!=='auto auto'){const dim=(v,full,nat,other)=>v==='auto'?null:/%$/.test(v)?full*parseFloat(v)/100:parseFloat(v);const W2=dim(a[0],l.w),H2=dim(a[1]||'auto',l.h);
       if(W2!=null&&H2!=null){w=W2;h=H2}else if(W2!=null){h=h*W2/w;w=W2}else if(H2!=null){w=w*H2/h;h=H2}}
     const pos=(v,free)=>/%$/.test(v||'0%')?free*parseFloat(v||'0')/100:parseFloat(v)||0;
-    const dx=Math.round(X+pos(P[0],l.w-w)),dy=Math.round(Y+pos(P[1]||'50%',l.h-h));if(l.fg&&L4CUT.on){l4Crop(g,im,dx,dy,Math.round(w),Math.round(h))}else{g.drawImage(im,dx,dy,Math.round(w),Math.round(h));if(l.ext)bleedTopExt(g,im,dx,dy,Math.round(w),Math.round(h))}});
-  g.globalAlpha=1;return ok}
+    const dx=Math.round(X+pos(P[0],l.w-w)),dy=Math.round(Y+pos(P[1]||'50%',l.h-h));
+    // Scenery planes drift sideways by up to 3 art px. The bleed copies that shift, so a plane edge can pull away
+    // from the layer behind it and leave a vertical seam in the side margin: page plum where nothing was painted
+    // (the dark line), or the sky/snow/water behind showing through a cliff (the pale line). Paint the same plane
+    // once at its resting position (left:-8px) first, then the shifted copy on top, so the union covers both edges.
+    if(l.node&&l.node.classList&&l.node.classList.contains('den-plane')){const dw=Math.round(w),dh=Math.round(h),bx=Math.round(BL.ox-8);
+      if(bx!==dx)g.drawImage(im,bx,dy,dw,dh)}
+    if(l.fg&&L4CUT.on){l4Crop(g,im,dx,dy,Math.round(w),Math.round(h))}else{g.drawImage(im,dx,dy,Math.round(w),Math.round(h));if(l.ext)bleedTopExt(g,im,dx,dy,Math.round(w),Math.round(h))}});
+g.globalAlpha=1;return ok}
 // Weather visual upgrade (Dec 28): #sc clips its children, so the den sky above #sc and the side margins are the bleed picture.
 // Paint the weather sky wash (canvas.wx-sky, lined up with the den planes) onto the bleed too, continuing its top row upward and its
 // side columns outward, so a foggy / rainy sky reaches the top of a tall phone instead of stopping at a sunny band.
@@ -336,6 +343,13 @@ function wxBleedDenBefore(g,E,node){if(!WXD.length)return;const sc=document.getE
     if(!(w>0&&h>0))continue;g.globalAlpha=op;try{g.drawImage(k,x,y,w,h);
       if(x>0)g.drawImage(k,0,0,1,k.height,0,y,x,h);
       if(x+w<E.ew)g.drawImage(k,k.width-1,0,1,k.height,x+w,y,E.ew-x-w,h)}catch(e){}g.globalAlpha=1}}
+// Drift can leave a transparent vertical gap in the bleed (the page plum shows through) between the mirrored margin and the scenery.
+// Fill any transparent run that has painted pixels on both sides of the same row. Runs that reach the canvas edge are left alone.
+function bleedFillGaps(g,E){const im=g.getImageData(0,0,E.ew,E.eh),D=im.data,W=E.ew,H=E.eh;let changed=false;
+  const A=(x,y)=>D[(y*W+x)*4+3]>=250;
+  for(let y=0;y<H;y++){let x=0;while(x<W){if(A(x,y)){x++;continue}const x0=x;while(x<W&&!A(x,y))x++;const x1=x-1;
+    if(x0>0&&x<W){const si=(y*W+x0-1)*4;for(let k=x0;k<=x1;k++){const di=(y*W+k)*4;D[di]=D[si];D[di+1]=D[si+1];D[di+2]=D[si+2];D[di+3]=255}changed=true}}}
+  if(changed)g.putImageData(im,0,0)}
 function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;l4CutSync();bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh+wxBleedSig();
   if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;const wk=document.querySelector('canvas.wx-sky');let wkDone=false;WXD=[...document.querySelectorAll('.den-wrap canvas.wx-clouds,.den-wrap canvas.wx-fogbg,.den-wrap canvas.wx-ground,.den-wrap canvas.wx-caps')];WXDONE=new Set();   // the sky wash sits right above the L0 sky, under the vista, trees and props
   L.forEach(l=>{wxBleedDenBefore(g,E,l.node);if(wk&&!wkDone&&l.node&&(wk.compareDocumentPosition(l.node)&4)){wkDone=true;wxBleedSky(g,E,true)}if(!bleedPaint(g,l))ok=false});if(wk&&!wkDone)wxBleedSky(g,E,true);wxBleedDenBefore(g,E,null);if(ok)BL.sig=sig;
@@ -358,7 +372,7 @@ function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.
     const G=M.map(c=>`rgb(${c[0]},${c[1]},${c[2]})`);
     if(T>0)g.drawImage(t,x0,T,VW,1,x0,0,VW,T);if(B<E.eh-1){g.fillStyle=G[H-1];g.fillRect(x0,B+1,VW,E.eh-1-B)}   // below the picture: its ground colour (a replicated flower row would streak)
     for(let y=0;y<E.eh;y++){g.fillStyle=G[Math.min(H-1,Math.max(0,y-T))];g.fillRect(0,y,x0,1);g.fillRect(x1,y,E.ew-x1,1)}
-    tint();wxBleedPaint(g,E);return}
+    tint();wxBleedPaint(g,E);bleedFillGaps(g,E);return}
   // art scenes: mirror outward (sky up, ground down, sides out)
   const mir=(vert)=>{tg.clearRect(0,0,E.ew,E.eh);tg.drawImage(c,0,0);
     if(vert){for(let y=T-1,i=0;y>=0;y--,i++)g.drawImage(t,0,T+(i%(B-T+1)),E.ew,1,0,y,E.ew,1);
@@ -369,7 +383,7 @@ function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.
       for(let y=B+1,i=0;y<E.eh;y++,i++){const k=i%(2*band),src=lift>0?B-(k<band?k:2*band-1-k):B-(i%(B-T+1));g.drawImage(t,0,src,E.ew,1,0,y,E.ew,1)}}
     else{for(let x=Lf-1,i=0;x>=0;x--,i++)g.drawImage(t,Lf+(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh);
       for(let x=Rt+1,i=0;x<E.ew;x++,i++)g.drawImage(t,Rt-(i%(Rt-Lf+1)),0,1,E.eh,x,0,1,E.eh)}};
-  if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false);tint();wxBleedPaint(g,E)}
+  if(T>0||B<E.eh-1)mir(true);if(Lf>0||Rt<E.ew-1)mir(false);tint();wxBleedPaint(g,E);bleedFillGaps(g,E)}
 // the safe-area strips: where the screen has a header / dock, its colour continues into the notch / home-indicator inset (no scene art above the header or below the buttons)
 function bleedStrips(){const sc=document.getElementById('screen');if(!sc)return;const mk=id=>{let e=document.getElementById(id);if(!e){e=document.createElement('div');e.id=id;e.setAttribute('aria-hidden','true');
     e.style.cssText='position:fixed;pointer-events:none;display:none';const cv=document.getElementById('pxbleed');cv.parentNode.insertBefore(e,cv.nextSibling)}return e},T=mk('pxst'),Bm=mk('pxsb');
