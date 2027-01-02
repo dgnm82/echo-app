@@ -1761,8 +1761,9 @@ function holidaySet(on,until){S.holiday=on?{on:true,since:now(),until:until||nul
 const GTU=()=>window.GAMES_TUNING;
 function gameReward(t0){const R=GTU().REWARD,n=(now()-t0)/1000<R.quitEarlyS?R.quitEarlyRounds:R.roundsPerGame;for(let i=0;i<n;i++)S.needs.play=clamp(S.needs.play+C.restore.play);if(funOnly());else if(n===R.roundsPerGame)addBond(0,true,'game');else addBond(0,true,'care');return n}   // needs v2 §2: +4 per finished game (6 a day); an early Done still counts as a visit
 function bestStore(){S.best=S.best||{};['run','builder','dig','catch','stack'].forEach(k=>S.best[k]=S.best[k]||{});return S.best}
-function bestGet(gm,l){const b=bestStore()[gm][l];return (b&&b.score)||0}
-function bestPut(gm,l,score,haul){const B=bestStore()[gm],o=B[l]=B[l]||{score:0},was=o.score||0,isBest=score>was,hb=haul!=null&&haul>(o.haul||0);if(isBest){o.score=score;o.at=now()}if(hb)o.haul=haul;return {isBest,was,haulBest:hb,haul:o.haul||0}}
+// Difficulty is never announced to the child, so each game keeps one personal best across levels.
+function bestGet(gm,l){return Object.values(bestStore()[gm]).reduce((best,b)=>Math.max(best,(b&&b.score)||0),0)}
+function bestPut(gm,l,score,haul){const B=bestStore()[gm],o=B[l]=B[l]||{score:0},was=bestGet(gm,l),isBest=score>was,oldHaul=Object.values(B).reduce((best,b)=>Math.max(best,(b&&b.haul)||0),0),hb=haul!=null&&haul>oldHaul;if(isBest){o.score=score;o.at=now()}else if(was>(o.score||0))o.score=was;if(hb)o.haul=haul;else if(oldHaul>(o.haul||0))o.haul=oldHaul;return {isBest,was,haulBest:hb,haul:o.haul||0}}
 function v2State(gm){S.v2=S.v2||{};return S.v2[gm]=S.v2[gm]||{games:0,short:0,easy:false}}
 function v2Level(gm,key){const st=v2State(gm),set=S[key]||'auto';if(window.Difficulty)return Difficulty.level(gm,{band:S.ageBand,set,games:st.games,autoEasy:st.easy});if(set!=='auto')return set;if(st.games<2)return 'easy';return st.easy?'easy':'standard'}   // never announced to the child
 // Music School step 1: Catch / Stack / Run / Dig on 'auto' play at the child's quiet dial (blended easy/standard/bigkid params);

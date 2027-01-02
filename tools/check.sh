@@ -33,6 +33,7 @@ echo "== listening missions (step 4)"; node tools/test-missions.js | tail -1
 echo "== no undefined (E6)"; node tools/test-no-undefined.js
 echo "== echo it back (Batch F)"; node tools/test-echoback.js | tail -1
 echo "== Sing it! mic core: pitch, notes, claps, on-device only (Wave 5.2)"; node tools/test-mic.js | tail -1
+echo "== shared arcade personal bests"; node tools/test-shared-bests.js
 echo "== quiet adaptive pacing (Wave 5.1B)"; node tools/test-music-skill.js | tail -1
 echo "== no weather NETWORK + Batch F corpus rule (H9)"; node tools/test-no-weather.js
 echo "== start levels, no age step (Music School step 1)"; node tools/test-start-levels.js | tail -1

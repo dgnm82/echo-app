@@ -81,7 +81,7 @@ async def main():
       if kind=='fox':await pg.screenshot(path='/workspace/shots/games-v2/catch-card.png')
       # Again: a second game, beat the best -> NEW BEST
       await pg.click('#g2again');await pg.wait_for_selector('#cc',timeout=5000);await pg.wait_for_timeout(400)
-      await pg.evaluate("__catch.n=Math.max(1,(__echo.state.best.catch[__catch.level]||{score:0}).score)+2;__catchFinish()")
+      await pg.evaluate("__catch.n=Math.max(1,Math.max(0,...Object.values(__echo.state.best.catch).map(b=>b.score||0)))+2;__catchFinish()")
       await pg.wait_for_selector('.g2card',timeout=5000);card=await pg.inner_text('.g2card');assert 'New best!' in card,card
       await pg.click('#g2done');await pg.wait_for_timeout(500)
       if kind=='fox':

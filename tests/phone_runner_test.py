@@ -71,6 +71,7 @@ async def main():
       assert await pg.locator('#rhits' if mus else '#g2best').count()
       await pg.wait_for_timeout(300);await pg.click('#quit');await pg.wait_for_selector('.g2card',timeout=5000);card=await pg.inner_text('.g2card')
       assert 'Best' in card and await pg.evaluate("__g2rounds")==1,card
+      assert f"Best {s['best']['score']}" in card,card
       await pg.click('#g2done');await pg.wait_for_timeout(600)
       # bond 140: the home milestone, and no new game in the picker
       await pg.evaluate("document.querySelectorAll('.full').forEach(f=>f.remove());const s=__echo.state;s.bond=150;s.bondShown=3;__echo.milestone('place')");await pg.wait_for_timeout(900)
