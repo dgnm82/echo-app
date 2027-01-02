@@ -1926,6 +1926,7 @@ function linesGame(){
   const W=g.w*16,H=g.h*16;
   const DW=Object.assign(fox?{board:'Den',meter:'deeper',big:'Big dig!',done:'dug',memory:'We dug the den {n} rows deep'}:{board:'Nest',meter:'woven',big:'Big weave!',done:'woven',memory:'We wove the nest {n} rows'},GG().digWords||{});
   gameShell(GG().titles.dig);const gs=$('#gs');gs.classList.add('fortgame','diggame');
+  fillSceneBg($('#gs'));
   gs.insertAdjacentHTML('beforeend',`<canvas id="fb" class="fb" width="${W}" height="${H}" style="width:${W}px;height:${H}px" aria-label="${DW.board} board"></canvas>
     <div class="fbside"><div class="fbnext"><span>next</span><canvas id="fbn" width="32" height="32"></canvas></div>
       <div class="dgstat"><span>score</span><b id="dgs">0</b><span>level</span><b id="dgl">1</b><span>rows</span><b id="dgr">0</b></div>
@@ -1993,6 +1994,39 @@ const g2ok=im=>im&&im.complete&&im.naturalWidth;
 function g2Loop(step,draw){let acc=0,last=performance.now(),alive=true;function tick(t){if(!alive)return;acc+=Math.min(.1,(t-last)/1000);last=t;while(acc>=1/60&&alive){if(!explainPause)step(1/60);acc-=1/60}if(alive)draw();requestAnimationFrame(tick)}requestAnimationFrame(t=>{last=t;tick(t)});return ()=>{alive=false}}
 function g2Banner(gs,t){gs.insertAdjacentHTML('beforeend',`<div class="runbest">${PI('✨')}<span>${t}</span>${PI('✨')}</div>`);setTimeout(()=>{const b=$('.runbest');if(b)b.remove()},2000)}
 const BIRD_TOP=172;   // H18: 48 px bird sprite top -> body centre 196 (bob +/-3 -> 193..199), 32+ px above the ground line
+// Jan 2: arcade games fill the phone. The game scene starts right under the header (CSS), and the Catch / Stack canvas grows past the 180x300 playfield
+// to the left edge, the right edge and the bottom edge of the screen, drawing the same background and canopy there (mirrored outward), so no flat bleed bands or sky gap remain.
+// Playfield coordinates are unchanged: drawing is shifted by the left/top margin, and taps map back through it.
+function g2Fill(cv,cx,W,H){const F={l:0,t:0,r:0,b:0};
+  const fit=()=>{if(!cv.isConnected)return;const rc=cv.getBoundingClientRect(),gs=cv.parentElement,sr=gs?gs.getBoundingClientRect():rc,k=(sr.width/((gs&&gs.offsetWidth)||W))||1;
+    const left=rc.left+F.l*k,top=rc.top+F.t*k,right=left+W*k,bot=top+H*k,hd=document.querySelector('#app>.top'),hb=hd?hd.getBoundingClientRect().bottom:0;
+    let l=Math.max(0,Math.ceil(left/k)),r=Math.max(0,Math.ceil((innerWidth-right)/k)),t=Math.max(0,Math.ceil((top-hb)/k)),b=Math.max(0,Math.ceil((innerHeight-bot)/k));
+    if(l)l+=1;if(r)r+=1;if(t)t+=1;if(b)b+=1;
+    if(l===F.l&&r===F.r&&t===F.t&&b===F.b)return;Object.assign(F,{l,t,r,b});cv.width=W+l+r;cv.height=H+t+b;cx.imageSmoothingEnabled=false;
+    cv.style.left=-l+'px';cv.style.top=-t+'px';cv.style.width=(W+l+r)+'px';cv.style.height=(H+t+b)+'px';cv._fill=F};
+  F.fit=fit;F.W=W;F.H=H;cv._fill=F;fit();addEventListener('resize',fit);return F}
+// background image (drawn at logical y=by) across the whole grown canvas: mirrored sideways past the playfield, mirrored downward below it, top row upward above it
+function g2FillBg(cx,F,im,by){const L=F.l,T=F.t,W=F.W,H=F.H,cw=(cx.canvas&&cx.canvas.width)||(W+L+F.r),ch=(cx.canvas&&cx.canvas.height)||(H+T+F.b);
+  if(cx.setTransform)cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cw,ch);if(!g2ok(im))return;
+  const iw=im.width,ih=im.height,y0=T+by;
+  cx.drawImage(im,L,y0);
+  const mir=(dx)=>{cx.save();cx.translate(dx,0);cx.scale(-1,1);cx.drawImage(im,0,0,iw,ih,L-iw,y0,iw,ih);cx.restore()};
+  for(let x=L-iw;x+iw>0;x-=iw)mir(2*x+iw);            // copies to the left, each mirrored against its neighbour
+  for(let x=L+iw;x<cw;x+=iw){cx.save();cx.translate(2*x+iw,0);cx.scale(-1,1);cx.drawImage(im,x,y0);cx.restore()}
+  const bot=y0+ih;
+  if(bot<ch&&cx.canvas){cx.save();cx.translate(0,2*bot);cx.scale(1,-1);cx.drawImage(cx.canvas,0,Math.max(0,2*bot-ch),cw,Math.min(ch,bot)-Math.max(0,2*bot-ch),0,Math.max(0,2*bot-ch),cw,Math.min(ch,bot)-Math.max(0,2*bot-ch));cx.restore()}
+  if(y0>0&&cx.canvas)cx.drawImage(cx.canvas,0,y0,cw,1,0,0,cw,y0)}
+function g2FillCanopy(cx,F,im,cy){if(!g2ok(im))return;const L=F.l,T=F.t,cw=(cx.canvas&&cx.canvas.width)||(F.W+F.l+F.r),iw=im.width,x0=L-8;
+  // the canopy top sits flush under the header: shift it up over the sky rows above it (and any rows above the playfield)
+  const top=0,shift=T+cy-top;
+  cx.drawImage(im,x0,cy+T-shift);
+  for(let x=x0-iw;x+iw>0;x-=iw){cx.save();cx.translate(2*x+iw,0);cx.scale(-1,1);cx.drawImage(im,x,cy+T-shift);cx.restore()}
+  for(let x=x0+iw;x<cw;x+=iw){cx.save();cx.translate(2*x+iw,0);cx.scale(-1,1);cx.drawImage(im,x,cy+T-shift);cx.restore()}}
+function fillSceneBg(gs){const bg=gs&&gs.querySelector(':scope>.bg');if(!bg)return;   // Jan 2: Dig's backdrop reaches the screen edges and the bottom edge
+  const fit=()=>{if(!gs.isConnected)return;const r=gs.getBoundingClientRect(),k=r.width/(gs.offsetWidth||180)||1;
+    const l=Math.max(0,Math.ceil(r.left/k)+1),rr=Math.max(0,Math.ceil((innerWidth-r.right)/k)+1),b=Math.max(0,Math.ceil((innerHeight-r.bottom)/k)+1),hd=document.querySelector('#app>.top'),t=hd?Math.max(0,Math.ceil((r.top-hd.getBoundingClientRect().bottom)/k)+1):0;
+    bg.style.left=-l+'px';bg.style.right=-rr+'px';bg.style.bottom=-b+'px';bg.style.top=-t+'px';bg.style.width='auto';bg.style.height='auto'};
+  fit();addEventListener('resize',fit)}
 function catchGame(){
   const fox=GROUND(),G=GG(),PZ=v2Params('catch',S.catchLevel,()=>v2Level('catch','catchLevel')),level=PZ.level,st=v2State('catch'),t0=now(),best0=bestGet('catch',level),firstEver=!st.games&&!best0,TITLE=G.titles.catch;
   const g=CatchEngine.create({level,L:PZ.L,seed:(S.g.seed||1)*37+st.games*11+1,fam:FID(),lowfx:lowFx()}),A=CatchEngine.F,FR=g2Frames(fox);
@@ -2004,7 +2038,7 @@ function catchGame(){
   g2Img(IM,'gold',`px/catch/${fox?'apple_gold':'feather_gold_inked'}.png`);ITEMS.forEach(k=>g2Img(IM,k,`px/i_${k}.png`));
   if(fox)['run0','run1','run2','run3','run4','run5','run_happy'].forEach(k=>g2Img(IM,k,`px/${FR.pd}${SPR()}_${k}.png`));else{g2Img(IM,'fly',FR.fly);g2Img(IM,'fly_happy',`px/${FR.pd}${SPR()}_glide_happy.png`)}
   let ended=false,cheered=false,lastLine=-9,happy=0,face=1,F=0,pops=[],rings=[],fx=null,pid=null,ext=0,hold=false,runNotes=[],bestNotes=[];g.bodyR=Math.max(16,CatchEngine.headR(g));const AN=fetch('px/catch/anchors.json').then(r=>r.json()).then(j=>IM.anch=j).catch(()=>{});
-  const cv=$('#cc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+  const cv=$('#cc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;const FL=g2Fill(cv,cx,180,300);
   const line=(k,ex)=>{if(g.t-lastLine<6)return false;lastLine=g.t;talk(B(k,ex),1800);return true};
   function step(dt){if(ended)return;aim();CatchEngine.step(g,dt);F++;if(happy>0)happy-=dt;pops.forEach(p=>p.t-=dt);pops=pops.filter(p=>p.t>0);rings.forEach(r=>r.t-=dt);rings=rings.filter(r=>r.t>0);
     for(const e of CatchEngine.take(g)){
@@ -2020,7 +2054,7 @@ function catchGame(){
       if(e.type==='land')SFX('run_tumble_boop',{vol:.5,gap:200});
       if(e.type==='end')finish()}
     if(!cheered&&!firstEver&&best0>0&&g.n>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'New best!');SFXm('run_finale',{vol:.6})}}
-  function draw(){if(!document.getElementById('cc'))return;cx.clearRect(0,0,180,300);if(g2ok(IM.bg))cx.drawImage(IM.bg,0,-20);if(g2ok(IM.canopy))cx.drawImage(IM.canopy,-8,6);const low=lowFx();
+  function draw(){if(!document.getElementById('cc'))return;FL.fit();g2FillBg(cx,FL,IM.bg,-20);g2FillCanopy(cx,FL,IM.canopy,6);if(cx.setTransform)cx.setTransform(1,0,0,1,FL.l,FL.t);const low=lowFx();
     for(const it of g.items){const im=it.gold?IM.gold:IM[ITEMS[it.id%4]],x=Math.round(it.x-8),y=Math.round(it.y-8);if(it.gold)drawGlow(cx,x+8,y+8,performance.now());if(g2ok(im))cx.drawImage(im,x,y,16,16)}
     g.lands.forEach((x,i)=>{const im=IM[ITEMS[i%4]];if(g2ok(im))cx.drawImage(im,Math.round(x-6),A.LINE+34,12,12)});
     const dx=g.tx-g.x;if(Math.abs(dx)>3)face=dx>0?1:-1;   // p2: face the way the body moves (never a stale facing while it slides; under 3 px it keeps its facing, so a finger wobble at rest does not flip it)
@@ -2052,7 +2086,7 @@ function catchGame(){
     const jarAdd=window.SongJar?SongJar.addNotes(Math.max(1,Math.floor(n/3)+g.golds),(GG().titles||{}).catch||'Catch'):{added:0,unlockedVoices:[]};
     let jarPh=null;if(window.SongJar&&(g.longest>=10||g.golds>=1)){const d=SongJar.discoverPhrase({fam:FID(),source:GG().titles.catch});if(d.isNew)jarPh=d.phrase}
     const jamRes=window.SongJar&&SongJar.recordGameStats?SongJar.recordGameStats({catchTotal:n,catchGolden:g.golds||0,catchBestStreak:g.longest||0}):{newlyUnlocked:[]};setTimeout(()=>{draw();stop();endCard({game:'catch',unit:G.units.catch,score:n,was:r.was,best:Math.max(n,r.was),isBest:r.isBest&&!firstEver,firstEver,t0,extra:[`longest streak ${g.longest}`,`goldens ${g.golds}`],jarNotes:jarAdd.added,jarPhrase:jarPh,jarVoices:jarAdd.unlockedVoices,jamUnlock:jamRes.next||null,tune:{label:'Hear your streak',title:'My Catch Tune',steps:bestNotes.slice(0,8),bpm:112,band:true,min:4},onAgain:catchGame})},900)}
-  const xOf=e=>{const r=cv.getBoundingClientRect();return Math.max(0,Math.min(180,(e.clientX-r.left)*180/r.width))};   // LIST2 #4: edge to edge
+  const xOf=e=>{const r=cv.getBoundingClientRect(),k=r.width/(180+FL.l+FL.r)||1;return Math.max(0,Math.min(180,(e.clientX-r.left)/k-FL.l))};   // LIST2 #4: edge to edge (FL: the canvas may reach past the playfield)   // LIST2 #4: edge to edge
   // C4 touch: the body follows ONE finger (the newest; other/stale pointer ids are ignored) and the target is re-aimed every frame from it.
   // p2: the body anchor g.x (the mirror axis, and the basket) goes under the finger, so turning never moves the target: no slide back and forth.
   // Facing only mirrors the sprite; draw() faces the way the body moves.
@@ -2076,7 +2110,7 @@ function stackGame(){
   ['','_perfect'].forEach(p=>['l','m','r'].forEach(s=>g2Img(IM,p+s,`px/stack/${M}${p}_${s}.png`)));[0,1,2,3].forEach(i=>g2Img(IM,'burst'+i,`px/items/burst${i}.png`));
   if(fox)g2Img(IM,'home',PIXEL.sheet(SPR(),S.g));else g2Img(IM,'fly',FR.fly);
   let ended=false,cheered=false,cam=0,F=0,bits=[],plop=null,perfN=0,spk=[],nsp=[],beatN=0,beatT=0,stReact=0,stReactKind='happy',stCol=0,stDy=0,stAuraDraws=0,stColsSeen=[];const perf=new Set();
-  const cv=$('#stc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;
+  const cv=$('#stc'),cx=cv.getContext('2d');cx.imageSmoothingEnabled=false;const FL=g2Fill(cv,cx,180,300);
   function layer(x,y,w,p){x=Math.round(x);w=Math.max(6,Math.round(w));const P=p?'_perfect':'';if(!g2ok(IM[P+'m']))return;cx.drawImage(IM[P+'l'],x,y);let i=x+3;while(i<x+w-3){const c=Math.min(6,x+w-3-i);cx.drawImage(IM[P+'m'],0,0,c,8,i,y,c,8);i+=c}cx.drawImage(IM[P+'r'],x+w-3,y)}
   const yOf=h=>BASE-LH*(h+1)+cam;
   function step(dt){if(ended)return;StackEngine.step(g,dt);F++;if(stReact>0&&F%5===0)stReact--;const want=Math.max(0,132-(BASE-LH*(g.h+2)));if(cam<want)cam=lowFx()?Math.ceil(want/8)*8:Math.min(want,cam+2);
@@ -2090,7 +2124,7 @@ function stackGame(){
       if(e.type==='place'){stReact=6;stReactKind=(wasPerf||onBeat)?'excited':'happy';SFX('blocks_land',{vol:.6});if(e.trimL)bits.push({x:sx,w:e.trimL,wy:yOf(g.h)-cam,vy:1,a:1,t:8});if(e.trimR)bits.push({x:sx+w0-e.trimR,w:e.trimR,wy:yOf(g.h)-cam,vy:1,a:1,t:8})}
       if(e.type==='end'){plop={x:sx,w:w0,t:0};SFX('run_tumble_boop',{vol:.6});finish()}}
     if(!cheered&&!firstEver&&best0>0&&g.h>best0){cheered=true;const hb=$('#g2best');if(hb)hb.classList.add('gold');g2Banner(gs,'New best!');SFXm('run_finale',{vol:.6})}}
-  function draw(){if(!document.getElementById('stc'))return;cx.clearRect(0,0,180,300);if(g2ok(IM.bg))cx.drawImage(IM.bg,0,-20);
+  function draw(){if(!document.getElementById('stc'))return;FL.fit();g2FillBg(cx,FL,IM.bg,-20);if(cx.setTransform)cx.setTransform(1,0,0,1,FL.l,FL.t);
     if(g2ok(IM.base))fox?cx.drawImage(IM.base,47,BASE+cam):cx.drawImage(IM.base,79,BASE+cam,22,8);
     g.layers.forEach((l,i)=>{if(i>0)layer(l.x,yOf(i-1),l.w,perf.has(i))});
     if(!ended)layer(g.sx,yOf(g.h)-LH-2,g.w,false);
@@ -2292,16 +2326,16 @@ function runGame(){
       cx.beginPath();cx.arc(cx0,y,r,0,6.283);cx.arc(cx0+r*.85,y+4,r*.75,0,6.283);cx.arc(cx0-r*.8,y+5,r*.7,0,6.283);cx.fill()});
     cx.fillStyle='#96D6B0';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=12){const y=365+32*Math.sin((d*.25+x)*.0075)+14*Math.cos((d*.25+x)*.015);cx.lineTo(x,y)}
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,365+32*Math.sin((d*.25+XR)*.0075)+14*Math.cos((d*.25+XR)*.015));cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.fillStyle='#59B97C';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=6)cx.lineTo(x,RunnerEngine.terrainY('wingsong',d+x));
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,RunnerEngine.terrainY('wingsong',d+XR));cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.save();cx.clip();
     for(let band=0;band<5;band++){
       cx.fillStyle=band%2===0?'rgba(255,255,255,.14)':'rgba(32,96,62,.14)';
       cx.beginPath();cx.moveTo(XL,640);
       for(let x=XL;x<=XR;x+=10)cx.lineTo(x,RunnerEngine.terrainY('wingsong',d+x)+26+band*32);
-      cx.lineTo(XR,640);cx.closePath();cx.fill();
+      cx.lineTo(XR,RunnerEngine.terrainY('wingsong',d+XR)+26+band*32);cx.lineTo(XR,640);cx.closePath();cx.fill();
     }
     cx.restore();
     cx.strokeStyle='#A4E878';cx.lineWidth=6;cx.beginPath();
@@ -2317,17 +2351,17 @@ function runGame(){
       cx.beginPath();cx.arc(cx0,y,r,0,6.283);cx.arc(cx0+r*.8,y+4,r*.7,0,6.283);cx.arc(cx0-r*.75,y+4,r*.65,0,6.283);cx.fill()});
     cx.fillStyle='#89C88F';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=12){const y=348+22*Math.sin((d*.22+x)*.008);cx.lineTo(x,y)}
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,348+22*Math.sin((d*.22+XR)*.008));cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.fillStyle='#9B6242';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=6)cx.lineTo(x,RunnerEngine.terrainY('howling',d+x));
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,RunnerEngine.terrainY('howling',d+XR));cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.save();cx.clip();
     cx.fillStyle='#7D4A30';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=10)cx.lineTo(x,RunnerEngine.terrainY('howling',d+x)+48);
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,RunnerEngine.terrainY('howling',d+XR)+48);cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.fillStyle='#5E3524';cx.beginPath();cx.moveTo(XL,640);
     for(let x=XL;x<=XR;x+=10)cx.lineTo(x,RunnerEngine.terrainY('howling',d+x)+108);
-    cx.lineTo(XR,640);cx.closePath();cx.fill();
+    cx.lineTo(XR,RunnerEngine.terrainY('howling',d+XR)+108);cx.lineTo(XR,640);cx.closePath();cx.fill();
     cx.fillStyle='rgba(255,222,184,.22)';
     for(let i=0;i<14;i++){const px=((i*73-d)%420+420)%420-30,py=RunnerEngine.terrainY('howling',d+px)+24+(i*29)%110;
       cx.beginPath();cx.ellipse(px,py,5+(i%3)*2,3+(i%2),0,0,6.283);cx.fill()}
@@ -2338,6 +2372,7 @@ function runGame(){
     cx.strokeStyle='#9BE37A';cx.lineWidth=4;cx.beginPath();
     for(let x=XL;x<=XR;x+=6){const y=RunnerEngine.terrainY('howling',d+x)-3;if(x===XL)cx.moveTo(x,y);else cx.lineTo(x,y)}
     cx.stroke();
+
   }
   // Tidelings Current Glide: the lagoon art (px/run/ocean_*) with slow light rays and rising bubbles instead of clouds
   function drawTideBg(){const d=g.dist,t=g.t;
@@ -2476,9 +2511,9 @@ function runGame(){
         cx.fillStyle='#3B2C59';cx.font='bold 12px Fredoka,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(burstBannerTxt,180,88)}
       cx.restore();cx.setTransform(1,0,0,1,0,0);
       {const W0=cv.width,H0=cv.height,r=PX.r||0,b=PX.b||0;
-        if((PX.l||r)&&!(g.wings||g.howl)){const D=cx.getImageData(PX.l+40,PX.t,280,640).data,R=[],G2=[],B2=[],med=(A)=>{A.sort((p,q)=>p-q);return A[A.length>>1]};
-          for(let y=0;y<640;y++){R.length=G2.length=B2.length=0;for(let x=0;x<280;x+=2){const i=(y*280+x)*4;R.push(D[i]);G2.push(D[i+1]);B2.push(D[i+2])}
-            cx.fillStyle='rgb('+med(R)+','+med(G2)+','+med(B2)+')';if(PX.l)cx.fillRect(0,PX.t+y,PX.l,1);if(r)cx.fillRect(PX.l+360,PX.t+y,r,1)}}
+        if((PX.l||r)&&!(g.wings||g.howl)){   // Jan 2: mirror the stage edges outward (real hills, ground and sky) instead of flat per-row median colours
+          const cp=(src,dst,w)=>{if(w<=0)return;const d=cx.getImageData(src,PX.t,1,640);for(let i=0;i<w;i++)cx.putImageData(d,dst+i,PX.t)};
+          cp(PX.l,0,PX.l);cp(PX.l+359,PX.l+360,r);}
         if(PX.t)cx.drawImage(cv,0,PX.t,W0,1,0,0,W0,PX.t);if(b)cx.drawImage(cv,0,PX.t+639,W0,1,0,PX.t+640,W0,b)}
     }else{bg();drawObs();if(fox&&window.MusicFX)MusicFX.drawRunPulse(cx,84,474);echo()}
     hud();requestAnimationFrame(tick)}

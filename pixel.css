@@ -556,3 +556,6 @@ html.lowfx #sc .creature#cr .px-echo,html.lowfx .den-flies,html.lowfx .den-moon-
 .sjdancer .px-echo canvas.aura{display:none}
 .px-echo.t2dance.t2up{translate:0 -1px}
 .px-echo.t2dance.t2sway{translate:0 0}
+/* Jan 2: arcade games (Catch, Stack, Dash, Dig) start right under the header instead of being pushed down by the tall-phone extra rows, and may paint past the 180 px core to the screen edges. */
+#screen.stretch #app>#gs.rungame,#screen.stretch #app>#gs.diggame{margin-top:0!important}
+#screen:has(>#app>#gs:is(.rungame,.diggame)),#screen:has(>#app>#gs:is(.rungame,.diggame)) #app,#screen #app>#gs:is(.rungame,.diggame){overflow:visible!important}
