@@ -287,3 +287,51 @@
 #screen .top:has(> #eibvoice):has(.helpq) .btn.small.helpq{width:22px;height:22px;min-width:22px!important;min-height:22px!important;font-size:12px}
 #screen .top:has(> #eibvoice):has(.helpq) #quit{flex:none;white-space:nowrap;padding:0 4px;min-width:var(--toy-tap);font-size:10px}
 #screen .top:has(> #eibvoice):has(.helpq) > b{font-size:10px}
+
+/* ---- Song Highway (Jan 1 music overhaul): Echo It Back as a lane game on a twilight concert stage ---- */
+#gs.eibgame.shstage{background:linear-gradient(#1e1736,#2d2152)!important}
+/* the family scene art sits behind the Echo; a twilight wash turns it into the concert stage and fades into the highway */
+#gs.eibgame.shstage::before{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(rgba(30,23,54,.9),rgba(38,28,70,.82) 22%,rgba(45,33,82,.35) 34%,rgba(45,33,82,0) 42%)}
+#gs.eibgame.shstage > .bubble#b{z-index:20}
+#gs.eibgame.shstage .eibecho{filter:drop-shadow(0 0 7px rgba(255,214,140,.55))}
+#gs.eibgame.shstage .sh-top{background:transparent}
+#gs.eibgame.shstage .eibecho{margin-top:26px;width:26%;max-width:112px;z-index:4}
+#gs.eibgame .eib.sh{justify-content:flex-start;gap:0;z-index:3}   /* above the twilight wash (::before, z 2) so the song pill and Stage Vibe stay bright */
+#gs.eibgame .eib.sh .sh-top{flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px 2px;box-sizing:border-box;pointer-events:none;position:relative;z-index:9}
+.sh-pickwrap{position:relative;pointer-events:auto;min-width:0}
+.sh-pill{display:inline-flex;align-items:center;gap:3px;max-width:104px;min-height:16px;padding:2px 7px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.15;box-shadow:0 1.5px 0 #C9A96A,0 0 6px rgba(255,214,120,.35);cursor:pointer;white-space:nowrap}
+.sh-pill .sh-ptitle{overflow:hidden;text-overflow:ellipsis;max-width:72px}
+.sh-pill .sh-pcaret{font-size:6px;opacity:.8}
+.sh-pill:active{transform:translateY(1px)}
+.sh-menu{position:absolute;left:0;top:calc(100% + 3px);min-width:96px;max-width:130px;max-height:150px;overflow-y:auto;padding:3px;border-radius:8px;background:#2a2150;box-shadow:0 0 0 1.5px #FFE1A0,0 4px 10px rgba(0,0,0,.45);z-index:12}
+.sh-menu[hidden]{display:none}
+.sh-mgroup{font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:6.5px;font-weight:700;color:#FFE1A0;padding:2px 4px 1px;letter-spacing:.2px}
+.sh-mitem{display:block;width:100%;text-align:left;border:0;border-radius:5px;background:transparent;color:#F4EEFF;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:600;padding:3px 5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-mitem.on{background:rgba(255,225,160,.22);color:#FFF1B8}
+.sh-vibe{flex:none;display:flex;align-items:center;gap:2.5px;padding:3px 5px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,236,180,.25)}
+.sh-vibe i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .25s,box-shadow .25s,transform .25s}
+.sh-vibe i.on{background:#FFD98A;box-shadow:0 0 4px rgba(255,214,120,.9)}
+.sh-vibe.hot i.on{background:#FFC15A;box-shadow:0 0 6px rgba(255,180,80,1)}
+.sh-vibe.gold i.on{background:#FFF1A8;box-shadow:0 0 7px rgba(255,240,160,1);transform:scale(1.15)}
+#gs.eibgame .eib.sh .sh-stage{position:relative;flex:1 1 auto;width:100%;min-height:0;overflow:hidden}
+#gs.eibgame .eib.sh .sh-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.sh-banner{position:absolute;left:50%;top:8%;transform:translateX(-50%);z-index:5;padding:4px 10px;border-radius:999px;white-space:nowrap;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:9px;font-weight:700;color:#3B2C59;background:linear-gradient(#FFFDF5,#F5E4B8);box-shadow:0 2px 0 #C9A96A,0 0 10px rgba(255,214,120,.6);pointer-events:none}
+.sh-banner[hidden]{display:none}
+.sh-banner.gold,.sh-banner.encore{background:linear-gradient(#FFF7C8,#FFD166);box-shadow:0 2px 0 #C9942A,0 0 14px rgba(255,214,120,.95);animation:shpulse 1s ease-in-out infinite}
+@keyframes shpulse{50%{transform:translateX(-50%) scale(1.07)}}
+.sh-break{position:absolute;left:0;right:0;bottom:17%;display:flex;justify-content:center;gap:5px;z-index:5;pointer-events:none}
+.sh-break[hidden]{display:none}
+.sh-bn{display:block;width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.2px rgba(255,236,180,.55)}
+.sh-bn.sung{background:var(--sh);box-shadow:0 0 6px var(--sh)}
+.sh-bn.got{background:var(--sh);box-shadow:0 0 0 1.5px #FFF6D0,0 0 8px var(--sh);transform:scale(1.15)}
+#gs.eibgame .eib.sh .eibpads{background:linear-gradient(rgba(45,33,82,0),#2a1f4d 40%);padding-top:8px;padding-bottom:calc(6px + var(--px-safe-b,0px))}
+#gs.eibgame .eib.sh .eibpad{filter:drop-shadow(0 0 2px rgba(255,255,255,.25))}
+#gs.eibgame .eib.sh .eibpad.on{filter:brightness(1.25) drop-shadow(0 0 5px var(--sh,#FFF1B8))}
+#gs.eibgame .eib.sh .eibpad.sh-ripple{animation:shripple .5s ease-out}
+@keyframes shripple{0%{box-shadow:0 0 0 0 rgba(255,241,184,.95)}100%{box-shadow:0 0 0 7px rgba(255,241,184,0)}}
+#gs.eibgame.shstage .eibecho.sh-beat{animation:shbeat .22s ease-out}
+#gs.eibgame.shstage .eibecho.sh-dance{animation:shdance .5s ease-out}
+@keyframes shbeat{40%{transform:translateY(-2px) scaleY(1.03)!important}}
+@keyframes shdance{25%{transform:translateY(-6px) scaleX(1.06)}55%{transform:translateY(-2px) scaleX(.95)}80%{transform:translateY(-4px) scaleX(1.03)}}
+#gs.eibgame.eibrm .eibecho.sh-beat,#gs.eibgame.eibrm .eibecho.sh-dance,.eib.sh.rm .sh-banner{animation:none}
+@media (prefers-reduced-motion:reduce){#gs.eibgame.shstage .eibecho.sh-beat,#gs.eibgame.shstage .eibecho.sh-dance,.sh-banner.gold,.sh-banner.encore{animation:none}}

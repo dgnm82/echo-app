@@ -273,7 +273,266 @@ function fitRow(row){if(!row||!row.children.length||typeof row.getBoundingClient
 function padsLayout(box,n){box.style.setProperty('--n',n);box.style.setProperty('--pc',Math.ceil(n/2));box.classList.toggle('crowd',n>6);box.classList.toggle('two',n>8)}
 const dotsHTML=n=>`<span class="eibdots" style="--n:${rowCols(n)}">${'<i></i>'.repeat(n)}</span>`;   // lengths are dots, never numbers
 // api: {gs, fam, tier, lowfx, state, save, line, talk, react, band, kid, mode:'play'|'invite', color, hasSticker(t), onSticker(t,{fam,song}), onTune(r), onRound(info), onDone(finished)}
-function start(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier|0)),RM=!!api.lowfx,st=api.state||{},V=DATA.v2,band=api.band||'7-8',kid=api.kid||'kid';
+// ---------------------------------------------------------------- Song Highway (Jan 1 music overhaul): Echo It Back becomes a Guitar Hero-style lane game.
+// Colored note gems stream down one lane per pad toward a glowing hit line right above the pads, in time with a soft backing groove.
+// No fail state and no score: a hit bursts, floats a warm word and lifts the Stage Vibe; a miss or a wrong pad only ripples the lane.
+// Halfway, an "Echo Break": the Echo sings a 3-5 note hook and the child echoes it by ear (matchTune + MusicSkill, as before), then the finale.
+// api.tune (a Song, {n}, {steps} or a step array) or api.firstJar ('jar:<id>') picks the opening track.
+const SH_HEX=['#FF6B6B','#FFA94D','#FFD43B','#69DB7C','#4DABF7','#748FFC','#DA77F2','#FF9AC8','#F783AC','#B197FC'];
+const SH_WORDS=['Sweet!','Groove!','Sparkle!','Nice!','Yes!'];
+const SH_WIN=0.24;          // generous hit window (s)
+const SH_TRAVEL=2.1;        // seconds a gem takes to fall from the top to the hit line
+function shNotesOf(t){if(!t)return null;let n=null,bpm=100;
+  if(Array.isArray(t))n=t;
+  else if(Array.isArray(t.n)){n=t.n;bpm=t.bpm||bpm}
+  else if(Array.isArray(t.steps)){n=t.steps;bpm=t.bpm||bpm;if(Array.isArray(t.ticks))n=t.steps.map((s,i)=>[s,t.ticks[i]])}
+  else if(t.song)return shNotesOf(t.song);
+  if(!n)return null;
+  const out=n.map(x=>{if(Array.isArray(x)){if(x.length>=3)return {s:step(x),k:x[2]||TPB,rest:!x[0]};return {s:x[0]|0,k:x[1]||TPB}}return {s:x|0,k:TPB}}).filter(x=>!x.rest);
+  return out.length?{notes:out,bpm:Math.max(60,Math.min(140,bpm|0))}:null}
+function start(api){stop();
+  const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier|0)),RM=!!api.lowfx,st=api.state||{},band=api.band||'7-8',kid=api.kid||'kid';
+  st.rounds=st.rounds||0;st.heard=st.heard||[];
+  const book=Songbook.load(),P=Progress.get(book,kid,band);Songbook.save(book);
+  const MS=W.MusicSkill||null;if(MS)MS.bind(book,kid,()=>Songbook.save(book));
+  const lvl=P.ml?P.ml.level:2,ptier=ML?Math.min(4,ML.padsTier(lvl,tier)):tier,sol=ML?ML.solfege(lvl):'none';
+  const tok=++TOK,timers=new Set(),later=(ms,f)=>{const t=setTimeout(()=>{timers.delete(t);if(tok===TOK)f()},ms);timers.add(t);return t};
+  let pads=padsFor(fam,ptier);
+  if(W.SongJar&&SongJar.bonusPads)pads=[...new Set(pads.concat(SongJar.bonusPads(fam,pads)))].sort((a,b)=>a-b);
+  const basePads=pads.slice();
+  const LIM=(ML&&ML.data.levels[String(lvl)]&&ML.data.levels[String(lvl)].songbook)||{max_distinct:4,phrases:1};
+  const hexOf=s=>SH_HEX[colOf(nameOf(fam,s))%SH_HEX.length];
+  const padsHTML=L=>L.map((s,i)=>{const n=nameOf(fam,s);return '<button class="eibpad'+octCls(s)+'" data-pad="'+s+'"'+(sol!=='none'?' data-sol="'+solOf(s)+'"':'')+' style="--c:'+colOf(n)+';--i:'+i+';--sh:'+hexOf(s)+'" aria-label="Note '+n.replace(/\d/,'').toUpperCase().replace('#',' sharp').replace(/^(.)B$/,'$1 flat')+octWord(s)+'">'+octMark(s)+'</button>'}).join('');
+
+  // ---- tracks: Family Song (a generated hook in the family key), Ancient Echoes the child has found, My Tunes from the Song Jar
+  const seed0=(Math.imul((P.seed||0)+1,2654435761)^Math.imul((P.roundsDone||0)+1,40503))>>>0;
+  const famTrack=()=>{const t=gen(fam,ptier,Math.max(4,Math.min(8,P.len||4)),seed0||7);return {kind:'family',label:'Family Song',title:'Family Song',src:shNotesOf(t)}};
+  function ancientTracks(){let H=[];try{H=EB.ancientHeard(kid,fam)||[]}catch(e){H=[]}
+    return H.map(t=>{const c=sbChild(t,Math.max(6,P.len||6),lvl,LIM)||sbChild(t,8,1,{max_distinct:7,phrases:2});const n=c?c.n:(t.echo&&t.echo.n);const src=shNotesOf({n,bpm:sbBpm(t)});
+      return src?{kind:'ancient',label:'Ancient Echoes',title:t.title||'Ancient Echo',src,anc:t}:null}).filter(Boolean)}
+  function myTracks(){const out=[];if(!W.SongJar)return out;
+    try{(SongJar.myTunes?SongJar.myTunes():[]).forEach(t=>{const src=shNotesOf(t);if(src)out.push({kind:'mine',label:'My Tunes',title:t.title||'My Tune',src})})}catch(e){}
+    try{(SongJar.eibTunes?SongJar.eibTunes(null):[]).forEach(t=>{const src=shNotesOf(t);if(src&&!out.some(o=>o.title===t.title))out.push({kind:'mine',label:'My Tunes',title:t.title||'Found tune',src,jar:t.id})})}catch(e){}
+    return out}
+  const tracks=()=>[famTrack()].concat(ancientTracks(),myTracks());
+  let track=null;
+  const given=shNotesOf(api.tune);
+  if(given)track={kind:'given',label:api.tune&&api.tune.title||'Your Tune',title:api.tune&&api.tune.title||'Your Tune',src:given};
+  else if(W.SongJar&&api.firstJar){const j=myTracks().find(t=>t.jar===api.firstJar);if(j)track=j}
+  api.firstJar=null;
+  if(!track)track=famTrack();
+
+  // ---- DOM
+  const root=document.createElement('div');root.className='eib sh'+(RM?' rm':'')+(sol!=='none'?' solpads':'');root.id='eib';if(api.color)api.gs.style.setProperty('--ec',api.color);
+  root.innerHTML='<div class="sh-top"><div class="sh-pickwrap"><button type="button" class="sh-pill" id="shpick" aria-haspopup="listbox" aria-expanded="false"></button><div class="sh-menu" id="shmenu" role="listbox" hidden></div></div>'+
+    '<div class="sh-vibe" id="shvibe" role="img" aria-label="Stage vibe"><i></i><i></i><i></i><i></i><i></i></div></div>'+
+    '<div class="sh-stage"><canvas class="sh-canvas" aria-hidden="true"></canvas><div class="sh-banner" id="shbanner" hidden></div><div class="sh-break" id="shbreak" hidden aria-live="polite"></div></div>'+
+    '<div class="eibpads" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>';
+  api.gs.appendChild(root);api.gs.classList.add('shstage');if(RM)api.gs.classList.add('eibrm');
+  const prevVoice=document.getElementById('eibvoice');if(prevVoice)prevVoice.remove();
+  const voiceBtn=document.createElement('button');voiceBtn.className='eibvoice';voiceBtn.id='eibvoice';voiceBtn.type='button';voiceBtn.hidden=true;
+  const topBar=api.gs.parentNode&&api.gs.parentNode.querySelector('.top'),quitBtn=topBar&&topBar.querySelector('#quit');
+  if(topBar&&quitBtn)topBar.insertBefore(voiceBtn,quitBtn);else root.appendChild(voiceBtn);
+  function syncVoiceBtn(){if(!voiceBtn||!W.SongJar)return;const U=SongJar.unlockedVoices();if(U.length<=1){voiceBtn.hidden=true;return}
+    const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML='<span class="eibvi">'+v.icon+'</span><span>'+v.short+'</span>';
+    voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
+  syncVoiceBtn();voiceBtn.onclick=()=>{if(!W.SongJar)return;SongJar.cycleVoice();syncVoiceBtn();play(fam,4,{vol:.75})};
+  const padBox=root.querySelector('.eibpads'),cv=root.querySelector('.sh-canvas'),stage=root.querySelector('.sh-stage'),pill=root.querySelector('#shpick'),menu=root.querySelector('#shmenu'),
+    vibe=root.querySelector('#shvibe'),banner=root.querySelector('#shbanner'),breakRow=root.querySelector('#shbreak');
+  padsLayout(padBox,pads.length);
+  const padEl=s=>padBox.querySelector('[data-pad="'+s+'"]');
+  const echoEl=()=>document.getElementById('cr');
+  const say=(k,ms,x)=>{const l=api.line&&api.line(k,x);if(l)api.talk(l,ms||2200)};
+  const talk=(t,ms)=>{if(api.talk)api.talk(t,ms||1800)};
+
+  // ---- song clock: audio clock when it runs, otherwise the performance clock
+  const AC=()=>{const M=W.Music;return M&&typeof M.now==='number'&&M.now>0?M.now:null};
+  let wall0=performance.now(),aud0=AC();
+  const now=()=>{const a=AC();if(a!=null&&aud0!=null)return a-aud0;return (performance.now()-wall0)/1000};
+
+  // ---- chart
+  const nearestPad=s=>{if(pads.includes(s))return s;let b=pads[0];for(const p of pads)if(Math.abs(p-s)<Math.abs(b-s))b=p;return b};
+  let chart=[],beat=0.6,songEnd=0,breakAt=0,breakDone=false,phase='intro',hits=0,streak=0,bestStreak=0,judged=0,fx=[],words=[],ripples=[],raf=0,grooveH=null,lastBeat=-1,doneSent=false;
+  let asked=[],answer=[],hook=[],retried=false,echoRes=null;
+  function buildChart(tr){const N=tr.src.notes.map(x=>({s:nearestPad(x.s),k:x.k||TPB}));
+    beat=Math.max(0.46,Math.min(0.8,60/tr.src.bpm));
+    const half=[];let guard=0;while(half.length<10&&guard++<6)half.push(...N);
+    const A=half.slice(0,Math.max(8,Math.min(12,half.length)));
+    const fin=[];guard=0;while(fin.length<8&&guard++<6)fin.push(...N);
+    const B=fin.slice(0,Math.max(8,Math.min(10,fin.length)));
+    chart=[];let t=2.2;
+    const add=(arr,sec)=>arr.forEach(x=>{const d=Math.max(beat*0.75,beat*(x.k/TPB));chart.push({s:x.s,t,dur:d,sec,state:'wait'});t+=d});
+    add(A,'a');breakAt=chart.length;t+=beat*1.5;add(B,'b');songEnd=t+beat*2;
+    breakDone=false;hits=0;streak=0;judged=0;
+    hook=N.slice(0,Math.max(3,Math.min(5,N.length))).map(x=>x.s);
+    if(hook.length<3){while(hook.length<3)hook.push(hook[hook.length-1]||pads[0])}
+  }
+  // ---- backing groove on the audio clock
+  const seqs=[];
+  function grooveStart(){grooveStop();const M=W.Music;if(!M||!M.seq)return;const ev=[],total=songEnd+8,t0=songT();let i=0;   // beats are on the song clock, so a resume after the Echo Break stays in time
+    for(let t=2.2-beat*4;t<total;t+=beat,i++){if(t<t0-0.01)continue;const bi=((i%4)+4)%4;ev.push({t:t-t0,fn:w=>{if(tok!==TOK||phase==='done')return null;
+      if(bi===0||bi===2)play(fam,0,{vol:.16,when:w});else play(fam,4,{vol:.07,when:w});
+      if(streak>=4&&bi%2===1)play(fam,2,{vol:.05,when:w});
+      return null}})}
+    grooveH=M.seq(ev.map(e=>({t:e.t,fn:e.fn})));if(grooveH)seqs.push(grooveH)}
+  function grooveStop(){if(grooveH){try{grooveH.stop()}catch(e){}grooveH=null}}
+
+  // ---- layout: lanes line up with the pads
+  let LW=0,LH=0,lanes=[],hitY=0;
+  const ctx=cv.getContext('2d');
+  function layout(){const r=cv.getBoundingClientRect(),s=cv.offsetWidth?r.width/cv.offsetWidth:1;LW=cv.offsetWidth;LH=cv.offsetHeight;const dpr=Math.min(3,W.devicePixelRatio||1);
+    if(cv.width!==Math.round(LW*dpr)||cv.height!==Math.round(LH*dpr)){cv.width=Math.round(LW*dpr);cv.height=Math.round(LH*dpr)}
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    lanes=[...padBox.querySelectorAll('.eibpad')].map(p=>{const b=p.getBoundingClientRect();return {s:+p.dataset.pad,x:(b.left+b.width/2-r.left)/s,w:b.width/s,top:(b.top-r.top)/s}});
+    hitY=LH-Math.max(14,LH*0.07)}
+  const laneOf=s=>lanes.find(l=>l.s===s)||lanes[0];
+
+  // ---- drawing
+  function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+  function draw(tn){layout();const Wt=LW,H=LH;ctx.clearRect(0,0,Wt,H);
+    // twilight stage
+    const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1e1736');bg.addColorStop(1,'#2d2152');ctx.fillStyle=bg;ctx.fillRect(0,0,Wt,H);
+    const gl=ctx.createRadialGradient(Wt/2,H*0.05,4,Wt/2,H*0.05,Wt*0.7);gl.addColorStop(0,'rgba(255,226,150,'+(0.16+0.18*vibeLevel())+')');gl.addColorStop(1,'rgba(255,226,150,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,Wt,H);
+    // starlight
+    ctx.fillStyle='rgba(255,255,255,.55)';for(let i=0;i<22;i++){const x=(i*53.7)%Wt,y=(i*31.3+ (RM?0:tn*4))%(H*0.9);const tw=RM?.6:.45+.4*Math.sin(tn*1.7+i);ctx.globalAlpha=tw*.7;ctx.fillRect(x,y,1.2,1.2)}ctx.globalAlpha=1;
+    // lanes
+    const shimmer=streak>=4;
+    lanes.forEach((l,i)=>{const lw=Math.max(10,l.w*1.25),x0=l.x-lw/2;const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,255,255,.02)');g.addColorStop(1,'rgba(255,255,255,.09)');
+      ctx.fillStyle=g;ctx.fillRect(x0,0,lw,hitY+6);
+      ctx.strokeStyle=shimmer?'rgba(255,236,170,'+(0.45+0.25*Math.sin(tn*5+i))+')':'rgba(200,190,255,.28)';ctx.lineWidth=shimmer?1.6:1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,hitY+6);ctx.moveTo(x0+lw,0);ctx.lineTo(x0+lw,hitY+6);ctx.stroke();
+      // lane receiver on the hit line, tinted with the pad colour
+      const c=hexOf(l.s);ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2;rr(l.x-l.w*.55,hitY-l.w*.32,l.w*1.1,l.w*.64,l.w*.3);ctx.stroke();ctx.restore()});
+    // beat lines drifting down with the song
+    if(beat>0){const t=songT();for(let k=Math.floor(t/beat)-1;k<t/beat+SH_TRAVEL/beat+1;k++){const bt=2.2-beat*4+k*beat;const y=yOf(bt,t);if(y<0||y>hitY)continue;ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(Wt,y);ctx.stroke()}}
+    // hit line
+    const hg=ctx.createLinearGradient(0,0,Wt,0);hg.addColorStop(0,'rgba(255,236,170,0)');hg.addColorStop(.5,'#FFF1B8');hg.addColorStop(1,'rgba(255,236,170,0)');
+    ctx.save();ctx.shadowColor='#FFD166';ctx.shadowBlur=RM?0:10;ctx.fillStyle=hg;ctx.fillRect(0,hitY-1.2,Wt,2.4);ctx.restore();
+    // gems
+    const t=songT();
+    chart.forEach(n=>{if(n.state==='hit'||pauseAt!=null)return;const y=yOf(n.t,t);if(y<-20||y>H+20)return;const l=laneOf(n.s);if(!l)return;const c=hexOf(n.s),gw=Math.max(9,l.w*.92),gh=gw*.72;
+      if(n.dur>=beat*1.5){const y2=yOf(n.t+n.dur*.8,t);ctx.fillStyle=c;ctx.globalAlpha=.55;rr(l.x-gw*.16,Math.max(-10,y2),gw*.32,y-y2,gw*.16);ctx.fill();ctx.globalAlpha=1}
+      ctx.save();if(n.state==='miss')ctx.globalAlpha=.35;ctx.shadowColor=c;ctx.shadowBlur=RM?0:8;
+      const g=ctx.createLinearGradient(0,y-gh/2,0,y+gh/2);g.addColorStop(0,'#ffffff');g.addColorStop(.25,c);g.addColorStop(1,c);
+      ctx.fillStyle=g;rr(l.x-gw/2,y-gh/2,gw,gh,gh*.45);ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=1.2;ctx.strokeStyle='rgba(40,26,70,.75)';ctx.stroke();
+      ctx.fillStyle='rgba(255,255,255,.75)';rr(l.x-gw*.3,y-gh*.32,gw*.6,gh*.18,gh*.09);ctx.fill();ctx.restore()});
+    // ripples on missed lanes
+    ripples=ripples.filter(r=>tn-r.at<0.7);ripples.forEach(r=>{const l=laneOf(r.s);if(!l)return;const k=(tn-r.at)/0.7;ctx.strokeStyle=hexOf(r.s);ctx.globalAlpha=1-k;ctx.lineWidth=2;ctx.beginPath();ctx.arc(l.x,hitY,4+k*l.w*1.1,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1});
+    // hit rings + particles
+    fx=fx.filter(f=>tn-f.at<(f.kind==='confetti'?2.2:0.6));fx.forEach(f=>{const age=tn-f.at;
+      if(f.kind==='confetti'){f.p.forEach(p=>{const x=p.x*Wt+p.vx*age*Wt,y=p.y*H+p.vy*age*H+age*age*H*.25;ctx.globalAlpha=Math.max(0,1-age/2.2);ctx.fillStyle=p.c;ctx.save();ctx.translate(x,y);ctx.rotate(age*p.r);ctx.fillRect(-1.6,-1,3.2,2);ctx.restore()});ctx.globalAlpha=1;return}
+      const l=laneOf(f.s);if(!l)return;const k=age/0.6;ctx.strokeStyle='#FFF6D0';ctx.globalAlpha=1-k;ctx.lineWidth=2.2;ctx.beginPath();ctx.arc(l.x,hitY,l.w*.4+k*l.w*1.2,0,Math.PI*2);ctx.stroke();
+      f.p.forEach(p=>{const x=l.x+Math.cos(p.a)*p.v*k*l.w*1.6,y=hitY+Math.sin(p.a)*p.v*k*l.w*1.6+k*k*6;ctx.fillStyle=p.c;ctx.globalAlpha=1-k;ctx.beginPath();ctx.arc(x,y,1.8*(1-k*.5),0,Math.PI*2);ctx.fill()});ctx.globalAlpha=1});
+    // streak fireflies
+    if(streak>=8&&!RM){for(let i=0;i<14;i++){const x=(i*37.1+Math.sin(tn*.8+i)*6)%Wt,y=H-((tn*22+i*47)%(H+10));ctx.fillStyle='rgba(255,226,130,'+(0.45+0.4*Math.sin(tn*3+i))+')';ctx.beginPath();ctx.arc(x,y,1.6,0,Math.PI*2);ctx.fill()}}
+    // floating words
+    words=words.filter(w=>tn-w.at<0.9);words.forEach(w=>{const l=laneOf(w.s)||{x:Wt/2};const k=(tn-w.at)/0.9;ctx.globalAlpha=1-k;ctx.font='bold 9px Fredoka, system-ui, sans-serif';ctx.textAlign='center';
+      ctx.lineWidth=2.5;ctx.strokeStyle='rgba(30,20,54,.8)';const x=Math.max(16,Math.min(Wt-16,l.x)),y=hitY-12-k*18;ctx.strokeText(w.text,x,y);ctx.fillStyle=w.c||'#FFF1B8';ctx.fillText(w.text,x,y);ctx.globalAlpha=1});
+  }
+  let pauseAt=null,pausedFor=0;
+  const songT=()=>{const n=now();return (pauseAt!=null?pauseAt:n)-pausedFor};
+  const yOf=(nt,t)=>hitY-(nt-t)/SH_TRAVEL*hitY;
+  const vibeLevel=()=>Math.min(1,(hits/Math.max(1,chart.length))*0.6+Math.min(streak,10)/10*0.4);
+  function paintVibe(){const v=vibeLevel(),n=vibe.children.length;vibe.style.setProperty('--v',v.toFixed(2));[...vibe.children].forEach((z,i)=>z.classList.toggle('on',v*(n+.2)>i+0.5));vibe.classList.toggle('hot',streak>=4);vibe.classList.toggle('gold',streak>=8);
+    root.classList.toggle('sh-streak4',streak>=4);root.classList.toggle('sh-streak8',streak>=8)}
+  let frames=0;
+  function frame(){if(tok!==TOK){raf=0;return}raf=requestAnimationFrame(frame);frames++;const tn=now();
+    if(phase==='highway')tick(tn);
+    draw(tn);
+    // Echo bounces on the beat
+    const e=echoEl();if(e&&!RM&&beat>0){const b=Math.floor((songT()+beat*4)/beat);if(b!==lastBeat){lastBeat=b;if(phase==='highway'||phase==='intro'){e.classList.remove('sh-beat');void e.offsetWidth;e.classList.add('sh-beat')}}}}
+  function tick(tn){const t=songT();
+    chart.forEach(n=>{if(n.state==='wait'&&t>n.t+SH_WIN){n.state='miss';judged++;streak=0;ripples.push({s:n.s,at:tn});paintVibe()}});
+    if(!breakDone&&chart.slice(0,breakAt).every(n=>n.state!=='wait')&&t>chart[breakAt-1].t+SH_WIN+0.3)return startBreak();
+    if(breakDone&&chart.every(n=>n.state!=='wait')&&t>songEnd)return finale()}
+
+  // ---- hits
+  function burst(s,tn){const p=[];for(let i=0;i<(RM?4:12);i++)p.push({a:Math.random()*Math.PI*2,v:.4+Math.random()*.8,c:i%3?hexOf(s):'#FFF6D0'});fx.push({kind:'burst',s,at:tn,p})}
+  function confetti(tn){const p=[],cols=SH_HEX.concat(['#FFF1B8']);for(let i=0;i<(RM?12:60);i++)p.push({x:Math.random(),y:-.05-Math.random()*.2,vx:(Math.random()-.5)*.12,vy:.15+Math.random()*.2,r:(Math.random()-.5)*8,c:cols[i%cols.length]});fx.push({kind:'confetti',at:tn,p})}
+  function dance(cls){const e=echoEl();if(!e||RM)return;e.classList.remove('eibhit','sh-dance');void e.offsetWidth;e.classList.add(cls||'eibhit');later(520,()=>e.classList.remove('eibhit','sh-dance'))}
+  function highwayTap(s){const tn=now(),t=songT();let best=null,bd=1e9;
+    chart.forEach(n=>{if(n.state!=='wait'||n.s!==s)return;const d=Math.abs(n.t-t);if(d<bd){bd=d;best=n}});
+    play(fam,s,{vol:best&&bd<=SH_WIN?1:.55});
+    if(best&&bd<=SH_WIN){best.state='hit';hits++;judged++;streak++;bestStreak=Math.max(bestStreak,streak);burst(s,tn);words.push({s,text:streak>=8?'Sparkle!':SH_WORDS[(hits+streak)%SH_WORDS.length],at:tn});dance(streak>=4?'sh-dance':'eibhit');
+      if(streak>=8)play(fam,harmStep(s),{vol:.35});
+      if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing')}
+    else{streak=0;let tgt=null,td=1e9;chart.forEach(n=>{if(n.state!=='wait')return;const d=Math.abs(n.t-t);if(d<td){td=d;tgt=n}});
+      ripples.push({s:tgt?tgt.s:s,at:tn})}
+    paintVibe()}
+  const harmStep=s=>{const F6=FM();if(F6)return F6.harmStep(fam,s,null);return pads.includes(s+2)?s+2:s-2};
+
+  // ---- Echo Break
+  function showBanner(text,cls){banner.hidden=false;banner.className='sh-banner'+(cls?' '+cls:'');banner.textContent=text}
+  function hideBanner(){banner.hidden=true}
+  function startBreak(){phase='tobreak';breakDone=true;pauseAt=now();grooveStop();root.classList.add('sh-inbreak');
+    showBanner('Your turn! Echo it!','gold');   // the banner says it; no second copy in the speech bubble
+    later(900,singHook)}
+  function singHook(){if(phase!=='tobreak'&&phase!=='retry')return;phase='listen';breakRow.hidden=false;renderBreak();padBox.classList.add('listen');
+    const e=echoEl();if(e)e.classList.add('eibsing');const gap=Math.max(420,beat*1000*0.9);
+    hook.forEach((s,i)=>later(500+i*gap,()=>{if(phase!=='listen')return;play(fam,s,{vol:.9});const p=padEl(s);if(p){p.classList.add('on','sh-ripple');later(Math.min(380,gap*.8),()=>p.classList.remove('on','sh-ripple'))}
+      if(W.PIXEL&&W.PIXEL.react&&!RM)W.PIXEL.react('sing');const m=breakRow.children[i];if(m)m.classList.add('sung')}));
+    later(500+hook.length*gap+250,()=>{if(phase!=='listen')return;if(e)e.classList.remove('eibsing');phase='echo';answer=[];padBox.classList.remove('listen');padBox.classList.add('turn');renderBreak();
+      idleT=later(9000,()=>{if(phase==='echo'&&!answer.length)endBreak('skip')})})}
+  let idleT=null,gapT=null;
+  function renderBreak(){breakRow.innerHTML=hook.map((s,i)=>'<i class="sh-bn'+(i<answer.length?' got':'')+'" style="--sh:'+hexOf(i<answer.length?answer[i]:s)+'"></i>').join('')}
+  function echoTap(s){play(fam,s);if(phase!=='echo')return;clearTimeout(idleT);answer.push(s);renderBreak();dance('eibhit');clearTimeout(gapT);
+    if(answer.length>=hook.length)gapT=later(650,judgeEcho)}
+  function judgeEcho(){if(phase!=='echo')return;phase='judge';padBox.classList.remove('turn');
+    const r=matchTune(hook,answer);echoRes=r;asked=hook.slice();
+    if(MS)try{MS.recordAttempt(hook,answer.slice(),answer.map((_,i)=>i*beat*1000))}catch(e){}
+    api.onTune&&api.onTune(r);
+    if(r==='same'||r==='close'){api.react&&api.react('happy');return encore()}
+    if(!retried){retried=true;showBanner('Almost! Listen again','');talk('Almost! Listen again.',1600);phase='retry';later(1200,singHook);return}
+    talk('Great singing! Here comes the finale!',1800);later(900,()=>endBreak('go'))}
+  function encore(){showBanner('Encore!','encore');confetti(now());dance('sh-dance');api.react&&api.react('delighted');
+    hook.forEach((s,i)=>later(i*140,()=>play(fam,harmStep(s),{vol:.4})));later(1500,()=>endBreak('go'))}
+  function endBreak(){hideBanner();breakRow.hidden=true;root.classList.remove('sh-inbreak');padBox.classList.remove('listen','turn');
+    pausedFor+=now()-pauseAt;pauseAt=null;phase='highway';grooveStart()}
+
+  // ---- finale
+  function finale(){phase='done';grooveStop();confetti(now());dance('sh-dance');showBanner('You rocked the stage!','encore');api.react&&api.react('delighted');
+    st.rounds++;api.save&&api.save();
+    const succ=chart.length?hits/chart.length:0;try{if(ML&&P.ml)ML.report(P.ml,'eib',succ)}catch(e){}
+    P.roundsDone=(P.roundsDone||0)+1;Songbook.save(book);
+    api.onRound&&api.onRound({finished:true,highway:true,hits,notes:chart.length});
+    later(2600,()=>{hideBanner();if(doneSent)return;doneSent=true;api.onDone&&api.onDone(true)})}
+
+  // ---- track picker
+  function paintPill(){pill.innerHTML='<span class="sh-pico">🎵</span><span class="sh-ptitle"></span><span class="sh-pcaret">▾</span>';pill.querySelector('.sh-ptitle').textContent=track.title;
+    pill.setAttribute('aria-label','Song: '+track.title+'. Tap to pick another song')}
+  function openMenu(){const T=tracks();menu.innerHTML='';const groups=[['family','Family Song'],['ancient','Ancient Echoes'],['mine','My Tunes']];
+    groups.forEach(([k,lab])=>{const L=T.filter(t=>t.kind===k);if(!L.length)return;const h=document.createElement('div');h.className='sh-mgroup';h.textContent=lab;menu.appendChild(h);
+      L.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='sh-mitem'+(t===track||t.title===track.title&&t.kind===track.kind?' on':'');b.setAttribute('role','option');b.textContent=t.title;b.onclick=e=>{e.stopPropagation();closeMenu();loadTrack(t)};menu.appendChild(b)})});
+    menu.hidden=false;pill.setAttribute('aria-expanded','true')}
+  function closeMenu(){menu.hidden=true;pill.setAttribute('aria-expanded','false')}
+  pill.onclick=e=>{e.stopPropagation();if(menu.hidden)openMenu();else closeMenu()};
+  const docTap=()=>closeMenu();document.addEventListener('pointerdown',docTap);
+  function loadTrack(t){track=t;paintPill();resetSong()}
+  function resetSong(){grooveStop();hideBanner();breakRow.hidden=true;root.classList.remove('sh-inbreak');pauseAt=null;pausedFor=0;wall0=performance.now();aud0=AC();
+    fx=[];words=[];ripples=[];retried=false;answer=[];phase='intro';buildChart(track);
+    // make sure every note of the track is on a pad
+    const need=[...new Set(track.src.notes.map(x=>x.s))].filter(s=>!basePads.includes(s));const L=[...new Set(basePads.concat(need))].sort((a,b)=>a-b);
+    if(L.length!==pads.length||L.some((s,i)=>s!==pads[i])){pads=L;padBox.innerHTML=padsHTML(pads);padsLayout(padBox,pads.length)}
+    chart.forEach(n=>n.s=nearestPad(n.s));hook=hook.map(nearestPad);
+    paintVibe();grooveStart();later(2200,()=>{if(phase==='intro')phase='highway'})}
+
+  // ---- input
+  function padDown(s){const p=padEl(s);if(p)p.classList.add('on');
+    if(phase==='highway')highwayTap(s);
+    else if(phase==='echo'||phase==='listen'||phase==='tobreak'||phase==='retry')echoTap(s);
+    else play(fam,s,{vol:.7})}
+  const input=PadInput(padBox,{down(s){padDown(s)},up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
+
+  function cleanup(){timers.forEach(t=>clearTimeout(t));timers.clear();clearTimeout(idleT);clearTimeout(gapT);if(raf)cancelAnimationFrame(raf);raf=0;seqs.splice(0).forEach(h=>{try{h.stop()}catch(e){}});grooveH=null;
+    document.removeEventListener('pointerdown',docTap);api.gs.classList.remove('shstage','eibrm');const e=echoEl();if(e)e.classList.remove('sh-beat','sh-dance','eibhit','eibsing')}
+
+  cur={root,input,api,cleanup,highway:true,get pads(){return pads},get phase(){return phase==='echo'?'child':phase},get asked(){return asked},get tune(){return {n:track.src.notes.map(x=>{const [d,o]=fromStep(x.s);return [d,o,x.k]}),bpm:track.src.bpm,id:track.title}},
+    get round(){return {matches:hits,tunes:1,len:hook.length}},get track(){return track},get chart(){return chart},get hits(){return hits},get streak(){return streak},get frames(){return frames},get songTime(){return songT()},
+    get breakResult(){return echoRes},get hook(){return hook},loadTrack,grooveLog:[],get grooveOn(){return !!grooveH},fitRows:()=>{},stage:false,micOn:false,progress:P,phraseIdx:-1,finish:()=>{}};
+  paintPill();resetSong();raf=requestAnimationFrame(frame);
+  if(!st.heard.length)st.heard=basePads.slice();api.save&&api.save();
+  talk('Tap each color when it reaches the glowing line!',2600);
+  return cur}
+function startClassic(api){stop();const fam=api.fam,tier=Math.max(1,Math.min(4,api.tier|0)),RM=!!api.lowfx,st=api.state||{},V=DATA.v2,band=api.band||'7-8',kid=api.kid||'kid';
   st.rounds=st.rounds||0;st.heard=st.heard||[];
   const book=Songbook.load(),P=Progress.get(book,kid,band);Songbook.save(book);
   const MS=W.MusicSkill||null;if(MS)MS.bind(book,kid,()=>Songbook.save(book));   // Wave 5.1B: quiet adaptive pacing writes musicSkill into this round's book
@@ -601,6 +860,7 @@ function audioSeq(ev){ev=ev.filter(Boolean);if(W.Music&&Music.seq)return Music.s
 function stop(){TOK++;if(W.BandJam)try{BandJam.stop()}catch(e){}if(W.MicListen)W.MicListen.stop('exit');{const rg=typeof document!=='undefined'&&document.querySelector('.eibmicring');if(rg)rg.remove()}ESEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   const vb=typeof document!=='undefined'&&document.getElementById('eibvoice');if(vb)vb.remove();
   if(W.MusicSkill)W.MusicSkill.unbind();
+  if(cur&&cur.cleanup)try{cur.cleanup()}catch(e){}
   if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();cur=null}voices.splice(0).forEach(v=>{try{v.stop()}catch(e){}})}
 // ---------------------------------------------------------------- the Echo-started invite: a note chip by the Echo, gone after 10 s, never repeated
 function invite(host,onYes,o){if(!host)return null;o=o||{};const b=document.createElement('button');b.className='eibinv'+(o.lowfx?' rm':'');b.setAttribute('aria-label','Sing with me');
