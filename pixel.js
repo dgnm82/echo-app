@@ -353,6 +353,12 @@ function bleedFillGaps(g,E){const im=g.getImageData(0,0,E.ew,E.eh),D=im.data,W=E
 function bleedDraw(){const c=document.getElementById('pxbleed');if(!c||document.hidden)return;l4CutSync();bleedStrips();const L=bleedLayers(),sig=JSON.stringify(L.map(l=>[l.cv?'cv'+Math.floor(Date.now()/1900):0,l.bi,l.bs,l.bp,l.bc,Math.round(l.x),Math.round(l.y),Math.round(l.w),Math.round(l.h)]))+BL.e+BL.ew+'x'+BL.eh+wxBleedSig();
   if(sig===BL.sig)return;const g=c.getContext('2d'),E=BL;g.imageSmoothingEnabled=false;g.clearRect(0,0,E.ew,E.eh);let ok=true;const wk=document.querySelector('canvas.wx-sky');let wkDone=false;WXD=[...document.querySelectorAll('.den-wrap canvas.wx-clouds,.den-wrap canvas.wx-fogbg,.den-wrap canvas.wx-ground,.den-wrap canvas.wx-caps')];WXDONE=new Set();   // the sky wash sits right above the L0 sky, under the vista, trees and props
   L.forEach(l=>{wxBleedDenBefore(g,E,l.node);if(wk&&!wkDone&&l.node&&(wk.compareDocumentPosition(l.node)&4)){wkDone=true;wxBleedSky(g,E,true)}if(!bleedPaint(g,l))ok=false});if(wk&&!wkDone)wxBleedSky(g,E,true);wxBleedDenBefore(g,E,null);if(ok)BL.sig=sig;
+  // Stack/Catch paint their sky on the first animation frame, after the bleed has already copied the new canvas.
+  // That first copy is still transparent, so the dusk .bg (#7A5592) shows through and its top row is repeated into the
+  // tall-phone gap between the header and #gs: a solid purple band above the sky. Canvas pixels are not part of the
+  // signature, so the bleed kept that band until the next ~2s refresh. If a game canvas is still transparent at the top,
+  // drop the signature and redraw shortly, once the game has painted its sky.
+  if(L.some(l=>{if(!l.cv||!l.cv.getContext)return false;try{return l.cv.getContext('2d').getImageData((l.cv.width/2)|0,0,1,1).data[3]<250}catch(e){return false}})){BL.sig='';if(!BL.blankT){BL.blankT=setTimeout(()=>{BL.blankT=0;bleedSoon(0)},40)}}
   if(!L.length)return;
   // content box: first/last painted row & column through the screen's middle, then extend outward to the canvas edges
   const D=g.getImageData(0,0,E.ew,E.eh).data,A=(x,y)=>D[(y*E.ew+x)*4+3]>0,mx=E.ox+(VW>>1),my=E.oy+((VH+E.e)>>1);
