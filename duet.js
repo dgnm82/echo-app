@@ -1,4 +1,4 @@
-// Duet with a Friend (Wave 5.1C, pads). A visiting Echo from another family hops in beside the child's Echo and trades little tunes.
+// Duet with a Friend -> Spotlight Jam (Wave 5.1C helpers kept). A visiting Echo from another family hops in beside the child's Echo and trades little tunes.
 // Two kinds of turn, shown by a small icon over the friend (never a "mode" word):
 //   echo   (two matching notes): the friend plays a phrase; the child plays it back. Judged with EchoBack.matchTune, warmly: every answer is cheered.
 //   finish (a note with a ? sparkle): the friend plays a question phrase that ends open (re, fa, ti or the top pad); the child plays ANY ending.
@@ -15,10 +15,6 @@ const STABLE=x=>[0,2,4,5].includes(mod7(x));
 const OPEN=x=>[1,3,6].includes(mod7(x));
 const HARM_TOP={whimber:6,twitchel:9,cloverkin:9,tidelings:9,glimmerlings:9};   // same sample limits as the Echo It Back duet payoff
 const harmOf=(fam,s)=>{const F6=W.FamilyMusic;if(F6)return F6.harmStep(fam,s,HARM_TOP[fam]==null?null:HARM_TOP[fam]);return s+2<=(HARM_TOP[fam]==null?99:HARM_TOP[fam])?s+2:s-2};   // Wave 6+: the family's own harmony interval
-const COPY={hello:'A friend came to visit! Let\'s sing together.',friend:'Listen to your friend!',again:'Here it is again!',
-  echo:'Your turn! Sing it back!',finish:'Your turn! Finish the song!',same:['Same! You got it!','Wonderful echo!','Just like your friend!'],
-  close:['So close! Lovely singing!','Nearly the same! Great job!'],fresh:['Ooh, a new way! I like it!','A new try! Lovely!'],
-  finishCheer:['What a lovely ending!','You finished the song!','Beautiful! Listen to us together!'],bye:'What a lovely visit! See you soon, friend!',learned:'Your friend learned your {t}!'};
 // ---------------------------------------------------------------- pure: phrase generator (seeded, scale-safe)
 // pool: the child's pads windowed to <= 4 neighbouring pads around do
 function poolOf(pads){pads=pads.slice().sort((a,b)=>a-b);const i0=Math.max(0,pads.indexOf(0)),w=Math.min(4,pads.length);
@@ -53,107 +49,255 @@ function phrase(pads,n,seed,kind,prev,favor){const pool=poolOf(pads),top=pool.le
 // the "together" ending: the child's last note moved to the nearest home note, plus the friend a third away
 function togetherEnd(fam,pads,last){const c=pads.filter(STABLE);const home=c.length?c.slice().sort((a,b)=>Math.abs(a-last)-Math.abs(b-last)||Math.abs(a)-Math.abs(b))[0]:0;return {home,harm:harmOf(fam,home)}}
 const friendOf=(fam,seed)=>{const o=FAMS.filter(f=>f!==fam);return o[(seed>>>0)%o.length]};
-// ---------------------------------------------------------------- screen
+
+// ---------------------------------------------------------------- Spotlight Jam screen
+// A live trade-fours jam on the audio clock. The backing groove (soft kick / rim tap + warm bass in the family key) never stops.
+// 4 rounds, each = Friend's Riff (2 bars, spotlight on the visiting Echo) + the child's 2 bars (spotlight swings to the child's Echo):
+//   rounds 1, 2, 4: YOUR SOLO! (free solo)      round 3: Call & Echo (echo or remix the friend's riff; round 3 uses a found tune when there is one)
+// then the Together Finale: both spotlights merge, both Echoes hop and play a harmonized chord flourish from the child's solo ending.
+// Real-time solo craft feedback by feel (never scores): groove ripples, soaring comet arcs, "Nice space!", and a Spotlight Burst on landing home.
+const BPM=96,BEAT=60/BPM,BAR=4*BEAT;
 let TOK=0,cur=null,SEQS=[];
+const later0=(ms,f)=>setTimeout(f,ms);
 function stop(){TOK++;SEQS.splice(0).forEach(h=>{try{h.stop()}catch(e){}});
   if(typeof document==='undefined')return;
   const vb=document.getElementById('eibvoice');if(vb&&vb.dataset.duet)vb.remove();
-  if(cur){cur.input.off();if(cur.root.parentNode)cur.root.remove();
+  document.querySelectorAll('.sj-canvas,.sj-stage').forEach(e=>e.remove());
+  if(cur){try{cur.cleanup&&cur.cleanup()}catch(e){}
+    cur.input.off();if(cur.root.parentNode)cur.root.remove();
     const p=document.getElementById('duetpair');if(p&&p.parentNode){const c=document.getElementById('cr');if(c&&c.parentNode===p)p.parentNode.insertBefore(c,p);const f=document.getElementById('duetfriend');if(f)f.remove();if(!p.children.length)p.remove()}
-    const gs=document.getElementById('gs');if(gs)gs.classList.remove('duetgame');cur=null}}
-// api: {gs, fam, tier, lowfx, band, kid, color, friendArt(fid)->html, talk(text,ms), react(e), onTurn(), onDone()}
-function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx,band=api.band||'7-8',kid=api.kid||'kid',V=EB.data.v2,ML=W.MusicLevel;
+    const c2=document.getElementById('cr');if(c2)c2.classList.remove('sj-hop','eibsing');
+    const gs=document.getElementById('gs');if(gs)gs.classList.remove('duetgame','sjgame');cur=null}}
+const ROUNDS=['solo','solo','echo','solo'];   // the child's part in each of the 4 rounds
+const COPY={hello:'A friend came to visit! Let\'s jam together.',friend:'Listen to your friend\'s riff!',solo:'Your Solo!',
+  call:'Echo it or make it new!',space:'Nice space!',home:['You landed home!','Home sweet home!','What a landing!'],
+  groove:['You\'re grooving!','Feel that beat!'],leap:'What a leap!',echoed:['You echoed it!','Just like your friend!'],remix:'Ooh, a new twist! Lovely!',
+  quiet:'Your friend kept the beat for you!',finale:'Together! What a jam!',bye:'What a jam! See you soon, friend!',learned:'Your friend learned your {t}!'};
+// rhythm shapes (in beats from the start of the riff), by note count
+const RHY={3:[0,1.5,3],4:[0,1,2,3.5],5:[0,1,1.5,3,4.5],6:[0,1,1.5,2.5,4,5.5],7:[0,.5,1.5,2,3,4.5,6],8:[0,.5,1.5,2,3,3.5,5,6.5]};
+// api: {gs, fam, tier, lowfx, band, kid, color, friendArt(fid)->html, talk(text,ms), react(e), onTurn(), onDone(result)}
+function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx,band=api.band||'7-8',kid=api.kid||'kid',ML=W.MusicLevel;
   const book=EB.Songbook.load(),P=EB.Progress.get(book,kid,band);EB.Songbook.save(book);
   const lvl=P.ml?P.ml.level:2,tier=Math.max(1,Math.min(4,api.tier|0)),ptier=ML?Math.min(4,ML.padsTier(lvl,tier)):tier,sol=ML?ML.solfege(lvl):'none';
   let pads=EB.padsFor(fam,ptier);if(W.SongJar&&SongJar.bonusPads)pads=[...new Set(pads.concat(SongJar.bonusPads(fam,pads)))].sort((a,b)=>a-b);
-  const tok=++TOK,later=(ms,f)=>setTimeout(()=>{if(tok===TOK)f()},ms);
-  const len=Math.max(4,Math.min(8,P.len||4)),bpm=(V.tempo&&V.tempo.bpm)||88,TPB=12;
+  const tok=++TOK,alive=()=>tok===TOK,timers=new Set();
+  const later=(ms,f)=>{const id=setTimeout(()=>{timers.delete(id);if(alive())f()},ms);timers.add(id);return id};
   P.duetSeed=P.duetSeed||0;const seed0=(Math.imul(P.duetSeed+1,2654435761)^Math.imul(kid.length+1,40503))>>>0;
   const ffam=friendOf(fam,seed0+(P.roundsDone||0));
-  // DOM: the pair (child Echo + visiting friend) on top, then the Echo It Back skeleton
-  const cr=document.getElementById('cr'),pair=document.createElement('div');pair.className='duetpair';pair.id='duetpair';
+  // DOM: the pair (child Echo left, visiting friend right) on the stage, then the pads
+  const cr=document.getElementById('cr'),pair=document.createElement('div');pair.className='duetpair sjpair';pair.id='duetpair';
   cr.parentNode.insertBefore(pair,cr);pair.appendChild(cr);
   const fr=document.createElement('div');fr.className='duetfriend creature';fr.id='duetfriend';fr.dataset.fam=ffam;fr.innerHTML=api.friendArt?api.friendArt(ffam):'';
   fr.insertAdjacentHTML('beforeend','<i class="dueticon" aria-hidden="true" hidden></i>');pair.appendChild(fr);
   const oct=s=>Math.floor(s/7),octCls=s=>oct(s)>0?' hi':oct(s)<0?' lo':'',octMark=s=>oct(s)>0?'<b class="eiboct" aria-hidden="true"></b>':oct(s)<0?'<b class="eiboct lo" aria-hidden="true"></b>':'';
-  const padsHTML=L=>L.map((s,i)=>{const n=EB.nameOf(fam,s);return `<button class="eibpad${octCls(s)}" data-pad="${s}"${sol!=='none'?` data-sol="${EB.solOf(s)}"`:''} style="--c:${EB.colOf(n)};--i:${i}" aria-label="Note ${n.replace(/\d/,'').toUpperCase()}">${octMark(s)}</button>`}).join('');
-  const root=document.createElement('div');root.className='eib duetroot'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='duet';if(api.color)api.gs.style.setProperty('--ec',api.color);
-  root.innerHTML=`<div class="eibmid">
-      <div class="eibbeads" aria-hidden="true">${'<i></i>'.repeat(D.TURNS.length)}</div>
-      <div class="eibstrip" aria-live="polite"><div class="eibrow eibask" aria-label="Your friend's tune"></div><div class="eibdiv" aria-hidden="true"><span>Friend</span><i></i><span>You</span></div><div class="eibrow eibans" aria-label="Your tune"></div><i class="eibspark"></i></div>
-    </div>
-    <div class="eibpads listen" role="group" aria-label="Notes">${padsHTML(pads)}</div>`;
-  api.gs.appendChild(root);api.gs.classList.add('duetgame');if(RM)api.gs.classList.add('eibrm');
+  const padsHTML=L=>L.map((s,i)=>{const n=EB.nameOf(fam,s);return '<button class="eibpad'+octCls(s)+(s===0?' sj-home':'')+'" data-pad="'+s+'"'+(sol!=='none'?' data-sol="'+EB.solOf(s)+'"':'')+' style="--c:'+EB.colOf(n)+';--i:'+i+'" aria-label="Note '+n.replace(/\d/,'').toUpperCase()+'">'+octMark(s)+'</button>'}).join('');
+  const root=document.createElement('div');root.className='eib duetroot sjroot'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='duet';if(api.color)api.gs.style.setProperty('--ec',api.color);
+  root.innerHTML='<div class="eibpads listen" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>';
+  const stage=document.createElement('div');stage.className='sj-stage';
+  stage.innerHTML='<div class="sj-beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="sj-rounds" aria-hidden="true">'+ROUNDS.map(()=>'<i></i>').join('')+'</div><div class="sj-cue" aria-live="polite"></div>';
+  pair.parentNode.insertBefore(stage,pair);
+  const cv=document.createElement('canvas');cv.className='sj-canvas';cv.setAttribute('aria-hidden','true');
+  const bgEl=api.gs.querySelector(':scope > .bg');if(bgEl)bgEl.after(cv);else api.gs.insertBefore(cv,api.gs.firstChild);
+  api.gs.appendChild(root);api.gs.classList.add('duetgame','sjgame');if(RM)api.gs.classList.add('eibrm');
   // voice switcher (the same pill as Echo It Back)
   const prevVoice=document.getElementById('eibvoice');if(prevVoice)prevVoice.remove();
   const voiceBtn=document.createElement('button');voiceBtn.className='eibvoice';voiceBtn.id='eibvoice';voiceBtn.type='button';voiceBtn.hidden=true;voiceBtn.dataset.duet='1';
   const topBar=api.gs.parentNode&&api.gs.parentNode.querySelector('.top'),quitBtn=topBar&&topBar.querySelector('#quit');
   if(topBar&&quitBtn)topBar.insertBefore(voiceBtn,quitBtn);else root.appendChild(voiceBtn);
   function syncVoiceBtn(){if(!W.SongJar)return;const U=SongJar.unlockedVoices();if(U.length<=1){voiceBtn.hidden=true;return}
-    const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML=`<span class="eibvi">${v.icon}</span><span>${v.short}</span>`;voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
+    const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML='<span class="eibvi">'+v.icon+'</span><span>'+v.short+'</span>';voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
   syncVoiceBtn();voiceBtn.onclick=()=>{if(!W.SongJar)return;SongJar.cycleVoice();syncVoiceBtn();EB.playNote(fam,4,{vol:.75})};
-  const ask=root.querySelector('.eibask'),ans=root.querySelector('.eibans'),padBox=root.querySelector('.eibpads'),spark=root.querySelector('.eibspark'),
-    beads=[...root.querySelectorAll('.eibbeads i')],icon=fr.querySelector('.dueticon');
+  const padBox=root.querySelector('.eibpads'),beats=[...stage.querySelectorAll('.sj-beats i')],rounds=[...stage.querySelectorAll('.sj-rounds i')],cueEl=stage.querySelector('.sj-cue'),icon=fr.querySelector('.dueticon');
   EB._pure.padsLayout(padBox,pads.length);
-  const padEl=s=>padBox.querySelector(`[data-pad="${s}"]`);
-  const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),ms||260)};
-  const layoutRow=(row,n)=>{row.classList.toggle('two',n>4);row.style.setProperty('--cols',n>4?Math.ceil(n/2):Math.max(1,n))};
+  const padEl=s=>padBox.querySelector('[data-pad="'+s+'"]');
+  const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');later(ms||260,()=>p.classList.remove('on'))};
   const say=(t,ms)=>api.talk&&api.talk(t,ms||2000);
-  const noteMs=Math.max(V.tempo.min_note_ms||120,60000/bpm);
+  const cue=(t,ms)=>{cueEl.textContent=t||'';cueEl.classList.toggle('on',!!t);if(t&&ms)later(ms,()=>{if(cueEl.textContent===t){cueEl.classList.remove('on')}})};
   function glow(who){pair.classList.toggle('turn-friend',who==='friend');pair.classList.toggle('turn-child',who==='child');pair.classList.toggle('turn-both',who==='both')}
   function showIcon(k){icon.className='dueticon '+(k||'');icon.hidden=!k}
-  let learned=null,phase='idle',turn=-1,kind='echo',asked=[],answer=[],prev=null,gapT=null,waitT=null,idles=0,cheerN=0;
-  const seq=ev=>{const M=W.Music,h=M&&M.seq?M.seq(ev):null;if(h)SEQS.push(h);else ev.forEach(e=>setTimeout(()=>e.fn(null),e.t*1000))};
-  const cue=(w,f)=>{if(W.Music&&Music.cue)Music.cue(w,()=>{if(tok===TOK)f()});else if(tok===TOK)f()};
-  // notes = [{s, harm?}]; who = 'friend' | 'child' | 'both'
-  function sing(notes,row,who,done,o){o=o||{};phase=o.keepPhase||'listen';padBox.classList.add('listen');padBox.classList.remove('turn');glow(who);
-    layoutRow(row,notes.length);row.innerHTML=notes.map(x=>EB.noteHTML(fam,x.s,TPB)).join('');const els=[...row.children];
-    const singers=who==='both'?[fr,cr]:[who==='friend'?fr:cr];singers.forEach(e=>e.classList.add('eibsing'));
-    const k=noteMs*(o.slow?1.2:1);let t=300;const ev=[];
-    notes.forEach((x,i)=>{ev.push({t:t/1000,fn:w=>{const p=EB.playNote(fam,x.s,{vol:o.soft?.8:1,when:w});if(x.harm!=null)EB.playNote(fam,x.harm,{vol:.55,when:w});
-      cue(w,()=>{light(x.s,Math.min(420,k*.8));els.forEach(z=>z.classList.remove('lit'));if(els[i])els[i].classList.add('lit');
-      if(!RM&&W.PIXEL&&W.PIXEL.dance)[fr,cr].forEach(e=>W.PIXEL.dance(e.querySelector('.px-echo'),i))});return p}});   // Tier 2: both Echoes dance to the beat
-      t+=k});
-    seq(ev);later(t+250,()=>{els.forEach(z=>z.classList.remove('lit'));fr.classList.remove('eibsing');cr.classList.remove('eibsing');done&&done()})}
-  function favorStep(){try{const M=W.MusicSkill;return M&&typeof M.duetFavor==='function'?M.duetFavor(kind,poolOf(pads)):null}catch(e){return null}}
-  function nextTurn(){turn++;if(turn>=D.TURNS.length)return visitEnd();kind=D.TURNS[turn];idles=0;ans.innerHTML='';ask.innerHTML='';
-    P.duetSeed=(P.duetSeed||0)+1;EB.Songbook.save(book);
-    // Phase 2 (Wave 5.2): on the second echo turn the friend sings one of the child's found tunes (Song Jar) that fits these pads
-    learned=null;if(kind==='echo'&&turn===2&&W.SongJar&&SongJar.duetTunes){const L=SongJar.duetTunes(pads).filter(t=>t.steps.length>=3&&t.steps.length<=8);if(L.length)learned=L[(P.duetSeed||0)%L.length]}
-    asked=learned?learned.steps.slice():phrase(pads,len,(seed0+Math.imul(P.duetSeed,7919))>>>0,kind==='finish'?'question':'echo',prev,favorStep());prev=asked;
-    showIcon(kind);glow('friend');say(learned?COPY.learned.replace('{t}',learned.title):turn===0?COPY.hello:COPY.friend,learned?2400:1800);
-    if(turn===0&&W.FamilyMusic&&W.FamilyMusic.colourNote)later(500,()=>{const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)EB.playNote(fam,0,{midi:m,vol:.4})});   // Wave 6+: the child's family colour tone opens the visit
-    later(turn===0?1700:learned?1500:700,()=>sing(asked.map(s=>({s})),ask,'friend',childTurn))}
-  function childTurn(){phase='child';answer=[];ans.innerHTML='';layoutRow(ans,asked.length);padBox.classList.remove('listen');padBox.classList.add('turn');glow('child');
-    say(kind==='finish'?COPY.finish:COPY.echo,1800);clearTimeout(waitT);waitT=later((EB.data.timing&&EB.data.timing.answer_wait_ms)||7000,idle)}
-  function idle(){if(phase!=='child'||answer.length)return;idles++;
-    if(idles===1){say(COPY.again,1800);later(1200,()=>sing(asked.map(s=>({s})),ask,'friend',childTurn,{slow:true,soft:true}))}}
-  function sparkle(size){spark.className='eibspark '+size;void spark.offsetWidth;spark.classList.add('go');setTimeout(()=>{spark.className='eibspark'},RM?500:900)}
+  const colOfStep=s=>+((padEl(s)||{}).style&&padEl(s).style.getPropertyValue('--c'))||0;
+  const PAL=['#7ED957','#5BC8F5','#8C7CF0','#F58CC8','#FFB347','#FFD95A','#FF7B7B','#9BE7C4'];
+  const colOf=s=>PAL[((colOfStep(s)%PAL.length)+PAL.length)%PAL.length];
+  // ---------------- audio clock ----------------
+  const AC=()=>W.Sound&&Sound.ctx;
+  const audible=()=>{try{const S=W.__echo&&W.__echo.state;if(S&&S.music===false)return false}catch(e){}return !(W.Sound&&Sound.held)};
+  let t0=null,wall0=performance.now(),beatCount=0,schedBeat=0,grooveT=null,grooveOn=true;
+  const nowT=()=>{const c=AC();return t0!=null&&c?c.currentTime:null};
+  // seconds since the groove started (audio clock when running, wall clock otherwise)
+  function elapsed(){const n=nowT();if(n!=null)return n-t0;return (performance.now()-wall0)/1000}
+  const nodes=new Set();
+  function env(g,when,a,peak,d){g.gain.setValueAtTime(0.0001,when);g.gain.exponentialRampToValueAtTime(peak,when+a);g.gain.exponentialRampToValueAtTime(0.0001,when+a+d)}
+  function osc(type,f0,f1,when,dur,peak,lp){const c=AC();if(!c||!audible())return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f0,when);if(f1)o.frequency.exponentialRampToValueAtTime(f1,when+dur*.8);
+    let tail=g;if(lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g)}else o.connect(g);
+    g.connect(Sound.out||c.destination);env(g,when,.006,peak,dur);o.start(when);o.stop(when+dur+.05);nodes.add(o);o.onended=()=>nodes.delete(o)}
+  function rim(when){const c=AC();if(!c||!audible())return;const n=Math.floor(c.sampleRate*.05),b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+    const s=c.createBufferSource();s.buffer=b;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=1.2;const g=c.createGain();s.connect(f);f.connect(g);g.connect(Sound.out||c.destination);env(g,when,.002,.12,.045);s.start(when);nodes.add(s);s.onended=()=>nodes.delete(s);
+    osc('triangle',420,300,when,.05,.06)}
+  const midi=s=>EB.midiOf(fam,s),hz=m=>440*Math.pow(2,(m-69)/12);
+  function grooveBeat(k,when){const b=k%4;
+    if(b===0){osc('sine',120,42,when,.22,.42);osc('triangle',hz(midi(0)-12),null,when,BEAT*.9,.16,700)}
+    else if(b===2){osc('sine',110,45,when,.18,.26);osc('triangle',hz(midi(pads.includes(4)?4:0)-12),null,when,BEAT*.9,.13,700)}
+    else rim(when);
+    if(b===1||b===3){} else if(k%2===0){}
+    // soft eighth-note bass bounce between beats keeps it moving
+    if(b===1||b===3)osc('triangle',hz(midi(0)-12),null,when+BEAT/2,BEAT*.4,.07,600);
+    const fire=()=>{if(!alive())return;onBeat(k)};
+    if(W.Music&&Music.cue&&when!=null)Music.cue(when,fire);else fire()}
+  function scheduler(){if(!alive()||!grooveOn)return;const c=AC();
+    if(c&&c.state==='running'){if(t0==null){t0=c.currentTime+.12;wall0=performance.now()-(0)}
+      while(t0+schedBeat*BEAT<c.currentTime+.25){grooveBeat(schedBeat,t0+schedBeat*BEAT);schedBeat++}}
+    else{ // no audio clock yet: keep the visual beat going on the wall clock
+      const e=(performance.now()-wall0)/1000;while(schedBeat*BEAT<e){grooveBeat(schedBeat,null);schedBeat++}}
+    grooveT=setTimeout(scheduler,40)}
+  let lastBeat=-1,danceN=0;
+  function onBeat(k){lastBeat=k;beatCount=k;const b=k%4;
+    beats.forEach((o,i)=>o.classList.toggle('on',i===b));beats.forEach((o,i)=>o.classList.toggle('down',i===3&&phase==='child'));
+    if(!RM&&W.PIXEL&&W.PIXEL.dance){const who=phase==='child'?[cr]:phase==='finale'||phase==='react'?[cr,fr]:[fr];
+      who.forEach(e=>W.PIXEL.dance(e.querySelector('.px-echo'),danceN))}
+    danceN++;
+    if(phase==='friend'){fr.classList.remove('sj-bounce');void fr.offsetWidth;fr.classList.add('sj-bounce')}}
+  // ---------------- stage canvas ----------------
+  const ctx=cv.getContext('2d');let raf=0,frames=0,spotX=null,spotTarget=0,spotMode='friend',finaleMix=0;
+  const FX=[];   // stage effects
+  const stars=Array.from({length:46},(_,i)=>({x:((i*97)%100)/100,y:((i*53)%62)/100,r:.6+(i%3)*.45,p:(i*1.7)%6.28}));
+  function sizeCanvas(){const gs=api.gs,w=gs.clientWidth,h=gs.clientHeight,d=Math.min(3,W.devicePixelRatio||1);
+    if(cv.width!==Math.round(w*d)||cv.height!==Math.round(h*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+    ctx.setTransform(d,0,0,d,0,0);return [w,h]}
+  function rel(el){const g=api.gs.getBoundingClientRect(),r=el.getBoundingClientRect(),k=g.width/(api.gs.clientWidth||1)||1;return {x:(r.left+r.width/2-g.left)/k,y:(r.top-g.top)/k,b:(r.bottom-g.top)/k,w:r.width/k}}
+  const ease=(a,b,t)=>a+(b-a)*t;
+  function cone(w,h,x,feetY,topY,col,alpha,wide){const g=ctx.createLinearGradient(0,topY,0,feetY);g.addColorStop(0,col.replace('A)',(alpha*.9)+')'));g.addColorStop(1,col.replace('A)',(alpha*.18)+')'));
+    const ax=w/2;ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(ax-6,topY);ctx.lineTo(ax+6,topY);ctx.lineTo(x+wide,feetY+8);ctx.lineTo(x-wide,feetY+8);ctx.closePath();ctx.fill();
+    const p=ctx.createRadialGradient(x,feetY,2,x,feetY,wide*1.05);p.addColorStop(0,col.replace('A)',(alpha*1.1)+')'));p.addColorStop(1,col.replace('A)',0+')'));ctx.fillStyle=p;
+    ctx.save();ctx.translate(x,feetY);ctx.scale(1,.28);ctx.beginPath();ctx.arc(0,0,wide*1.05,0,6.2832);ctx.fill();ctx.restore()}
+  let lastTs=performance.now();
+  function draw(ts){if(!alive())return;raf=requestAnimationFrame(draw);frames++;
+    const dt=Math.min(.05,(ts-lastTs)/1000);lastTs=ts;const [w,h]=sizeCanvas();const t=elapsed();
+    // backdrop: starry evening sky over a warm wooden stage
+    const sky=ctx.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#1E1640');sky.addColorStop(.45,'#3A2566');sky.addColorStop(.72,'#5A3470');sky.addColorStop(1,'#3B2244');ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+    stars.forEach(s=>{const tw=RM?.7:.45+.45*Math.sin(t*1.6+s.p);ctx.globalAlpha=tw;ctx.fillStyle=s.r>1.2?'#FFF1C2':'#FFFFFF';ctx.fillRect(s.x*w,s.y*h,s.r*1.6,s.r*1.6)});ctx.globalAlpha=1;
+    // curtains
+    ctx.fillStyle='#7A2450';for(const sd of [0,1]){ctx.beginPath();const x0=sd?w:0,dir=sd?-1:1;ctx.moveTo(x0,0);ctx.lineTo(x0+dir*w*.13,0);ctx.quadraticCurveTo(x0+dir*w*.1,h*.3,x0+dir*w*.05,h*.62);ctx.lineTo(x0,h*.66);ctx.closePath();ctx.fill()}
+    ctx.fillStyle='rgba(255,200,120,.35)';ctx.fillRect(0,0,w,3);
+    const fR=rel(fr),cR=rel(cr),feetY=Math.max(fR.b,cR.b);
+    // stage floor
+    const fl=ctx.createLinearGradient(0,feetY-6,0,h);fl.addColorStop(0,'#8A5236');fl.addColorStop(.25,'#6B3E2A');fl.addColorStop(1,'#3E2330');ctx.fillStyle=fl;ctx.fillRect(0,feetY-4,w,h-feetY+4);
+    ctx.strokeStyle='rgba(255,220,160,.13)';ctx.lineWidth=1;for(let i=1;i<7;i++){const y=feetY-4+(h-feetY+4)*Math.pow(i/7,1.4);ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+    ctx.fillStyle='rgba(255,214,140,.55)';ctx.fillRect(0,feetY-5,w,2);
+    // footlights
+    for(let i=0;i<7;i++){const x=w*(i+.5)/7,gl=ctx.createRadialGradient(x,feetY-2,1,x,feetY-2,12);gl.addColorStop(0,'rgba(255,226,140,.9)');gl.addColorStop(1,'rgba(255,200,90,0)');ctx.fillStyle=gl;ctx.beginPath();ctx.arc(x,feetY-2,12,0,6.2832);ctx.fill()}
+    // spotlight targets
+    const fx=fR.x,cx=cR.x,mid=(fx+cx)/2;
+    spotTarget=spotMode==='friend'?fx:spotMode==='child'?cx:mid;
+    if(spotX==null)spotX=spotTarget;spotX=RM?spotTarget:ease(spotX,spotTarget,Math.min(1,dt*3.2));
+    finaleMix=ease(finaleMix,spotMode==='both'?1:0,Math.min(1,dt*2.5));
+    const topY=h*.0,wide=Math.max(30,cR.w*.62);
+    if(finaleMix<.98){ctx.globalAlpha=1-finaleMix;cone(w,h,spotX,feetY,topY,'rgba(255,214,120,A)',.55,wide)}
+    if(finaleMix>.02){ctx.globalAlpha=finaleMix;
+      cone(w,h,cx,feetY,topY,'rgba(255,150,210,A)',.5,wide*.9);cone(w,h,fx,feetY,topY,'rgba(130,220,255,A)',.5,wide*.9);cone(w,h,mid,feetY,topY,'rgba(255,226,140,A)',.55,wide*1.35)}
+    ctx.globalAlpha=1;
+    // effects
+    for(let i=FX.length-1;i>=0;i--){const e=FX[i],a=(ts-e.at)/1000;if(a>e.life){FX.splice(i,1);continue}const k=a/e.life;
+      ctx.save();
+      if(e.type==='ripple'){ctx.strokeStyle='rgba(255,214,110,'+(1-k)*.9+')';ctx.lineWidth=3*(1-k)+.5;ctx.beginPath();ctx.ellipse(e.x,feetY+4,10+k*e.r,(10+k*e.r)*.26,0,0,6.2832);ctx.stroke()}
+      else if(e.type==='comet'){const x=ease(e.x0,e.x1,k),y=e.y-Math.sin(k*Math.PI)*e.arc;for(let j=8;j>=0;j--){const kk=Math.max(0,k-j*.035),xx=ease(e.x0,e.x1,kk),yy=e.y-Math.sin(kk*Math.PI)*e.arc;ctx.globalAlpha=(1-j/9)*(1-k*.5);ctx.fillStyle=j?e.col:'#FFFFFF';ctx.beginPath();ctx.arc(xx,yy,j?5-j*.45:3.2,0,6.2832);ctx.fill()}
+        ctx.globalAlpha=1}
+      else if(e.type==='note'){const x=ease(e.x0,e.x1,k),y=ease(e.y0,e.y1,k)-Math.sin(k*Math.PI)*34;ctx.globalAlpha=1-k*.6;ctx.fillStyle=e.col;ctx.font='bold '+(14+e.s*2)+'px Fredoka, sans-serif';ctx.fillText(e.ch,x,y);
+        ctx.globalAlpha=(1-k)*.8;ctx.beginPath();ctx.arc(x+10,y-12,2,0,6.2832);ctx.fillStyle='#FFF4C2';ctx.fill();ctx.globalAlpha=1}
+      else if(e.type==='star'){ctx.globalAlpha=Math.sin(Math.min(1,k)*Math.PI);ctx.fillStyle='#FFF6D0';for(let j=0;j<e.n;j++){const sx=e.x+Math.cos(j*2.4)*e.r*(.4+k),sy=e.y-20+Math.sin(j*2.4)*e.r*.5*(.4+k)-k*18;star(sx,sy,3.5)}}
+      else if(e.type==='burst'){const R=20+k*Math.max(w,h)*.55;const g=ctx.createRadialGradient(e.x,e.y,2,e.x,e.y,R);g.addColorStop(0,'rgba(255,244,200,'+(1-k)*.85+')');g.addColorStop(.6,'rgba(255,200,110,'+(1-k)*.35+')');g.addColorStop(1,'rgba(255,200,110,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
+        for(let j=0;j<14;j++){const an=j/14*6.2832+k,rr=k*w*.5;ctx.globalAlpha=1-k;ctx.fillStyle=PAL[j%PAL.length];star(e.x+Math.cos(an)*rr,e.y+Math.sin(an)*rr*.8,4*(1-k)+1)}ctx.globalAlpha=1}
+      else if(e.type==='spark'){ctx.globalAlpha=1-k;ctx.fillStyle=e.col;for(let j=0;j<6;j++){const an=j*1.047+e.p;star(e.x+Math.cos(an)*k*26,e.y+Math.sin(an)*k*26-k*10,2.6*(1-k)+.6)}}
+      ctx.restore()}
+  }
+  function star(x,y,r){ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.45:r;ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}ctx.closePath();ctx.fill()}
+  const fx=(o)=>{o.at=performance.now();FX.push(o);fxCount++;if(FX.length>80)FX.shift()};
+  let fxCount=0;
+  const onResize=()=>sizeCanvas();W.addEventListener('resize',onResize);
+  // ---------------- jam state ----------------
+  let phase='idle',turn=-1,kind='solo',asked=[],answer=[],prev=null,learned=null,cheerN=0,soloStart=0,soloEnd=0,friendEnd=0;
+  const solos=[];   // recorded child parts [{steps, home, turn}]
   const pickLine=L=>L[(cheerN++)%L.length];
-  function endTurn(){clearTimeout(gapT);clearTimeout(waitT);if(phase!=='child'||!answer.length)return;phase='react';padBox.classList.remove('turn');showIcon(null);
-    const mine=answer.map(a=>a.s);api.onTurn&&api.onTurn();beads.forEach((b,i)=>b.classList.toggle('on',i<=turn));
-    if(kind==='echo'){const r=EB.matchTune(asked,mine),good=r!=='new';
-      sparkle(good?'big':'small');api.react&&api.react(good?'happy':'delighted');say(good?pickLine(r==='same'?COPY.same:COPY.close):pickLine(COPY.fresh),2000);
-      return later(good?1000:1600,()=>{root.classList.add('duet');   // together: the friend joins in, a third away
-        sing((good?asked:mine).map(s=>({s,harm:harmOf(fam,s)})),good?ask:ans,'both',()=>{root.classList.remove('duet');later(400,nextTurn)})})}
-    // finish: the friend sings the child's ending back, then both land together on a home note
-    sparkle('big');api.react&&api.react('delighted');say(pickLine(COPY.finishCheer),2200);
-    later(1200,()=>sing(mine.map(s=>({s})),ans,'friend',()=>{const e=togetherEnd(fam,pads,mine[mine.length-1]);root.classList.add('duet');
-      sing([{s:e.home,harm:e.harm},{s:e.home,harm:e.harm}],ask,'both',()=>{root.classList.remove('duet');later(500,nextTurn)},{slow:true})}))}
-  function visitEnd(){phase='end';showIcon(null);sparkle('big');api.react&&api.react('delighted');say(COPY.bye,2600);root.classList.add('duet');
-    const last=(prev||[0]).slice(-4).map(s=>({s,harm:harmOf(fam,s)}));
-    later(600,()=>sing(last,ask,'both',()=>{root.classList.remove('duet');phase='done';later(1400,()=>api.onDone&&api.onDone(true))},{slow:true}))}
-  const same=(a,b)=>a.length===b.length&&a.every((x,i)=>b[i]&&b[i].s===x);
-  const input=EB.PadInput(padBox,{down(s){EB.playNote(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);   // pass 3: pitch-reactive note trail
-      if(phase!=='child')return;answer.push({s,t:Date.now()});layoutRow(ans,Math.max(asked.length,answer.length));ans.insertAdjacentHTML('beforeend',EB.noteHTML(fam,s,TPB,'lit'));
-      const kids=ans.children;if(kids.length>1)kids[kids.length-2].classList.remove('lit');
-      clearTimeout(waitT);clearTimeout(gapT);
-      if(kind==='echo'?answer.length>=asked.length+2:answer.length>=8)return endTurn();
-      gapT=later(kind==='echo'&&same(asked,answer)?900:1700,endTurn)},
+  function favorStep(){try{const M=W.MusicSkill;return M&&typeof M.duetFavor==='function'?M.duetFavor(kind,poolOf(pads)):null}catch(e){return null}}
+  // beat position now, in beats
+  const beatNow=()=>elapsed()/BEAT;
+  // schedule a function at an absolute audio time (s since groove start)
+  function at(sec,f){const n=nowT();if(n!=null&&W.Music&&Music.cue){const wait=Math.max(0,(t0+sec-n)*1000);const id=setTimeout(()=>{timers.delete(id);if(alive())f()},wait);timers.add(id)}
+    else later(Math.max(0,(sec-elapsed())*1000),f)}
+  function singFriend(notes,done){const fR=()=>rel(fr),cR=()=>rel(cr);
+    notes.forEach((x,i)=>{const when=x.t;at(when,()=>{EB.playNote(fam,x.s,{vol:.95});light(x.s,300);fr.classList.add('eibsing');
+      const a=fR(),b=cR();fx({type:'note',x0:a.x,y0:a.y+6,x1:b.x+(a.x-b.x)*.25,y1:a.y-10,col:colOf(x.s),ch:i%2?'♪':'♫',s:i%3,life:1.3});
+      if(!RM)fx({type:'spark',x:a.x,y:a.y+a.w*.3,col:colOf(x.s),p:i,life:.7});
+      if(!RM&&W.PIXEL&&W.PIXEL.dance)W.PIXEL.dance(fr.querySelector('.px-echo'),i)})});
+    at(friendEnd,()=>{fr.classList.remove('eibsing');done()})}
+  function nextRound(){turn++;if(turn>=ROUNDS.length)return finale();
+    kind=ROUNDS[turn];answer=[];idles=0;phase='friend';spotMode='friend';glow('friend');padBox.classList.add('listen');padBox.classList.remove('turn','sj-solo');
+    P.duetSeed=(P.duetSeed||0)+1;EB.Songbook.save(book);
+    learned=null;if(turn===2&&W.SongJar&&SongJar.duetTunes){const L=SongJar.duetTunes(pads).filter(t=>t.steps.length>=3&&t.steps.length<=8);if(L.length)learned=L[(P.duetSeed||0)%L.length]}
+    let steps=learned?learned.steps.slice():phrase(pads,kind==='echo'?5:5,(seed0+Math.imul(P.duetSeed,7919))>>>0,'echo',prev,favorStep());
+    if(steps.length>8)steps=steps.slice(0,8);asked=steps;prev=asked;
+    const rhy=RHY[Math.max(3,Math.min(8,steps.length))];
+    // start on the next bar line (at least a short breath after the previous part)
+    const nb=Math.ceil((beatNow()+.6)/4)*4,start=nb*BEAT;friendEnd=start+2*BAR;
+    const notes=steps.map((s,i)=>({s,t:start+rhy[Math.min(i,rhy.length-1)]*BEAT}));
+    showIcon(kind==='echo'?'echo':null);rounds.forEach((r,i)=>r.classList.toggle('on',i<=turn));
+    say(learned?COPY.learned.replace('{t}',learned.title):turn===0?COPY.hello:COPY.friend,learned?2400:1800);
+    if(turn===0&&W.FamilyMusic&&W.FamilyMusic.colourNote)later(400,()=>{const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)EB.playNote(fam,0,{midi:m,vol:.4})});
+    singFriend(notes,childTurn)}
+  let idles=0;
+  function childTurn(){phase='child';answer=[];spotMode='child';glow('child');showIcon(kind==='echo'?'echo':null);
+    padBox.classList.remove('listen');padBox.classList.add('turn','sj-solo');padBox.classList.toggle('sj-call',kind==='echo');
+    soloStart=elapsed();soloEnd=soloStart+2*BAR;
+    cue(kind==='echo'?COPY.call:COPY.solo,2600);say(kind==='echo'?COPY.call:COPY.solo,1800);
+    at(soloEnd,endSolo)}
+  // phrasing analysis at the end of the child's 2 bars
+  function endSolo(){if(phase!=='child')return;phase='react';padBox.classList.remove('turn','sj-solo');showIcon(null);cue('');
+    api.onTurn&&api.onTurn();
+    const mine=answer.map(a=>a.s);solos.push({steps:mine.slice(),turn,kind});
+    if(!mine.length){say(COPY.quiet,1800);idles++;return later(300,nextRound)}
+    const last=mine[mine.length-1];
+    if(STABLE(last)){const e=togetherEnd(fam,pads,last);const c=rel(cr);
+      fx({type:'burst',x:c.x,y:c.y+c.w*.4,life:1.2});say(pickLine(COPY.home),1800);api.react&&api.react('delighted');
+      EB.playNote(fam,e.home,{vol:.9});EB.playNote(fam,e.harm,{vol:.6});fr.classList.add('sj-hop');later(700,()=>fr.classList.remove('sj-hop'));
+      solos[solos.length-1].home=true}
+    else{ if(kind==='echo'){const r=EB.matchTune(asked,mine);say(r==='new'?COPY.remix:pickLine(COPY.echoed),1800)}
+      api.react&&api.react('happy')}
+    later(900,nextRound)}
+  function bestSolo(){const played=solos.filter(s=>s.steps.length>=2);if(!played.length)return null;
+    const home=played.filter(s=>s.home);const pool=home.length?home:played;return pool.reduce((a,b)=>b.steps.length>=a.steps.length?b:a)}
+  function finale(){phase='finale';spotMode='both';glow('both');padBox.classList.add('listen');padBox.classList.remove('turn');
+    const bs=bestSolo(),end=(bs?bs.steps[bs.steps.length-1]:(prev||[0]).slice(-1)[0])||0,e=togetherEnd(fam,pads,end);
+    say(COPY.finale,2400);cue('Together!',2200);
+    const nb=Math.ceil((beatNow()+.5)/4)*4,st=nb*BEAT;
+    [cr,fr].forEach(x=>x.classList.add('sj-hop'));
+    const seqNotes=bs&&bs.steps.length>=2?bs.steps.slice(-3):[e.home];
+    seqNotes.forEach((s,i)=>at(st+i*BEAT,()=>{EB.playNote(fam,s,{vol:.9});EB.playNote(fam,harmOf(fam,s),{vol:.55});light(s,300);const m=rel(pair);fx({type:'spark',x:m.x,y:m.y+20,col:colOf(s),p:i,life:.9})}));
+    at(st+seqNotes.length*BEAT,()=>{[e.home,e.home].forEach(()=>{});EB.playNote(fam,e.home,{vol:1});EB.playNote(fam,e.harm,{vol:.7});EB.playNote(fam,e.home+7>pads[pads.length-1]+7?e.home:e.home,{vol:.4});
+      const m=rel(pair);fx({type:'burst',x:m.x,y:m.y+30,life:1.6});
+      if(W.Sound&&Sound.play){} });
+    at(st+seqNotes.length*BEAT+1.5,()=>{phase='done';[cr,fr].forEach(x=>x.classList.remove('sj-hop'));
+      const b=bestSolo();api.onDone&&api.onDone(b?{steps:b.steps.slice(),bpm:BPM,title:'My Solo',mode:'duet'}:true)})}
+  // real-time solo craft feedback
+  let lastNote=null,prevNote=null,grooves=0;
+  function craft(s){const t=elapsed(),bn=t/BEAT,near=Math.abs(bn-Math.round(bn))*BEAT;
+    const c=rel(cr);
+    fx({type:'spark',x:c.x,y:c.y,col:colOf(s),p:Math.random()*6,life:.6});
+    if(near<BEAT*.18){grooves++;fx({type:'ripple',x:c.x,y:0,r:70,life:.8});if(!RM){fr.classList.remove('sj-nod');void fr.offsetWidth;fr.classList.add('sj-nod')}}
+    if(lastNote){const d=s-lastNote.s,gap=t-lastNote.t;
+      if(Math.abs(d)>=3||(s>=4&&s>=Math.max(...pads)-0)){const f=rel(fr);fx({type:'comet',x0:c.x,x1:f.x,y:Math.min(c.y,f.y)-6,arc:46,col:colOf(s),life:1.1})}
+      if(gap>=BEAT*.9&&gap<=BEAT*2.8&&prevNote){fx({type:'star',x:(c.x+rel(fr).x)/2,y:c.y-10,r:40,n:9,life:1.4});cue(COPY.space,1300)}}
+    prevNote=lastNote;lastNote={s,t}}
+  const input=EB.PadInput(padBox,{down(s){EB.playNote(fam,s);const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3)GFX3.trail(p,(s+3)/12);
+      if(phase!=='child')return;answer.push({s,t:elapsed()});craft(s);
+      if(!RM&&W.PIXEL&&W.PIXEL.dance)W.PIXEL.dance(cr.querySelector('.px-echo'),answer.length)},
     up(s){const p=padEl(s);if(p)setTimeout(()=>p.classList.remove('on'),120)}});
-  cur={root,input,api,pair,get pads(){return pads},get phase(){return phase},get turn(){return turn},get kind(){return kind},get asked(){return asked.slice()},
-    get answer(){return answer.map(a=>a.s)},get friend(){return ffam},get len(){return len},get learned(){return learned},endTurn};
-  glow(null);later(300,nextTurn);return cur}
+  function cleanup(){grooveOn=false;clearTimeout(grooveT);timers.forEach(clearTimeout);timers.clear();cancelAnimationFrame(raf);W.removeEventListener('resize',onResize);
+    nodes.forEach(n=>{try{n.stop()}catch(e){}});nodes.clear();FX.length=0;fr.classList.remove('sj-hop','sj-nod','sj-bounce','eibsing')}
+  cur={root,input,api,pair,canvas:cv,cleanup,get pads(){return pads},get phase(){return phase},get turn(){return turn},get kind(){return kind},get asked(){return asked.slice()},
+    get answer(){return answer.map(a=>a.s)},get friend(){return ffam},get learned(){return learned},get spot(){return spotMode},get frames(){return frames},get fx(){return fxCount},
+    get beat(){return beatCount},get solos(){return solos.map(s=>s.steps.slice())},get grooves(){return grooves},get bpm(){return BPM},
+    endTurn(){if(phase==='child')endSolo()}};
+  glow(null);scheduler();raf=requestAnimationFrame(draw);
+  later(250,nextRound);return cur}
 Object.assign(D,{start,stop,phrase,poolOf,togetherEnd,friendOf,_pure:{phrase,poolOf,togetherEnd,friendOf,STABLE,OPEN,harmOf}});
 Object.defineProperty(D,'cur',{get:()=>cur});
 W.Duet=D;if(typeof module!=='undefined')module.exports=D;
