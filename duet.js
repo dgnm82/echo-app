@@ -49,6 +49,33 @@ function phrase(pads,n,seed,kind,prev,favor){const pool=poolOf(pads),top=pool.le
 // the "together" ending: the child's last note moved to the nearest home note, plus the friend a third away
 function togetherEnd(fam,pads,last){const c=pads.filter(STABLE);const home=c.length?c.slice().sort((a,b)=>Math.abs(a-last)-Math.abs(b-last)||Math.abs(a)-Math.abs(b))[0]:0;return {home,harm:harmOf(fam,home)}}
 const friendOf=(fam,seed)=>{const o=FAMS.filter(f=>f!==fam);return o[(seed>>>0)%o.length]};
+// solo length in beats: 4 = 1 bar, 8 = 2 bars (default, the original Spotlight Jam trade), 16 = 4 bars.
+// The guest Echo's riff and the child's solo are always the same length.
+const LENS=[4,8,16],NOTES_FOR={4:4,8:8,16:16};
+const nearestIn=(pool,s)=>{let i=0;pool.forEach((p,k)=>{if(Math.abs(p-s)<Math.abs(pool[i]-s))i=k});return i};
+const stepIn=(pool,s,d)=>{const i=nearestIn(pool,s);let j=i+d;if(j<0||j>=pool.length)j=i-d;return pool[Math.max(0,Math.min(pool.length-1,j))]};
+function landHome(pool,o){const n=o.length;if(!STABLE(o[n-1])){const last=o[n-1],c=pool.filter(STABLE);if(c.length)o[n-1]=c.slice().sort((a,b)=>Math.abs(a-last)-Math.abs(b-last)||Math.abs(a)-Math.abs(b))[0]}return o}
+// opening riff (no child solo yet) of any length; the 2-bar default keeps the original 5-note phrase
+function longPhrase(pads,n,seed,favor){const pool=poolOf(pads),r=EB._pure.rng(seed>>>0),o=walk(pool,n,r,favor).map(i=>pool[i]);
+  landHome(pool,o);if(o[0]!==0&&r()<.5&&pool.includes(0))o[0]=0;return o}
+// call and response: the guest answers the child's last solo across the whole riff.
+// Each bar restates the child's opening idea with a playful change (echo, a step up, backwards, a step down), and the last note lands home.
+function answerRiff(pads,child,n,seed,favor){const pool=pads.slice().sort((a,b)=>a-b),src=(child||[]).filter(s=>pool.includes(s));
+  if(src.length<2)return longPhrase(pads,n,seed,favor);
+  const motif=src.slice(0,Math.min(4,src.length)),out=[];let bar=0;
+  while(out.length<n){const kind=bar%4;
+    for(let k=0;k<motif.length&&out.length<n;k++){
+      let s=motif[k];
+      if(kind===1)s=stepIn(pool,motif[k],1);
+      else if(kind===2)s=motif[motif.length-1-k];
+      else if(kind===3)s=stepIn(pool,motif[k],-1);
+      out.push(s)}
+    bar++}
+  landHome(pool,out);
+  if(new Set(out).size===1&&pool.length>1)for(let i=1;i<n-1;i+=2)out[i]=stepIn(pool,out[i],1);
+  return out}
+// note starts, in beats from the riff start, spread across the whole riff and leaving the last half beat to ring
+function riffBeats(n,beats){if(n<=1)return [0];const span=Math.max(.5,beats-.5);return Array.from({length:n},(_,i)=>i*span/n)}
 
 // ---------------------------------------------------------------- Spotlight Jam screen
 // A live trade-fours jam on the audio clock. The backing groove (soft kick / rim tap + warm bass in the family key) never stops.
@@ -94,7 +121,9 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const root=document.createElement('div');root.className='eib duetroot sjroot'+(RM?' rm':'')+(sol!=='none'?' solpads':'')+(sol==='pads+strip'?' solstrip':'');root.id='duet';if(api.color)api.gs.style.setProperty('--ec',api.color);
   root.innerHTML='<div class="eibpads listen" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>';
   const stage=document.createElement('div');stage.className='sj-stage';
-  stage.innerHTML='<div class="sj-beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="sj-rounds" aria-hidden="true">'+ROUNDS.map(()=>'<i></i>').join('')+'</div><div class="sj-cue" aria-live="polite"></div>';
+  stage.innerHTML='<div class="sj-beats" aria-hidden="true"><i></i><i></i><i></i><i></i></div>'+
+    '<div class="sj-len" role="group" aria-label="Solo length"><span class="sj-lenlab">Solo</span>'+LENS.map(n=>'<button type="button" class="sj-lenb'+(n===8?' on':'')+'" data-len="'+n+'" aria-pressed="'+(n===8?'true':'false')+'" aria-label="'+n+' beats">'+n+'</button>').join('')+'<span class="sj-barlab" hidden></span></div>'+
+    '<div class="sj-rounds" aria-hidden="true">'+ROUNDS.map(()=>'<i></i>').join('')+'</div><div class="sj-cue" aria-live="polite"></div>';
   pair.parentNode.insertBefore(stage,pair);
   const cv=document.createElement('canvas');cv.className='sj-canvas';cv.setAttribute('aria-hidden','true');
   const bgEl=api.gs.querySelector(':scope > .bg');if(bgEl)bgEl.after(cv);else api.gs.insertBefore(cv,api.gs.firstChild);
@@ -108,6 +137,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     const v=SongJar.activeVoice();voiceBtn.hidden=false;voiceBtn.innerHTML='<span class="eibvi">'+v.icon+'</span><span>'+v.short+'</span>';voiceBtn.setAttribute('aria-label','Instrument voice: '+v.label+'. Tap to switch')}
   syncVoiceBtn();voiceBtn.onclick=()=>{if(!W.SongJar)return;SongJar.cycleVoice();syncVoiceBtn();EB.playNote(fam,4,{vol:.75})};
   const padBox=root.querySelector('.eibpads'),beats=[...stage.querySelectorAll('.sj-beats i')],rounds=[...stage.querySelectorAll('.sj-rounds i')],cueEl=stage.querySelector('.sj-cue'),icon=fr.querySelector('.dueticon');
+  const lenBtns=[...stage.querySelectorAll('.sj-lenb')],barLab=stage.querySelector('.sj-barlab');
   EB._pure.padsLayout(padBox,pads.length);
   const padEl=s=>padBox.querySelector('[data-pad="'+s+'"]');
   const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');later(ms||260,()=>p.classList.remove('on'))};
@@ -155,7 +185,8 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     if(!RM&&W.PIXEL&&W.PIXEL.dance){const who=phase==='child'?[cr]:phase==='finale'||phase==='react'?[cr,fr]:[fr];
       who.forEach(e=>W.PIXEL.dance(e.querySelector('.px-echo'),danceN))}
     danceN++;
-    if(phase==='friend'){fr.classList.remove('sj-bounce');void fr.offsetWidth;fr.classList.add('sj-bounce')}}
+    if(phase==='friend'){fr.classList.remove('sj-bounce');void fr.offsetWidth;fr.classList.add('sj-bounce')}
+    paintBars()}
   // ---------------- stage canvas ----------------
   const ctx=cv.getContext('2d');let raf=0,frames=0,spotX=null,spotTarget=0,spotMode='friend',finaleMix=0;
   const FX=[];   // stage effects
@@ -215,6 +246,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   const onResize=()=>sizeCanvas();W.addEventListener('resize',onResize);
   // ---------------- jam state ----------------
   let phase='idle',turn=-1,kind='solo',asked=[],answer=[],prev=null,learned=null,cheerN=0,soloStart=0,soloEnd=0,friendEnd=0;
+  let soloBeats=8,friendBeats=8,friendStartBeat=0,soloStartBeat=0,soloEndTok=0,lastChild=null,friendSpan=0,soloSpan=0;
   const solos=[];   // recorded child parts [{steps, home, turn}]
   const pickLine=L=>L[(cheerN++)%L.length];
   function favorStep(){try{const M=W.MusicSkill;return M&&typeof M.duetFavor==='function'?M.duetFavor(kind,poolOf(pads)):null}catch(e){return null}}
@@ -233,12 +265,22 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     kind=ROUNDS[turn];answer=[];idles=0;phase='friend';spotMode='friend';glow('friend');padBox.classList.add('listen');padBox.classList.remove('turn','sj-solo');
     P.duetSeed=(P.duetSeed||0)+1;EB.Songbook.save(book);
     learned=null;if(turn===2&&W.SongJar&&SongJar.duetTunes){const L=SongJar.duetTunes(pads).filter(t=>t.steps.length>=3&&t.steps.length<=8);if(L.length)learned=L[(P.duetSeed||0)%L.length]}
-    let steps=learned?learned.steps.slice():phrase(pads,kind==='echo'?5:5,(seed0+Math.imul(P.duetSeed,7919))>>>0,'echo',prev,favorStep());
-    if(steps.length>8)steps=steps.slice(0,8);asked=steps;prev=asked;
-    const rhy=RHY[Math.max(3,Math.min(8,steps.length))];
+    friendBeats=soloBeats;
+    const nNotes=NOTES_FOR[friendBeats]||8,fseed=(seed0+Math.imul(P.duetSeed,7919))>>>0;
+    let steps;
+    if(learned&&friendBeats===8)steps=learned.steps.slice();
+    else if(learned)steps=answerRiff(pads,learned.steps,nNotes,fseed,favorStep());
+    else if(lastChild&&lastChild.length>=2)steps=answerRiff(pads,lastChild,nNotes,fseed,favorStep());
+    else if(friendBeats===8)steps=phrase(pads,5,fseed,'echo',prev,favorStep());
+    else steps=longPhrase(pads,nNotes,fseed,favorStep());
+    if(friendBeats===8&&steps.length>8)steps=steps.slice(0,8);
+    asked=steps;prev=asked;
     // start on the next bar line (at least a short breath after the previous part)
-    const nb=Math.ceil((beatNow()+.6)/4)*4,start=nb*BEAT;friendEnd=start+2*BAR;
+    const nb=Math.ceil((beatNow()+.6)/4)*4,start=nb*BEAT;friendStartBeat=nb;
+    const bars=friendBeats/4;friendEnd=start+bars*BAR;friendSpan=bars*BAR;
+    const rhy=friendBeats===8&&steps.length<=8?RHY[Math.max(3,Math.min(8,steps.length))]:riffBeats(steps.length,friendBeats);
     const notes=steps.map((s,i)=>({s,t:start+rhy[Math.min(i,rhy.length-1)]*BEAT}));
+    paintBars();
     showIcon(kind==='echo'?'echo':null);rounds.forEach((r,i)=>r.classList.toggle('on',i<=turn));
     say(learned?COPY.learned.replace('{t}',learned.title):turn===0?COPY.hello:COPY.friend,learned?2400:1800);
     if(turn===0&&W.FamilyMusic&&W.FamilyMusic.colourNote)later(400,()=>{const m=W.FamilyMusic.colourNote(fam,0);if(m!=null)EB.playNote(fam,0,{midi:m,vol:.4})});
@@ -246,13 +288,29 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   let idles=0;
   function childTurn(){phase='child';answer=[];spotMode='child';glow('child');showIcon(kind==='echo'?'echo':null);
     padBox.classList.remove('listen');padBox.classList.add('turn','sj-solo');padBox.classList.toggle('sj-call',kind==='echo');
-    soloStart=elapsed();soloEnd=soloStart+2*BAR;
+    soloStart=elapsed();soloStartBeat=soloStart/BEAT;soloSpan=soloBeats*BEAT;
     cue(kind==='echo'?COPY.call:COPY.solo,2600);say(kind==='echo'?COPY.call:COPY.solo,1800);
-    at(soloEnd,endSolo)}
+    armSoloEnd();paintBars()}
+  function armSoloEnd(){const my=++soloEndTok;let end=soloStart+soloBeats*BEAT;
+    if(end<elapsed()+.08)end=elapsed()+BEAT*.5;
+    soloEnd=end;soloSpan=soloEnd-soloStart;
+    at(soloEnd,()=>{if(my!==soloEndTok)return;endSolo()})}
+  function paintLen(){lenBtns.forEach(b=>{const on=+b.dataset.len===soloBeats;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')})}
+  function paintBars(){const beats=phase==='friend'?friendBeats:soloBeats,bars=beats/4;
+    if(bars<=1||(phase!=='friend'&&phase!=='child')){barLab.hidden=true;barLab.textContent='';return}
+    const startB=phase==='friend'?friendStartBeat:soloStartBeat;
+    let idx=Math.floor((beatNow()-startB)/4);idx=Math.max(0,Math.min(bars-1,idx));
+    barLab.hidden=false;barLab.textContent='Bar '+(idx+1)+' of '+bars}
+  function setLen(n){n=+n;if(!LENS.includes(n)||n===soloBeats){paintLen();return}
+    soloBeats=n;paintLen();
+    if(phase==='child')armSoloEnd();
+    paintBars()}
+  stage.querySelector('.sj-len').addEventListener('click',e=>{const b=e.target.closest('[data-len]');if(b)setLen(b.dataset.len)});
   // phrasing analysis at the end of the child's 2 bars
   function endSolo(){if(phase!=='child')return;phase='react';padBox.classList.remove('turn','sj-solo');showIcon(null);cue('');
     api.onTurn&&api.onTurn();
     const mine=answer.map(a=>a.s);solos.push({steps:mine.slice(),turn,kind});
+    if(mine.length)lastChild=mine.slice();
     if(!mine.length){say(COPY.quiet,1800);idles++;return later(300,nextRound)}
     const last=mine[mine.length-1];
     if(STABLE(last)){const e=togetherEnd(fam,pads,last);const c=rel(cr);
@@ -295,6 +353,9 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   cur={root,input,api,pair,canvas:cv,cleanup,get pads(){return pads},get phase(){return phase},get turn(){return turn},get kind(){return kind},get asked(){return asked.slice()},
     get answer(){return answer.map(a=>a.s)},get friend(){return ffam},get learned(){return learned},get spot(){return spotMode},get frames(){return frames},get fx(){return fxCount},
     get beat(){return beatCount},get solos(){return solos.map(s=>s.steps.slice())},get grooves(){return grooves},get bpm(){return BPM},
+    get soloLen(){return soloBeats},get friendLen(){return friendBeats},get friendNotes(){return asked.length},
+    get friendSpan(){return friendSpan},get soloSpan(){return soloSpan},get soloWindow(){return soloBeats*BEAT},
+    get barText(){return barLab.hidden?'':barLab.textContent},
     endTurn(){if(phase==='child')endSolo()}};
   glow(null);scheduler();raf=requestAnimationFrame(draw);
   later(250,nextRound);return cur}

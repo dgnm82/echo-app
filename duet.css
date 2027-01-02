@@ -56,3 +56,14 @@
 #gs.eibgame.sjgame .duetpair{margin-top:auto}
 #gs.eibgame.sjgame > .eib.sjroot{flex:0 0 auto;min-height:0}
 #gs.eibgame.sjgame > .eib.sjroot .eibpads{position:relative;left:auto;right:auto;bottom:auto;margin:0 0 3%}
+/* solo length: compact Solo 4 / 8 / 16 pill under the 4-beat groove bar.
+   Sizes are in the 180px virtual screen units (the phone scales #screen up), so the pill stays small and on one line.
+   It sits in the stage header, above the pair, and never moves the pads. */
+#gs.eibgame.sjgame .sj-len{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:2px;padding:1px 4px 1px 6px;border-radius:999px;background:rgba(24,14,48,.55);border:1px solid rgba(255,222,140,.45);box-shadow:0 0 6px rgba(255,200,90,.14);max-width:168px;box-sizing:border-box}
+#gs.eibgame.sjgame .sj-lenlab{font:700 8px/1 Fredoka,system-ui,sans-serif;color:#FFE9A8;letter-spacing:.2px;margin-right:1px}
+#gs.eibgame.sjgame .sj-lenb{appearance:none;-webkit-appearance:none;border:0;margin:0;min-width:18px;width:18px;height:16px;padding:0;border-radius:999px;background:transparent;color:#FFF3C4;font:700 9px/16px Fredoka,system-ui,sans-serif;cursor:pointer;touch-action:manipulation;box-shadow:none}
+#gs.eibgame.sjgame .sj-lenb.on{background:#FFD86B;color:#3B2244;box-shadow:0 0 5px rgba(255,214,110,.85)}
+#gs.eibgame.sjgame .sj-lenb:active{filter:brightness(1.08);transform:none}
+#gs.eibgame.sjgame .sj-barlab{font:700 7px/1 Fredoka,system-ui,sans-serif;color:#FFF3C4;margin-left:2px;white-space:nowrap;min-width:36px;text-align:left}
+#gs.eibgame.sjgame .sj-barlab[hidden]{display:none}
+#screen:not(.stretch) #gs.eibgame.sjgame .sj-lenb{height:15px;line-height:15px;min-width:17px;width:17px;font-size:8px}

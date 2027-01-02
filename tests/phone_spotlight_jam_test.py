@@ -82,6 +82,47 @@ async def run(b,w,h):
   ctx,pg,errs2,crParent=await setup(b,w,h)
   check(await wait(pg,"window.Duet&&Duet.cur",10000),f'{tag}: reopen for quit check')
   await pg.wait_for_timeout(1500)
+  # solo length: Solo 4 / 8 / 16, default 8, pads stay put, 16 stretches both parts, 4 is one bar
+  sel=await pg.evaluate("""(()=>{const box=document.querySelector('.sj-len');const bs=[...document.querySelectorAll('.sj-lenb')];
+    const r=box&&box.getBoundingClientRect();const pads=[...document.querySelectorAll('#duet .eibpad')].map(p=>+p.getBoundingClientRect().top.toFixed(1));
+    return {n:bs.length,labels:bs.map(b=>b.textContent.trim()),on:bs.filter(b=>b.classList.contains('on')).map(b=>b.dataset.len),
+      lab:(document.querySelector('.sj-lenlab')||{}).textContent||'',soloLen:Duet.cur.soloLen,
+      inX:!!r&&r.left>=-0.5&&r.right<=innerWidth+0.5,inY:!!r&&r.top>=0&&r.bottom<=innerHeight,
+      belowBeats:!!r&&r.top>=document.querySelector('.sj-beats').getBoundingClientRect().bottom-1,
+      pads,hscroll:document.documentElement.scrollWidth>innerWidth}})()""")
+  check(sel['n']==3 and sel['labels']==['4','8','16'] and sel['on']==['8'] and sel['lab']=='Solo' and sel['soloLen']==8,f'{tag}: Solo 4 / 8 / 16 selector renders with 8 selected {sel}')
+  check(sel['inX'] and sel['inY'] and sel['belowBeats'] and not sel['hscroll'],f'{tag}: solo-length selector sits under the beat bar with no overflow {sel}')
+  pad0=sel['pads']
+  await pg.locator('.sj-lenb[data-len="16"]').tap(); await pg.wait_for_timeout(250)
+  pad16=await pg.evaluate("[...document.querySelectorAll('#duet .eibpad')].map(p=>+p.getBoundingClientRect().top.toFixed(1))")
+  on16=await pg.evaluate("[...document.querySelectorAll('.sj-lenb.on')].map(b=>b.dataset.len)")
+  check(on16==['16'] and await pg.evaluate("Duet.cur.soloLen")==16,f'{tag}: tapping 16 selects a 16-beat solo {on16}')
+  check(all(abs(a-b)<1 for a,b in zip(pad0,pad16)),f'{tag}: choosing 16 does not shift the pads {pad0} -> {pad16}')
+  check(await wait(pg,"Duet.cur&&Duet.cur.phase==='child'",20000),f'{tag}: 16-beat child solo starts')
+  win=await pg.evaluate("({soloLen:Duet.cur.soloLen,soloSpan:Duet.cur.soloSpan,bar:Duet.cur.barText})")
+  check(win['soloLen']==16 and abs(win['soloSpan']-10)<0.35 and win['bar'].startswith('Bar ') and win['bar'].endswith(' of 4'),f'{tag}: child solo window is 4 bars / 16 beats {win}')
+  pads=await pg.evaluate("Duet.cur.pads")
+  for i in range(18):
+    await pg.locator(f'#duet .eibpad[data-pad="{pads[i%len(pads)]}"]').tap(); await pg.wait_for_timeout(220)
+  played=await pg.evaluate("({phase:Duet.cur.phase,n:Duet.cur.answer.length})")
+  check(played['phase']=='child' and played['n']>=16,f'{tag}: 16+ notes fit inside the 16-beat solo {played}')
+  if w==390: await pg.screenshot(path=f'{OUT}/spotlight_len16_390.png')
+  if w==375: await pg.screenshot(path=f'{OUT}/spotlight_len16_375.png')
+  await wait(pg,"Duet.cur&&Duet.cur.phase!=='child'",16000)
+  saved=await pg.evaluate("Duet.cur.solos")
+  check(saved and len(saved[-1])>=16,f'{tag}: the long solo is kept for Hear my solo / Save tune {saved}')
+  check(await wait(pg,"Duet.cur&&Duet.cur.phase==='friend'&&Duet.cur.friendLen===16",15000),f'{tag}: next guest riff uses the 16-beat length')
+  fr=await pg.evaluate("({friendLen:Duet.cur.friendLen,notes:Duet.cur.friendNotes,span:Duet.cur.friendSpan,asked:Duet.cur.asked,bar:Duet.cur.barText})")
+  check(fr['notes']>=14 and abs(fr['span']-10)<0.2 and len(set(fr['asked']))>=3,f'{tag}: guest Echo answers across 4 bars with a full riff {fr}')
+  await pg.locator('.sj-lenb[data-len="4"]').tap(); await pg.wait_for_timeout(200)
+  pad4=await pg.evaluate("[...document.querySelectorAll('#duet .eibpad')].map(p=>+p.getBoundingClientRect().top.toFixed(1))")
+  check(all(abs(a-b)<1 for a,b in zip(pad0,pad4)),f'{tag}: choosing 4 does not shift the pads {pad0} -> {pad4}')
+  check(await wait(pg,"Duet.cur&&Duet.cur.phase==='friend'&&Duet.cur.friendLen===4",40000),f'{tag}: guest riff becomes 1 bar after choosing 4')
+  fr4=await pg.evaluate("({friendLen:Duet.cur.friendLen,notes:Duet.cur.friendNotes,span:Duet.cur.friendSpan,asked:Duet.cur.asked,bar:Duet.cur.barText})")
+  check(fr4['friendLen']==4 and 3<=fr4['notes']<=6 and abs(fr4['span']-2.5)<0.2 and fr4['bar']=='',f'{tag}: 4 gives a snappy 1-bar guest riff {fr4}')
+  check(await wait(pg,"Duet.cur&&Duet.cur.phase==='child'&&Duet.cur.soloLen===4",12000),f'{tag}: 1-bar child solo starts')
+  w4=await pg.evaluate("({soloSpan:Duet.cur.soloSpan,bar:Duet.cur.barText})")
+  check(abs(w4['soloSpan']-2.5)<0.35 and w4['bar']=='',f'{tag}: child solo window is 1 bar / 4 beats {w4}')
   await T(pg,'#quit',900)
   left=await pg.evaluate("(()=>{const c=document.getElementById('cr');return {cv:!!document.querySelector('.sj-canvas'),stage:!!document.querySelector('.sj-stage'),pair:!!document.getElementById('duetpair'),fr:!!document.getElementById('duetfriend'),cur:!!Duet.cur,cr:!!c,crInPair:!!(c&&c.closest('#duetpair')),voice:!!document.querySelector('#eibvoice[data-duet]')}})()")
   check(not any(left[k] for k in ['cv','stage','pair','fr','cur','crInPair','voice']),f'{tag}: Done mid-jam removes the stage and restores #cr {left}')
