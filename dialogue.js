@@ -185,9 +185,15 @@ D.run=function(conv,ui,done){
   const finish=(info)=>{done&&done(info||{})};
   const apply=o=>{if(!o)return;if(o.set)for(const k in o.set)ui.setVar(k,D.fill(o.set[k]));if(o.memory)ui.remember(D.fill(o.memory),o.memoryTag);if(o.bond)ui.bond(o.bond);if(o.react)ui.react(o.react);if(o.sing&&ui.sing)ui.sing()};   // E5: the Echo sings its tune
   let tangentUsed=false;const T=D.timers;
+  // Pause an active conversation while the child is using a menu.
+  const waitForMenu=(f,ms)=>{
+    if(!ui.menuOpen)return D.wait(f,ms);
+    const step=()=>{if(ui.menuOpen()){D.wait(step,300);return}f()};
+    return D.wait(step,ms);
+  };
   const go=id=>{
     const n=conv.nodes[id];
-    if(!n){if(id!=null){const f=D.fallback();ui.say(f);D.wait(()=>finish({fallback:true}),D.readMs(f))}else finish();return}
+    if(!n){if(id!=null){const f=D.fallback();ui.say(f);waitForMenu(()=>finish({fallback:true}),D.readMs(f))}else finish();return}
     const ctx=D.ctx();
     if(n.branch){const b=n.branch.find(x=>check(x.cond,ctx));return go(b?b.goto:n.next)}
     apply(n);
@@ -198,19 +204,20 @@ D.run=function(conv,ui,done){
       const pickChoice=(i,auto)=>{if(answered)return;answered=true;T.clear(carry);const c=ch[i];apply(c);
         let reply=c.reply!=null&&(c.reply||c.gesture)?{text:D.fill(c.reply||''),expr:c.expr||'happy',react:c.react,gesture:c.gesture,caption:c.caption&&D.fill(c.caption),voice:c.voice}:null;
         if(!reply&&!c.goto)reply=D.fallback(shown[i].intent);
-        if(reply){ui.say(reply);D.countLine();D.wait(()=>go(c.goto),D.readMs(reply))}else go(c.goto)};
-      const arm=ms=>{T.clear(carry);carry=T.set(()=>{if(answered)return;ui.cancelChoices&&ui.cancelChoices();
+        if(reply){ui.say(reply);D.countLine();waitForMenu(()=>go(c.goto),D.readMs(reply))}else go(c.goto)};
+      const arm=ms=>{T.clear(carry);carry=T.set(function carryOn(){if(answered)return;if(ui.menuOpen&&ui.menuOpen()){carry=T.set(carryOn,300);return}ui.cancelChoices&&ui.cancelChoices();
         const cl=D.bark('carry_on');ui.say(cl);D.countLine();
         const li=shown.findIndex(s=>s.intent==='listen');
-        D.wait(()=>{if(li>=0)pickChoice(li,true);else{answered=true;finish({carriedOn:true})}},D.readMs(cl))},ms==null?D.cfg.carryOnMs:ms)};
+        waitForMenu(()=>{if(li>=0)pickChoice(li,true);else{answered=true;finish({carriedOn:true})}},D.readMs(cl))},ms==null?D.cfg.carryOnMs:ms)};
       arm();
       ui.choose(shown.map(s=>[s.icon,s.label,s.intent]),i=>pickChoice(i),{onTap:()=>arm(),onDismiss:()=>arm(0)});   // tapped away = nobody answered: carry on now (the talk never breaks)
     }else{ui.say(line);const wait=Math.max(n.wait||0,D.readMs(line));
       if(n.next&&!tangentUsed&&ui.tangent&&D.rand()<(ui.tangentRate||0.15)){tangentUsed=true;
-        D.wait(()=>{const t=ui.tangent();if(!t)return go(n.next);ui.say(t);D.wait(()=>go(n.next),D.readMs(t))},wait)}
-      else if(n.next)D.wait(()=>go(n.next),wait);else D.wait(()=>finish(),wait)}
+        waitForMenu(()=>{const t=ui.tangent();if(!t)return go(n.next);ui.say(t);waitForMenu(()=>go(n.next),D.readMs(t))},wait)}
+      else if(n.next)waitForMenu(()=>go(n.next),wait);else waitForMenu(()=>finish(),wait)}
   };
-  go(conv.start||Object.keys(conv.nodes)[0]);
+  const start=()=>go(conv.start||Object.keys(conv.nodes)[0]);
+  if(ui.menuOpen&&ui.menuOpen())waitForMenu(start,300);else start();
 };
 W.Dialogue=D;
 if(typeof module!=='undefined')module.exports=D;

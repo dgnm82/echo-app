@@ -10,6 +10,7 @@ echo "== JS syntax"; for f in tone_voices.js missions.js families.js config.js g
 echo "== lint_dialogue.py"; python3 tools/lint_dialogue.py dialogue | tail -4
 echo "== guardrail lint"; node tools/lint-dialogue.js dialogue --js game.js --js dialogue_engine.js --js config.js --js postcards.js --js tools/engine_composer.js | tail -1
 echo "== delayed conversations preserve open menus"; node tools/test-delayed-chat-menu.js
+echo "== active conversations preserve open menus"; node tools/test-active-chat-menu.js
 echo "== engine unit tests"; node tools/test-engine.js | tail -1
 echo "== line filler grammar: a/an, capitalized fills, pet phrase spacing (Nov 1 dialogue fix)"; node tools/test-fill.js | tail -1
 echo "== composer + micro-clauses stay out of the live app (Nov 1 dialogue fix)"; node tools/test-no-composer.js | tail -1
