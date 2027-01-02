@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Live Band Harmony (Jan 1 2027): Harmonies opens straight into a live groove with a harmony field canvas.
-390x844, 375x667, 430x932. Screenshots in /workspace/echo/pm/music_overhaul_jan1/. Own server on :8862, no network.
+"""Harmonies v2 (Jan 2 2027): pad-aligned live harmony stage. Vertical lanes sit straight above the note pads, Echo's note
+lights its lane + pad, guided Harmony Gems fall down the sweet lanes into a wide lifted Harmony Band, a sweet hit draws the
+Golden Chord Bridge from Echo's lane to the child's lane. The bottom pads never move (speech 1/2/3 lines, pad presses).
+390x844, 375x667, 430x932 (+ Daniel's 390x675 phone). Screenshots in /workspace/echo/pm/music_overhaul_jan1/. Own server on :8868, no network.
 Usage: python3 tests/phone_harmonies_live_test.py [390x844]"""
 import asyncio, os, sys, threading, http.server, socketserver
 HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE); sys.path.insert(0,HERE)
 from playwright.async_api import async_playwright
 from origin_pick import pick, through_invite, nocam
-PORT=8862; URL=f'http://127.0.0.1:{PORT}/index.html'
+PORT=8868; URL=f'http://127.0.0.1:{PORT}/index.html'
 OUT='/workspace/echo/pm/music_overhaul_jan1'; os.makedirs(OUT,exist_ok=True)
-SIZES=[(390,844),(375,667),(430,932)]
+SIZES=[(390,844),(375,667),(430,932),(390,675)]
 if len(sys.argv)>1:
   w,h=sys.argv[1].split('x'); SIZES=[(int(w),int(h))]
 ok=0; bad=[]
@@ -72,6 +74,10 @@ LAYOUT="""(()=>{const gs=document.querySelector('#gs'),cv=document.querySelector
     modes:[...document.querySelectorAll('#harm .harmmode')].map(b=>b.innerText.trim()),hint:!!document.querySelector('#harmhint')}})()"""
 PIX="""(()=>{const cv=document.querySelector('#harm .hl-canvas');const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d');x.drawImage(cv,0,0);
   const d=x.getImageData(0,0,c.width,c.height).data;let s='';for(let i=0;i<d.length;i+=397)s+=d[i]+',';let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h})()"""
+ALIGN="""(()=>{const cv=document.querySelector('#harm .hl-canvas'),cr=cv.getBoundingClientRect(),k=cr.width/cv.clientWidth||1;
+  const L=Harmonies.cur.lanes(),pads=[...document.querySelectorAll('#harm .eibpad')];let mx=0;
+  L.forEach(l=>{const p=pads.find(p=>+p.dataset.pad===l.s);const r=p.getBoundingClientRect();mx=Math.max(mx,Math.abs((r.left+r.width/2-cr.left)/k-l.x))});
+  const b=Harmonies.cur.band();return {lanes:L.length,pads:pads.length,maxDx:mx,bandMid:b.mid/cv.clientHeight,bandH:b.h,below:cv.clientHeight-(b.mid+b.h/2)}})()"""
 EDGE="""(()=>{const c=document.createElement('canvas');c.width=innerWidth;c.height=innerHeight;return null})()"""
 
 def copy_ok(t):
@@ -106,7 +112,16 @@ async def run_size(b,w,h):
   check(d['tiles']==0,f'{tag}: no picker wall (opens straight into play)')
   check(await pg.evaluate("Harmonies.cur.mode")=='harmony',f'{tag}: opens in Harmony Lock')
   check(any('Harmony Lock' in m for m in d['modes']) and any('Sing With Me' in m or 'My Tune' in m for m in d['modes']),f'{tag}: mode pills {d["modes"]}')
-  check(d['voice'] and d['hint'],f'{tag}: voice pill + Glow hints present')
+  check(d['voice'] and d['hint'],f'{tag}: voice pill + Guide Gems toggle present')
+  g0=await pg.evaluate("[Harmonies.cur.guided, document.querySelector('#harmhint').innerText.trim(), document.querySelector('#harm').dataset.gems]")
+  check(g0[0] is True and 'Guide Gems: On' in g0[1],f'{tag}: Guide Gems start On {g0}')
+  check(await wait(pg,"+document.querySelector('#harm').dataset.gems>0",6000),f'{tag}: guided Harmony Gems are falling ({await pg.evaluate("document.querySelector('#harm').dataset.gems")})')
+  al=await pg.evaluate(ALIGN)
+  check(al['lanes']==al['pads'] and al['maxDx']<=1.5,f'{tag}: lanes line up 1-to-1 with the pads below (max dx {al["maxDx"]:.2f})')
+  check(0.66<=al['bandMid']<=0.82 and al['bandH']>=36 and al['below']>=8,f'{tag}: wide Harmony Band lifted off the bottom of the stage {al}')
+  check(await wait(pg,"Harmonies.cur.echoPad!=null && document.querySelectorAll('#harm .eibpad.harm-echo').length==1",6000),f'{tag}: Echo pad is marked while Echo sings')
+  ep=await pg.evaluate("[Harmonies.cur.echoPad, Harmonies.cur.held, !!document.querySelector('#harm .eibpad.harm-echo .harmtag')]")
+  check(ep[0]==ep[1] and ep[2],f'{tag}: Echo pad marker + tag match the note Echo sings {ep}')
   check(d['canvas'] and d['canvas']['w']>w*0.9 and d['canvas']['h']>60,f'{tag}: harmony canvas visible and full width {d["canvas"]}')
   f1=await pg.evaluate("Harmonies.cur.frames"); p1=await pg.evaluate(PIX); await pg.wait_for_timeout(600); f2=await pg.evaluate("Harmonies.cur.frames"); p2=await pg.evaluate(PIX)
   check(f2>f1+10 and p1!=p2,f'{tag}: canvas actively animating (frames {f1}->{f2}, pixels changed {p1!=p2})')
@@ -118,9 +133,27 @@ async def run_size(b,w,h):
   bgc=await pg.evaluate("getComputedStyle(document.querySelector('#gs.harmgame'),'::before').position+' '+getComputedStyle(document.querySelector('#gs.harmgame > .bg')).backgroundImage")
   check(bgc.startswith('fixed') and 'rgb(58, 39, 104)' in bgc,f'{tag}: twilight stage painted edge to edge behind the game ({bgc[:70]})')
   check(copy_ok(d['text']),f'{tag}: child-facing copy is safe')
-  if w==390: await pg.screenshot(path=f'{OUT}/harmonies_groove_390.png')
-  if w==375: await pg.screenshot(path=f'{OUT}/harmonies_375.png')
-  if w==430: await pg.screenshot(path=f'{OUT}/harmonies_groove_430.png')
+  if w==390 and h==844: await pg.screenshot(path=f'{OUT}/harmonies_v2_guided_390.png')
+  if w==375: await pg.screenshot(path=f'{OUT}/harmonies_v2_375.png')
+
+  # zero vertical shift of the bottom pads: 1-line, 2-line and 3-line speech, and while / after pressing a pad
+  PY="document.querySelector('#harm .eibpads').getBoundingClientRect().top"
+  async def say(t):
+    await pg.evaluate("t=>{const b=document.querySelector('#b');b.style.display='';b.textContent=t}", t); await pg.wait_for_timeout(250)
+    return await pg.evaluate(PY), await pg.evaluate("(()=>{const b=document.querySelector('#b');return Math.round(b.getBoundingClientRect().height)})()"), await pg.evaluate("document.querySelector('#cr').getBoundingClientRect().top")
+  y1,h1,c1=await say('Listen, we made a chord!')
+  y2,h2,c2=await say("That's my note! Try one step away for a harmony.")
+  y3,h3,c3=await say('I sing the note in the glowing lane. Tap a falling gem when it reaches the band!')
+  check(abs(y1-y2)<=0.5 and abs(y1-y3)<=0.5 and abs(c1-c2)<=0.5 and abs(c1-c3)<=0.5,f'{tag}: pads stay put across 1-, 2- and 3-line speech (pad y {y1:.1f}/{y2:.1f}/{y3:.1f}, Echo top {c1:.1f}/{c2:.1f}/{c3:.1f}, bubble h {h1}/{h2}/{h3})')
+  box=await pg.locator('#harm .eibpad').nth(3).bounding_box()
+  await pg.mouse.move(box['x']+box['width']/2, box['y']+box['height']/2); await pg.mouse.down(); await pg.wait_for_timeout(200)
+  yd=await pg.evaluate(PY); tr=await pg.evaluate("[...document.querySelectorAll('#gs > .g3trail')].map(e=>getComputedStyle(e).position)")
+  await pg.screenshot(path=f'{OUT}/harmonies_v2_press_{w}x{h}.png') if w in (390,) else None
+  await pg.mouse.up(); await pg.wait_for_timeout(300)
+  yu=await pg.evaluate(PY)
+  await pg.wait_for_timeout(1500); yl=await pg.evaluate(PY)
+  check(abs(yd-y1)<=0.5 and abs(yu-y1)<=0.5 and abs(yl-y1)<=0.5,f'{tag}: pads stay put while and after pressing a pad (y {y1:.1f} -> down {yd:.1f} -> up {yu:.1f} -> later {yl:.1f}; trails {tr})')
+  check(all(p=='absolute' for p in tr),f'{tag}: note trails stay out of the layout flow {tr}')
 
   # sweet harmony -> chord bloom + meter
   m0=await pg.evaluate("Harmonies.cur.blooms")
@@ -130,23 +163,21 @@ async def run_size(b,w,h):
   check(len(sw)>=1 and b1==m0+1 and mt>=1,f'{tag}: sweet harmony pad blooms and advances the bloom meter (held {held}, sweet {sw}, blooms {m0}->{b1}, meter {mt})')
   lg=await pg.evaluate("Harmonies.cur.log.filter(x=>x.mode==='harmony'&&'played' in x)")
   check(bool(lg) and lg[-1]['sweet'] is not None,f'{tag}: bloom logged as sweet {lg[-1] if lg else None}')
-  if w==390: await pg.screenshot(path=f'{OUT}/harmonies_bloom_390.png')
+  if w==390 and h==844: await pg.screenshot(path=f'{OUT}/harmonies_v2_chord_390.png')
   # tension note never fails
   other=await pg.evaluate("Harmonies.cur.pads.filter(s=>s!==Harmonies.cur.held&&Harmonies.cur.sweet(s)==null)")
   if other:
     await pg.locator(f'#harm .eibpad[data-pad="{other[0]}"]').first.click(); await pg.wait_for_timeout(300)
     check(await pg.evaluate("Harmonies.cur.blooms")==b1 and await pg.evaluate("!!Harmonies.cur"),f'{tag}: a tension note plays warmly without a bloom or fail')
 
-  # glow hints
-  await T(pg,'#harmhint',300)
-  check(await pg.evaluate("Harmonies.cur.hints") and await pg.evaluate("document.querySelector('#harmhint').getAttribute('aria-pressed')")=='true',f'{tag}: Glow hints toggles on')
-  got=await wait(pg,"document.querySelectorAll('#harm .eibpad.hintglow').length>0",5000)
-  hg=await pg.evaluate("[...document.querySelectorAll('#harm .eibpad.hintglow')].map(p=>+p.dataset.pad)")
-  sws=await pg.evaluate("Harmonies.cur.held==null?[]:Harmonies.cur.pads.filter(s=>Harmonies.cur.sweet(s)!=null)")
-  check(got and (not sws or set(hg)==set(sws) or set(hg)<=set(sws)),f'{tag}: Glow hints halo the sweet pads {hg} (sweet {sws})')
-  if w==390: await pg.screenshot(path=f'{OUT}/harmonies_hints_390.png')
-  await T(pg,'#harmhint',200)
-  check(not await pg.evaluate("Harmonies.cur.hints") and await pg.evaluate("document.querySelectorAll('#harm .eibpad.hintglow').length")==0,f'{tag}: Glow hints toggles off')
+  # Guide Gems toggle -> Free Jam
+  await T(pg,'#harmhint',400)
+  fj=await pg.evaluate("[Harmonies.cur.guided, document.querySelector('#harmhint').innerText.trim(), document.querySelector('#harmhint').getAttribute('aria-pressed'), document.querySelector('#harm').dataset.gems]")
+  check(fj[0] is False and 'Free Jam' in fj[1] and fj[2]=='false' and fj[3]=='0',f'{tag}: Guide Gems Off = Free Jam, falling gems hidden {fj}')
+  check(await pg.evaluate("document.querySelectorAll('#harm .eibpad.harm-sweet').length")==0,f'{tag}: Free Jam clears the sweet-pad glow')
+  check(await wait(pg,"Harmonies.cur.echoPad!=null",6000),f'{tag}: Free Jam keeps Echo lane / pad marker')
+  await T(pg,'#harmhint',400)
+  check(await pg.evaluate("Harmonies.cur.guided") and await wait(pg,"+document.querySelector('#harm').dataset.gems>0",6000),f'{tag}: Guide Gems toggle back On brings the gems back')
 
   # mode switch
   await pg.locator('#harm .harmmode').nth(1).click(); await pg.wait_for_timeout(800)

@@ -11,13 +11,16 @@
 // Audio goes through EchoBack.playNote (family recordings / chosen voice, warm Tone chain, Music on/off), scheduled on the audio clock.
 (function(W){'use strict';
 const EB=W.EchoBack,H={title:'Harmonies',short:'Harmonies'};
-const COPY={lock:'The band is playing! When I sing, tap a note that sounds sweet with mine.',
-  sing:'Sing with me! Tap the note in each floating orb.',mine:'Here is your tune! Add a harmony note to each orb.',
+const COPY={lock:'I sing the note in the glowing lane. Tap a falling gem when it reaches the band!',
+  lockFree:'I sing the note in the glowing lane. Tap another note and listen for a sweet chord!',
+  sing:'Sing with me! Tap a falling gem when it reaches the band.',mine:'Here is your tune! Tap a falling gem to add a harmony.',
+  singFree:'Sing with me! Add a note that sounds sweet with mine.',mineFree:'Here is your tune! Add a note that sounds sweet with mine.',
   bloom:['Our notes bloom together!','What a sweet harmony!','Listen, we made a chord!'],
   full:['Four blooms! Our band sounds beautiful!','The garden is in full bloom! Lovely harmony!'],
-  spicy:['Ooh, spicy! Hear how it rubs?','Ooh, spicy! That one feels tense.'],
-  away:['Try one step away!','Hmm, a little tense. Try one step away!'],
-  same:'That\'s my note! Try one step away for a harmony.',
+  spicy:['Ooh, spicy sound! Try a glowing lane for a sweet chord.'],
+  spicyFree:['Ooh, spicy sound! Try another note for a sweet chord.'],
+  same:'Same note as me! Tap a glowing lane to make a chord.',
+  sameFree:'Same note as me! Tap a different note to make a chord.',
   hit:['Sweet!','Lovely harmony!','Yes, that blooms!'],
   done:['We sang it together in harmony!','Beautiful! Hear our harmony song?'],
   saved:'Saved in Jar! ✓'};
@@ -59,8 +62,8 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   root.innerHTML='<div class="eibmid hlmid">'+
       '<div class="hlbar"><div class="harmmodes" role="group" aria-label="Harmonies games"><button type="button" class="harmmode on" data-hm="harmony" aria-pressed="true">🌸 Harmony Lock</button><button type="button" class="harmmode" data-hm="'+(mine?'mine':'sing')+'" aria-pressed="false">'+esc(singLabel)+'</button></div>'+
       '<div class="hlmeter" id="hlmeter" role="img" aria-label="Bloom meter: 0 of 4">'+[0,1,2,3].map(()=>'<i class="hlbud" aria-hidden="true"></i>').join('')+'</div></div>'+
+      '<div class="harmacts"><button type="button" class="harmhint on" id="harmhint" aria-pressed="true">✨ Guide Gems: On</button><button type="button" class="harmbtn" id="harmagain" hidden>🔁 Hear it again</button><button type="button" class="eibsave" id="harmsave" hidden>✨ Save tune</button></div>'+
       '<div class="hlstage"><canvas class="hl-canvas" aria-hidden="true"></canvas></div>'+
-      '<div class="harmacts"><button type="button" class="harmhint" id="harmhint" aria-pressed="false">💡 Glow hints</button><button type="button" class="harmbtn" id="harmagain" hidden>🔁 Hear it again</button><button type="button" class="eibsave" id="harmsave" hidden>✨ Save tune</button></div>'+
     '</div>'+
     '<div class="eibpads turn" role="group" aria-label="Notes">'+padsHTML(pads)+'</div>';
   api.gs.appendChild(root);api.gs.classList.add('harmgame');if(RM)api.gs.classList.add('eibrm');
@@ -78,6 +81,10 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   EB._pure.padsLayout(padBox,pads.length);
   const padEl=s=>padBox.querySelector('[data-pad="'+s+'"]');
   const light=(s,ms)=>{const p=padEl(s);if(!p)return;p.classList.add('on');setTimeout(()=>p.classList.remove('on'),ms||260)};
+  // Echo's pad: soft sky ring + "Echo" tag so kids see "Echo is singing THIS note!" (classes / absolute tag only, never layout)
+  let echoPad=null;
+  function markEchoPad(s){if(echoPad===s)return;padBox.querySelectorAll('.harm-echo').forEach(p=>{p.classList.remove('harm-echo');const t=p.querySelector('.harmtag');if(t)t.remove()});
+    echoPad=s;const p=s==null?null:padEl(s);if(p){p.classList.add('harm-echo');const t=document.createElement('b');t.className='harmtag';t.setAttribute('aria-hidden','true');t.textContent='Echo';p.appendChild(t)}}
   const quietSay=(t,ms)=>api.talk&&api.talk({text:t,quiet:true},ms||2200);
   const echoEl=()=>document.getElementById('cr');
   const pickLine=L=>L[(cheerN++)%L.length];
@@ -86,10 +93,10 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   // ---- pad colours (read from the rendered pads so the canvas matches the toy pads exactly)
   const padCol={};function colOfPad(s){if(padCol[s])return padCol[s];const p=padEl(s);let c=p?getComputedStyle(p).backgroundColor:'';
     if(!c||c==='rgba(0, 0, 0, 0)')c=['#FF6B6B','#FFA94D','#FFD43B','#69DB7C','#4DABF7','#748FFC','#B197FC','#F783AC'][((s%8)+8)%8];return padCol[s]=c}
-  const rgba=(c,a)=>{const m=/rgba?\(([^)]+)\)/.exec(c);if(!m)return c;const p=m[1].split(',').map(x=>parseFloat(x));return 'rgba('+p[0]+','+p[1]+','+p[2]+','+a+')'};
+  const rgba=(c,a)=>{if(typeof c==='string'&&c[0]==='#'){const hx=c.length===4?c.slice(1).split('').map(x=>x+x).join(''):c.slice(1);const n=parseInt(hx,16);return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'}const m=/rgba?\(([^)]+)\)/.exec(c);if(!m)return c;const p=m[1].split(',').map(x=>parseFloat(x));return 'rgba('+p[0]+','+p[1]+','+p[2]+','+a+')'};
 
   // ---- state
-  let mode='harmony',phase='live',hints=false,blooms=0,meter=0,turns=0,round=0,held=null,heldBeat=-99,heldAt=0,bloomedBeat=-1,log=[];
+  let mode='harmony',phase='live',hints=true,blooms=0,meter=0,turns=0,round=0,held=null,heldBeat=-99,heldAt=0,bloomedBeat=-1,log=[];
   let lastSteps=null,asked=[],answer=[],song=null,fx={trails:0,pulses:0,dances:0},beatsSeen=0;
   const M=W.Music;
   const audioNow=()=>M&&M.now!=null?M.now:null;
@@ -117,7 +124,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     if(!RM&&W.PIXEL&&PIXEL.dance){PIXEL.dance('#cr .px-echo',++fx.dances)}
     if(W.GFX3&&GFX3.pulse){GFX3.pulse(root);fx.pulses++}
     ribbon.push({s,t:performance.now()});if(ribbon.length>12)ribbon.shift();
-    showHints();root.dataset.held=String(s)}
+    markEchoPad(s);showHints();root.dataset.held=String(s)}
   const ribbon=[];
 
   // schedule one beat of the groove on the audio clock
@@ -158,60 +165,99 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   function size(){const k=(stage.getBoundingClientRect().width/(stage.offsetWidth||1))||1;DPR=Math.min(3,(W.devicePixelRatio||1)*k);W_=Math.max(1,stage.clientWidth);H_=Math.max(1,stage.clientHeight);   // logical px: #screen is CSS-scaled
     cv.width=Math.round(W_*DPR);cv.height=Math.round(H_*DPR);cv.style.width=W_+'px';cv.style.height=H_+'px';
     if(!stars.length)for(let i=0;i<26;i++)stars.push({x:Math.random(),y:Math.random()*.8,r:.6+Math.random()*1.3,p:Math.random()*6})}
-  const zoneX=()=>W_*0.27,laneY=()=>H_*0.56;
+  // ---- pad-aligned lanes: each lane sits straight above its pad
+  function laneList(){const cr=cv.getBoundingClientRect(),k=(cr.width/(W_||1))||1;return pads.map(s=>{const p=padEl(s);if(!p)return {s,x:W_/2,w:24};
+    const r=p.getBoundingClientRect();return {s,x:(r.left+r.width/2-cr.left)/k,w:r.width/k}})}
+  const laneOf=(L,s)=>L.find(l=>l.s===s)||null;
+  const BAND_H=()=>Math.max(40,Math.min(50,H_*0.26));
+  // centre ~75% down the stage, but always lifted at least 10px off the stage bottom (short stages)
+  const bandMid=()=>Math.min(H_*0.75,H_-BAND_H()/2-10);
+  const LEAD=3;   // beats a gem takes to fall from the top into the band
+  // melody events (absolute beats) with Echo's note and, for Sing With Me, the gem's target note
+  function eventsAround(bt){const out=[];
+    if(mode==='harmony'){const b0=Math.floor(bt)-3,b1=Math.ceil(bt+LEAD)+1;
+      for(let b=b0;b<=b1;b++){const lb=((b%LOOP)+LOOP)%LOOP;if(lb%NOTE_EVERY===0)out.push({b,s:lockMel[lb/NOTE_EVERY],h:null,i:null})}}
+    else if(song){const L=songLayout();
+      song.forEach((x,i)=>{out.push({b:songStart+L.play0+i*2,s:x.s,h:x.h,i});
+        out.push({b:songStart+L.back0+i*2,s:x.s,h:childSong[i]!=null&&judged[i]==='sweet'?childSong[i]:x.h,i,back:true})})}
+    return out}
+  function sweetLanes(s){return pads.filter(p=>sweet(fam,s,p)!=null)}
+
+  function drawGem(g,x,y,c,r,alpha,done){g.save();g.globalAlpha=alpha;
+    const gl=g.createRadialGradient(x,y,1,x,y,r*1.9);gl.addColorStop(0,rgba(c,.55));gl.addColorStop(1,rgba(c,0));g.fillStyle=gl;g.beginPath();g.arc(x,y,r*1.9,0,7);g.fill();
+    // gem: rounded diamond
+    g.translate(x,y);g.rotate(Math.PI/4);const q=r*.78;
+    g.fillStyle=c;g.strokeStyle=done?'#FFF3B0':'rgba(255,255,255,.95)';g.lineWidth=done?3:2.2;
+    g.beginPath();g.moveTo(-q+3,-q);g.lineTo(q-3,-q);g.quadraticCurveTo(q,-q,q,-q+3);g.lineTo(q,q-3);g.quadraticCurveTo(q,q,q-3,q);g.lineTo(-q+3,q);g.quadraticCurveTo(-q,q,-q,q-3);g.lineTo(-q,-q+3);g.quadraticCurveTo(-q,-q,-q+3,-q);g.closePath();g.fill();g.stroke();
+    g.rotate(-Math.PI/4);g.fillStyle='rgba(59,42,92,.8)';g.font='700 '+Math.round(r*.95)+'px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(done?'✿':'♪',0,1);
+    g.restore()}
+
   function draw(ts){if(!alive)return;raf=requestAnimationFrame(draw);frames++;root.dataset.frames=String(frames);
     if(Math.abs(stage.clientWidth-W_)>1||Math.abs(stage.clientHeight-H_)>1)size();
-    const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const w=W_,h=H_,bt=beatNow(),zx=zoneX(),ly=laneY(),now=performance.now();
+    const g=cx;g.setTransform(DPR,0,0,DPR,0,0);const w=W_,h=H_,bt=beatNow(),now=performance.now();
     // twilight garden stage
     const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#1B1440');bg.addColorStop(.55,'#34235E');bg.addColorStop(1,'#1E3B4A');g.fillStyle=bg;g.fillRect(0,0,w,h);
     stars.forEach(s=>{const tw=.45+.45*Math.sin(now/700+s.p);g.fillStyle='rgba(255,244,200,'+tw.toFixed(2)+')';g.beginPath();g.arc(s.x*w,s.y*h,s.r,0,7);g.fill()});
-    // moon glow + garden hills
-    const mg=g.createRadialGradient(w*.82,h*.2,2,w*.82,h*.2,h*.35);mg.addColorStop(0,'rgba(255,240,190,.55)');mg.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=mg;g.fillRect(0,0,w,h);
-    g.fillStyle='#26305A';g.beginPath();g.moveTo(0,h);g.quadraticCurveTo(w*.25,h*.72,w*.55,h*.86);g.quadraticCurveTo(w*.8,h*.96,w,h*.78);g.lineTo(w,h);g.fill();
-    g.fillStyle='#1C3A3C';g.beginPath();g.moveTo(0,h);g.quadraticCurveTo(w*.3,h*.84,w*.6,h*.93);g.quadraticCurveTo(w*.85,h*.99,w,h*.9);g.lineTo(w,h);g.fill();
-    // lane
-    g.strokeStyle='rgba(255,255,255,.13)';g.lineWidth=1.5;g.beginPath();g.moveTo(0,ly);g.lineTo(w,ly);g.stroke();
-    // beat rings scrolling toward the harmony zone: a ring reaches the zone exactly on its beat
-    const speed=w*.30/ (BEAT*2) * BEAT; // px per beat = 0.30*w / 2 beats
-    const pxb=w*.17;
-    const b0=Math.floor(bt)-1,b1=Math.ceil(bt+ (w-zx)/pxb)+1;
-    for(let b=b0;b<=b1;b++){const x=zx+(b-bt)*pxb;if(x<zx-14||x>w+14)continue;const bar=b%4===0,pulse=1+.12*Math.max(0,1-Math.abs(b-Math.round(bt)) );
-      const rad=(bar?11:7)*pulse;g.strokeStyle=bar?'rgba(255,222,130,.85)':'rgba(190,220,255,.55)';g.lineWidth=bar?2.5:1.6;
-      g.beginPath();g.arc(x,ly,rad,0,7);g.stroke();if(bar){g.fillStyle='rgba(255,222,130,.18)';g.fill()}}
-    // harmony zone
-    const zp=.5+.5*Math.sin(bt*Math.PI*2);const zg=g.createLinearGradient(zx-26,0,zx+26,0);zg.addColorStop(0,'rgba(255,214,120,0)');zg.addColorStop(.5,'rgba(255,224,150,'+(0.22+0.12*zp).toFixed(2)+')');zg.addColorStop(1,'rgba(255,214,120,0)');
-    g.fillStyle=zg;g.fillRect(zx-26,h*.08,52,h*.86);
-    g.strokeStyle='rgba(255,230,160,'+(0.6+0.3*zp).toFixed(2)+')';g.lineWidth=2;g.setLineDash([5,5]);g.beginPath();g.moveTo(zx,h*.08);g.lineTo(zx,h*.94);g.stroke();g.setLineDash([]);
-    // Echo voice wave / melody orb gliding on the beat
-    const orbY=ly-(RM?0:Math.sin(bt*Math.PI)*5);
-    // pitch ribbon: a flowing wave whose height follows the live pitch
-    const lo=Math.min(...pads),hi=Math.max(...pads),span=Math.max(1,hi-lo);
-    g.lineWidth=3;g.lineCap='round';g.beginPath();const col=held!=null?colOfPad(held):'#FFE6A0';
-    for(let x=0;x<=zx;x+=4){const k=(zx-x)/zx;const yy=ly-h*.2+ (held!=null?-(held-lo)/span*h*.22:0) + Math.sin(x*.07-bt*3.2)*h*.05*(0.4+0.6*k)+k*h*.0;
-      if(x===0)g.moveTo(x,yy);else g.lineTo(x,yy)}
-    g.strokeStyle=rgba(col,.75);g.shadowColor=col;g.shadowBlur=RM?0:10;g.stroke();g.shadowBlur=0;
-    // singing trail of recent notes as small fading orbs behind
-    // the orb
-    const age=held!=null?(now-heldAt)/1000:9,ring=Math.max(0,1-age/(BEAT*1.6));
-    const orad=Math.min(w,h)*.11+ring*4;
-    if(held!=null){const og=g.createRadialGradient(zx-orad*.3,orbY-orad*.3,2,zx,orbY,orad*1.9);og.addColorStop(0,'#FFFFFF');og.addColorStop(.35,col);og.addColorStop(1,rgba(col,0));
-      g.fillStyle=og;g.beginPath();g.arc(zx,orbY,orad*1.9,0,7);g.fill();
-      g.fillStyle=col;g.beginPath();g.arc(zx,orbY,orad,0,7);g.fill();g.lineWidth=2.5;g.strokeStyle='rgba(255,255,255,.85)';g.stroke();
-      g.fillStyle='rgba(59,42,92,.85)';g.font='700 '+Math.round(orad*.9)+'px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('♪',zx,orbY+1);
-      if(ring>0){g.strokeStyle='rgba(255,255,255,'+(ring*.8).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(zx,orbY,orad+6+(1-ring)*16,0,7);g.stroke()}}
-    // sing mode: floating target orbs travelling to the zone
-    if(mode!=='harmony'&&song){const L=songLayout();
-      song.forEach((x,i)=>{const tb=songStart+L.play0+i*2,dx=(tb-bt)*pxb,ox=zx+dx;if(ox<zx-30||ox>w+30)return;
-        const ty=ly-h*.24-((x.h-lo)/span)*h*.12,c=colOfPad(x.h),done=judged[i];
-        g.save();g.globalAlpha=done==='sweet'?1:.92;g.strokeStyle=done==='sweet'?'#FFE08A':'rgba(255,255,255,.85)';g.lineWidth=done==='sweet'?3.5:2;
-        g.fillStyle=rgba(c,done==='miss'?.35:.8);g.beginPath();g.arc(ox,ty,13,0,7);g.fill();g.stroke();
-        g.fillStyle='#fff';g.font='700 12px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(done==='sweet'?'✿':'♪',ox,ty+1);g.restore()})}
-    // child note orb (bottom right of zone) + golden harmony arc
+    const mg=g.createRadialGradient(w*.82,h*.16,2,w*.82,h*.16,h*.35);mg.addColorStop(0,'rgba(255,240,190,.45)');mg.addColorStop(1,'rgba(255,240,190,0)');g.fillStyle=mg;g.fillRect(0,0,w,h);
+    g.fillStyle='#26305A';g.beginPath();g.moveTo(0,h);g.quadraticCurveTo(w*.25,h*.86,w*.55,h*.93);g.quadraticCurveTo(w*.8,h*.98,w,h*.88);g.lineTo(w,h);g.fill();
+    g.fillStyle='#1C3A3C';g.beginPath();g.moveTo(0,h);g.quadraticCurveTo(w*.3,h*.92,w*.6,h*.97);g.quadraticCurveTo(w*.85,h,w,h*.95);g.lineTo(w,h);g.fill();
+
+    const L=laneList(),bm=bandMid(),bh=BAND_H(),btop=bm-bh/2,bbot=bm+bh/2;
+    const guided=hints;
+    // lanes
+    L.forEach(l=>{const lw=Math.max(l.w*1.02,14),c=colOfPad(l.s);
+      g.fillStyle='rgba(255,255,255,.045)';g.fillRect(l.x-lw/2,0,lw,h);
+      g.strokeStyle='rgba(255,255,255,.10)';g.lineWidth=1;g.beginPath();g.moveTo(l.x-lw/2,0);g.lineTo(l.x-lw/2,h);g.moveTo(l.x+lw/2,0);g.lineTo(l.x+lw/2,h);g.stroke();
+      // lane colour foot just under the band, pointing at the pad
+      g.fillStyle=rgba(c,.28);g.fillRect(l.x-lw/2+2,bbot+3,lw-4,Math.max(0,h-bbot-3))});
+    // Echo's lane beam
+    const el=held!=null?laneOf(L,held):null;
+    if(el){const lw=Math.max(el.w*1.02,14),c=colOfPad(held),age=(now-heldAt)/1000,pulse=RM?.8:.7+.3*Math.max(0,1-age/(BEAT*1.5));
+      const bg2=g.createLinearGradient(el.x-lw/2,0,el.x+lw/2,0);bg2.addColorStop(0,rgba(c,0));bg2.addColorStop(.5,rgba(c,.42*pulse+.12));bg2.addColorStop(1,rgba(c,0));
+      g.fillStyle=bg2;g.fillRect(el.x-lw*.75,0,lw*1.5,h);
+      g.fillStyle=rgba(c,.22*pulse);g.fillRect(el.x-lw/2,0,lw,h)}
+    // wide lifted Harmony Band
+    const zp=RM?.5:.5+.5*Math.sin(bt*Math.PI);
+    const band=g.createLinearGradient(0,btop,0,bbot);band.addColorStop(0,'rgba(255,214,120,0)');band.addColorStop(.5,'rgba(255,226,150,'+(0.26+0.1*zp).toFixed(2)+')');band.addColorStop(1,'rgba(255,214,120,0)');
+    g.fillStyle=band;g.fillRect(0,btop,w,bh);
+    g.strokeStyle='rgba(255,232,170,'+(0.65+0.25*zp).toFixed(2)+')';g.lineWidth=2.5;g.shadowColor='#FFD86B';g.shadowBlur=RM?0:8;
+    g.beginPath();g.moveTo(0,btop);g.lineTo(w,btop);g.moveTo(0,bbot);g.lineTo(w,bbot);g.stroke();g.shadowBlur=0;
+    // lane targets inside the band
+    L.forEach(l=>{const r=Math.min(l.w*.34,bh*.30);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=1.5;g.beginPath();g.arc(l.x,bm,r,0,7);g.stroke()});
+
+    // guided Harmony Gems falling down the sweet lanes into the band
+    const evs=eventsAround(bt);let gemCount=0;
+    if(guided){evs.forEach(e=>{const dt=e.b-bt;if(dt>LEAD||dt<-1.4)return;
+        const targets=e.h!=null?[e.h]:sweetLanes(e.s);
+        targets.forEach(t=>{const l=laneOf(L,t);if(!l)return;const prog=Math.min(1,1-dt/LEAD);const y=-14+(bm+14)*prog;
+          const a=dt<0?Math.max(0,1+dt/1.4):1;const r=Math.min(l.w*.36,bh*.30,11);
+          const done=e.i!=null&&!e.back&&judged[e.i]==='sweet';
+          drawGem(g,l.x,dt<0?bm:y,colOfPad(t),r,a*(e.back?.6:1),done);gemCount++})})}
+    root.dataset.gems=String(gemCount);
+
+    // Echo Note Orb sitting in Echo's lane on the band
+    if(el){const c=colOfPad(held),age=(now-heldAt)/1000,ring=Math.max(0,1-age/(BEAT*1.6));
+      const orad=Math.min(el.w*.50,bh*.36,13);
+      const og=g.createRadialGradient(el.x,bm,2,el.x,bm,orad*2);og.addColorStop(0,'rgba(255,255,255,.9)');og.addColorStop(.35,rgba(c,.8));og.addColorStop(1,rgba(c,0));
+      g.fillStyle=og;g.beginPath();g.arc(el.x,bm,orad*2,0,7);g.fill();
+      g.fillStyle=c;g.beginPath();g.arc(el.x,bm,orad,0,7);g.fill();g.lineWidth=3;g.strokeStyle='#FFFFFF';g.stroke();
+      g.lineWidth=1.5;g.strokeStyle='rgba(59,42,92,.55)';g.beginPath();g.arc(el.x,bm,orad+2.5,0,7);g.stroke();
+      g.fillStyle='rgba(59,42,92,.88)';g.font='700 '+Math.round(orad*1.05)+'px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('♪',el.x,bm+1);
+      if(ring>0&&!RM){g.strokeStyle='rgba(255,255,255,'+(ring*.85).toFixed(2)+')';g.lineWidth=2;g.beginPath();g.arc(el.x,bm,orad+5+(1-ring)*14,0,7);g.stroke()}}
+
+    // Golden Chord Bridge: from Echo's lane to the child's lane, across the band
     arcs=arcs.filter(a=>now-a.t<1700);
-    arcs.forEach(a=>{const k=(now-a.t)/1700,cxp=zx+w*.2,cyp=h*.8,c=colOfPad(a.s);
-      g.fillStyle=c;g.beginPath();g.arc(cxp,cyp,12*(1+.15*Math.sin(k*12)),0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
-      g.save();g.globalAlpha=1-k;g.strokeStyle=a.sweet?'#FFD86B':'rgba(210,215,235,.7)';g.lineWidth=a.sweet?4:2.5;g.shadowColor='#FFD86B';g.shadowBlur=a.sweet&&!RM?14:0;
-      g.beginPath();g.moveTo(zx,orbY);g.quadraticCurveTo((zx+cxp)/2,Math.min(orbY,cyp)-h*.28,cxp,cyp);g.stroke();g.restore()});
+    arcs.forEach(a=>{const k=(now-a.t)/1700,la=laneOf(L,a.es),lb2=laneOf(L,a.s);if(!la||!lb2)return;
+      const x1=la.x,x2=lb2.x,c=colOfPad(a.s);
+      g.fillStyle=c;g.beginPath();g.arc(x2,bm,Math.min(lb2.w*.46,12)*(1+.12*Math.sin(k*12)),0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2.5;g.stroke();
+      g.save();g.globalAlpha=1-k;g.lineCap='round';
+      const lift=Math.min(h*.22,26+Math.abs(x2-x1)*.22),mx=(x1+x2)/2;
+      if(a.sweet){g.strokeStyle='rgba(255,170,60,.55)';g.lineWidth=11;g.shadowColor='#FFD86B';g.shadowBlur=RM?0:16}
+      else{g.strokeStyle='rgba(210,215,235,.6)';g.lineWidth=2.5}
+      g.beginPath();g.moveTo(x1,bm);g.quadraticCurveTo(mx,bm-lift,x2,bm);g.stroke();
+      if(a.sweet){g.shadowBlur=0;g.strokeStyle='#FFE9A0';g.lineWidth=4.5;g.beginPath();g.moveTo(x1,bm);g.quadraticCurveTo(mx,bm-lift,x2,bm);g.stroke();
+        g.strokeStyle='#FFFDF0';g.lineWidth=1.6;g.beginPath();g.moveTo(x1,bm);g.quadraticCurveTo(mx,bm-lift,x2,bm);g.stroke()}
+      g.restore()});
     // petals / stars
     petals=petals.filter(p=>now-p.t<p.life);
     petals.forEach(p=>{const k=(now-p.t)/p.life,x=p.x+p.vx*k*w*.5,y=p.y+p.vy*k*h+k*k*h*.35;g.save();g.globalAlpha=1-k;g.translate(x,y);g.rotate(p.r+k*6);g.fillStyle=p.c;
@@ -220,16 +266,16 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
         g.lineWidth=1;g.strokeStyle='rgba(255,255,255,.8)';g.stroke();g.beginPath();g.moveTo(0,-s*.55);g.lineTo(0,s*.5);g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=.8;g.stroke()}g.restore()});
     // misty ripples for tension notes
     ripples=ripples.filter(p=>now-p.t<1100);
-    ripples.forEach(p=>{const k=(now-p.t)/1100;g.strokeStyle='rgba(205,205,230,'+((1-k)*.7).toFixed(2)+')';g.lineWidth=3*(1-k)+.5;g.beginPath();g.arc(p.x,p.y,8+k*Math.min(w,h)*.35,0,7);g.stroke()});
+    ripples.forEach(p=>{const k=(now-p.t)/1100;g.strokeStyle='rgba(205,205,230,'+((1-k)*.7).toFixed(2)+')';g.lineWidth=3*(1-k)+.5;g.beginPath();g.arc(p.x,p.y,8+k*Math.min(w,h)*.3,0,7);g.stroke()});
     // bloom flash
     bloomsFx=bloomsFx.filter(p=>now-p.t<900);
-    bloomsFx.forEach(p=>{const k=(now-p.t)/900;const fg=g.createRadialGradient(zx,orbY,2,zx,orbY,20+k*w*.6);fg.addColorStop(0,'rgba(255,226,140,'+((1-k)*.55).toFixed(2)+')');fg.addColorStop(1,'rgba(255,190,230,0)');g.fillStyle=fg;g.fillRect(0,0,w,h)});
+    bloomsFx.forEach(p=>{const k=(now-p.t)/900;const fg=g.createRadialGradient(p.x,bm,2,p.x,bm,20+k*w*.6);fg.addColorStop(0,'rgba(255,226,140,'+((1-k)*.5).toFixed(2)+')');fg.addColorStop(1,'rgba(255,190,230,0)');g.fillStyle=fg;g.fillRect(0,0,w,h)});
   }
-
-  function burst(sweetB){const now=performance.now(),zx=zoneX(),ly=laneY();bloomsFx.push({t:now});
+  const laneX=s=>{const l=laneOf(laneList(),s);return l?l.x:W_/2};
+  function burst(sweetB,xa,xb){const now=performance.now(),bm=bandMid();const x0=xa==null?W_/2:xa,x1=xb==null?x0:xb;bloomsFx.push({t:now,x:(x0+x1)/2});
     const cols=['#FFD86B','#FFB3D9','#FFF3B0','#B8F2C8','#C9B6FF','#FFC9A3'],n=RM?8:26;
-    for(let i=0;i<n;i++)petals.push({t:now,life:1200+Math.random()*700,x:zx,y:ly,vx:(Math.random()-.35)*1.2,vy:-(.3+Math.random()*.9),r:Math.random()*6,s:4+Math.random()*5,c:cols[i%cols.length],star:i%3===0})}
-  function mist(){ripples.push({t:performance.now(),x:zoneX()+W_*.2,y:H_*.8})}
+    for(let i=0;i<n;i++){const f=Math.random();petals.push({t:now,life:1200+Math.random()*700,x:x0+(x1-x0)*f,y:bm-Math.sin(f*Math.PI)*Math.min(H_*.18,30),vx:(Math.random()-.5)*.9,vy:-(.3+Math.random()*.9),r:Math.random()*6,s:4+Math.random()*5,c:cols[i%cols.length],star:i%3===0})}}
+  function mist(s){ripples.push({t:performance.now(),x:laneX(s),y:bandMid()})}
 
   // ---- bloom meter
   function renderMeter(){const buds=meterEl.querySelectorAll('.hlbud');buds.forEach((b,i)=>b.classList.toggle('lit',i<meter));
@@ -240,21 +286,25 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
       if(turns%4===0&&api.onDone){} }
     root.classList.remove('hlbloom');void root.offsetWidth;root.classList.add('hlbloom');later(RM?500:1200,()=>root.classList.remove('hlbloom'))}
 
-  function bloomFx(es,s,count){arcs.push({t:performance.now(),s,sweet:true});burst(true);
+  function bloomFx(es,s,count){arcs.push({t:performance.now(),es,s,sweet:true});burst(true,laneX(es),laneX(s));
     const e=echoEl();if(e&&!RM){e.classList.remove('eibhit');void e.offsetWidth;e.classList.add('eibhit')}
     api.react&&api.react('delighted');if(count)addBloom()}
 
-  // ---- hints
-  function clearHints(){padBox.querySelectorAll('.hintglow').forEach(p=>p.classList.remove('hintglow'))}
+  // ---- Guide Gems toggle (On = guided falling gems, Off = Free Jam: Echo's lane beam stays, gems hidden)
+  function clearHints(){padBox.querySelectorAll('.hintglow,.harm-sweet').forEach(p=>p.classList.remove('hintglow','harm-sweet'))}
+  function syncGuideBtn(){hintBtn.setAttribute('aria-pressed',hints?'true':'false');hintBtn.classList.toggle('on',hints);hintBtn.classList.toggle('free',!hints);
+    hintBtn.textContent=hints?'✨ Guide Gems: On':'🎹 Free Jam';hintBtn.setAttribute('aria-label',hints?'Guide gems on. Tap for Free Jam':'Free Jam. Tap to turn guide gems on');root.dataset.guide=hints?'on':'off'}
   function hintTarget(){if(mode==='harmony')return held;
     if(!song)return null;const L=songLayout(),bt=beatNow();let best=null,bd=9;
     song.forEach((x,i)=>{const tb=songStart+L.play0+i*2,d=bt-tb;if(d>-0.6&&d<1.6&&Math.abs(d)<bd){bd=Math.abs(d);best=x}});return best?best.s:held}
   function showHints(){clearHints();if(!hints)return;const t=hintTarget();if(t==null)return;
     if(mode!=='harmony'&&song){const L=songLayout(),bt=beatNow();let tgt=null;song.forEach((x,i)=>{const tb=songStart+L.play0+i*2,d=bt-tb;if(d>-0.6&&d<1.6)tgt=x});
-      if(tgt){const p=padEl(tgt.h);if(p)p.classList.add('hintglow');return}}
-    pads.forEach(s=>{if(sweet(fam,t,s)!=null){const p=padEl(s);if(p)p.classList.add('hintglow')}})}
+      if(tgt){const p=padEl(tgt.h);if(p)p.classList.add('harm-sweet');return}}
+    pads.forEach(s=>{if(sweet(fam,t,s)!=null){const p=padEl(s);if(p)p.classList.add('harm-sweet')}})}
   root.querySelectorAll('.harmmode').forEach(b=>b.onclick=()=>{if(b.dataset.hm!==mode)setMode(b.dataset.hm)});
-  hintBtn.onclick=()=>{hints=!hints;hintBtn.setAttribute('aria-pressed',hints?'true':'false');hintBtn.classList.toggle('on',hints);showHints()};
+  hintBtn.onclick=()=>{hints=!hints;syncGuideBtn();showHints();
+    if(mode==='harmony')quietSay(hints?COPY.lock:COPY.lockFree,2400);else quietSay(hints?(mode==='mine'?COPY.mine:COPY.sing):(mode==='mine'?COPY.mineFree:COPY.singFree),2400)};
+  syncGuideBtn();
 
   // ---- save (optional, never automatic)
   function hideSave(){saveBtn.hidden=true;againBtn.hidden=true;saveBtn.disabled=false;saveBtn.classList.remove('saved');saveBtn.textContent='✨ Save tune'}
@@ -275,8 +325,8 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
         const first=bloomedBeat!==heldBeat;if(first)bloomedBeat=heldBeat;bloomFx(held,s,first);quietSay(pickLine(COPY.bloom),2000);
         const p=padEl(s);if(p){p.classList.remove('trysweet');void p.offsetWidth;p.classList.add('trysweet');setTimeout(()=>p.classList.remove('trysweet'),900)}
         lastSteps=[held,s]}
-      else{arcs.push({t:performance.now(),s,sweet:false});mist();api.react&&api.react('happy');
-        quietSay(s===held?COPY.same:pickLine(Math.abs(s-held)===1?COPY.spicy:COPY.away),2000);
+      else{arcs.push({t:performance.now(),es:held,s,sweet:false});mist(s);api.react&&api.react('happy');
+        quietSay(s===held?(hints?COPY.same:COPY.sameFree):pickLine(hints?COPY.spicy:COPY.spicyFree),2000);
         const p=padEl(s);if(p){p.classList.add('tryrub');setTimeout(()=>p.classList.remove('tryrub'),900)}}
       return}
     // Sing With Me
@@ -285,7 +335,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
     if(i!=null){childSong[i]=s;judged[i]=iv!=null?'sweet':'miss'}
     log.push({mode,held:ref,played:s,sweet:iv,target:i});
     if(iv!=null){play(ref,{vol:.5});bloomFx(ref,s,true);quietSay(pickLine(COPY.hit),1400)}
-    else{arcs.push({t:performance.now(),s,sweet:false});mist();quietSay(s===ref?COPY.same:pickLine(COPY.spicy),1600)}
+    else{arcs.push({t:performance.now(),es:ref,s,sweet:false});mist(s);quietSay(s===ref?(hints?COPY.same:COPY.sameFree):pickLine(hints?COPY.spicy:COPY.spicyFree),1600)}
   }
 
   // song end detection on the visual side: when playback finishes, celebrate + offer save
@@ -300,8 +350,9 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
   function setMode(m){if(m==='echo')m=mine?'mine':'sing';if(m==='sing'&&mine)m='mine';if(m!=='harmony'&&m!=='sing'&&m!=='mine')m='harmony';
     mode=m;round=0;answer=[];held=null;bloomedBeat=-1;hideSave();clearHints();root.dataset.game=m;phase='live';
     root.querySelectorAll('.harmmode').forEach(b=>{const on=b.dataset.hm===m||(m==='mine'&&b.dataset.hm==='sing');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')});
-    if(m!=='harmony'){song=buildSong();songStart=Math.ceil(beatNow())+1;judged=[];childSong=[];celebrated=-1;songPhase='play';quietSay(m==='mine'?COPY.mine:COPY.sing,2600)}
-    else{song=null;quietSay(COPY.lock,2600)}
+    if(m!=='harmony'){song=buildSong();songStart=Math.ceil(beatNow())+1;judged=[];childSong=[];celebrated=-1;songPhase='play';quietSay(hints?(m==='mine'?COPY.mine:COPY.sing):(m==='mine'?COPY.mineFree:COPY.singFree),2600)}
+    else{song=null;quietSay(hints?COPY.lock:COPY.lockFree,2600)}
+    markEchoPad(null);
     log.push({setMode:m})}
 
   const input=EB.PadInput(padBox,{down(s){play(s,{vol:.95});const p=padEl(s);if(p)p.classList.add('on');if(p&&W.GFX3&&GFX3.trail){GFX3.trail(p,(s+3)/12);fx.trails++}tap(s)},
@@ -314,7 +365,7 @@ function start(api){if(EB.stop)EB.stop();stop();const fam=api.fam,RM=!!api.lowfx
 
   cur={root,input,api,get mode(){return mode},get phase(){return phase},get pads(){return pads.slice()},get asked(){return asked.slice()},get answer(){return answer.slice()},
     get held(){return held},get holding(){return held!=null},get droneOn(){return !!(W.Sound&&Sound.droneOn)},hush(){},get previewNote(){return null},get tried(){return []},
-    lockPick(){},stopHold(){},preview:s=>tap(s),get hints(){return hints},get turns(){return turns},get fx(){return Object.assign({},fx)},get mine(){return mine},
+    lockPick(){},stopHold(){},preview:s=>tap(s),get hints(){return hints},get guided(){return hints},get echoPad(){return echoPad},lanes:()=>laneList().map(l=>({s:l.s,x:+l.x.toFixed(1)})),band:()=>({mid:+bandMid().toFixed(1),h:+BAND_H().toFixed(1)}),get turns(){return turns},get fx(){return Object.assign({},fx)},get mine(){return mine},
     get blooms(){return blooms},get meter(){return meter},get frames(){return frames},get grooveOn(){return grooveOn},get beat(){return beatNow()},get song(){return song?song.map(x=>Object.assign({},x)):null},
     get round(){return round},log,setMode,next(){setMode(mode)},sweet:s=>held==null?null:sweet(fam,held,s),tap};
 
