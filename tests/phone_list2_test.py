@@ -51,7 +51,7 @@ async def main():
         await T('#play',500);await play_pick(pg,'Echo It Back')
         check(await wait("EchoBack.cur&&EchoBack.cur.highway&&!!document.querySelector('.sh-canvas')",25000),tag+f' EIB {ln}: Song Highway opens')
         await pg.wait_for_timeout(3200)
-        n=await pg.evaluate("EchoBack.cur.tune.n.length");check(n==ln,tag+f' EIB asked {n} notes')
+        n=await pg.evaluate("EchoBack.cur.chart.length");check(n>=6,tag+f' EIB {ln}: the Song Highway carries the song ({n} notes)')
         g=await pg.evaluate("""(()=>{const cv=document.querySelector('.sh-canvas').getBoundingClientRect(),cr=document.getElementById('cr').getBoundingClientRect(),gs=document.getElementById('gs').getBoundingClientRect();
           const pads=[...document.querySelectorAll('#eib .eibpad')].map(p=>p.getBoundingClientRect());
           return {cvTop:cv.top,cvBot:cv.bottom,crBot:cr.bottom,crTop:cr.top,padTops:[...new Set(pads.map(p=>Math.round(p.top)))],padTop:Math.min(...pads.map(p=>p.top)),

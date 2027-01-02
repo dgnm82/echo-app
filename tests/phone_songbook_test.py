@@ -60,8 +60,8 @@ async def main():
     if ONLY in ('','shipped') and SHIP['slyte']:
      ctx,pg,errs=await setup(b,p,None)
      check(await open_eib(pg),'shipped: Song Highway opens')
-     check(await pg.evaluate("EchoBack.cur.track.kind")=='family','shipped: opens on the Family Song')
-     m=await menu_items(pg);check(m and not m['hidden'] and any(g['g']=='Family Song' for g in m['groups']),f'shipped: the track picker opens ({m})')
+     check(await pg.evaluate("EchoBack.cur.track.kind")=='family' and await pg.evaluate("!!EchoBack.cur.track.classic"),'shipped: opens on a classic song')
+     m=await menu_items(pg);check(m and not m['hidden'] and any(g['g']=='Classic Songs' for g in m['groups']),f'shipped: the track picker opens ({m})')
      check(not anc_items(m),f'shipped: no Ancient Echo in the picker before one is found ({anc_items(m)})')
      txt=await pg.evaluate("document.body.innerText");check('secret song' not in txt.lower(),'shipped: never "secret song"')
      check(not errs,f'shipped: no page errors {errs[:2]}');await ctx.close()

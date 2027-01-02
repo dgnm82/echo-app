@@ -299,16 +299,16 @@
 #gs.eibgame .eib.sh{justify-content:flex-start;gap:0;z-index:3}   /* above the twilight wash (::before, z 2) so the song pill and Stage Vibe stay bright */
 #gs.eibgame .eib.sh .sh-top{flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px 2px;box-sizing:border-box;pointer-events:none;position:relative;z-index:9}
 .sh-pickwrap{position:relative;pointer-events:auto;min-width:0}
-.sh-pill{display:inline-flex;align-items:center;gap:3px;max-width:104px;min-height:16px;padding:2px 7px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.15;box-shadow:0 1.5px 0 #C9A96A,0 0 6px rgba(255,214,120,.35);cursor:pointer;white-space:nowrap}
-.sh-pill .sh-ptitle{overflow:hidden;text-overflow:ellipsis;max-width:72px}
+.sh-pill{display:inline-flex;align-items:center;gap:2px;max-width:168px;min-height:16px;padding:2px 5px;border:0;border-radius:999px;background:linear-gradient(#FFFDF5,#F5E4B8);color:#3B2C59;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:700;line-height:1.15;box-shadow:0 1.5px 0 #C9A96A,0 0 6px rgba(255,214,120,.35);cursor:pointer;white-space:nowrap}
+.sh-pill .sh-ptitle{overflow:hidden;text-overflow:ellipsis;max-width:136px}
 .sh-pill .sh-pcaret{font-size:6px;opacity:.8}
 .sh-pill:active{transform:translateY(1px)}
-.sh-menu{position:absolute;left:0;top:calc(100% + 3px);min-width:96px;max-width:130px;max-height:150px;overflow-y:auto;padding:3px;border-radius:8px;background:#2a2150;box-shadow:0 0 0 1.5px #FFE1A0,0 4px 10px rgba(0,0,0,.45);z-index:12}
+.sh-menu{position:absolute;left:0;top:calc(100% + 3px);min-width:120px;max-width:176px;max-height:190px;overflow-y:auto;padding:3px;border-radius:8px;background:#2a2150;box-shadow:0 0 0 1.5px #FFE1A0,0 4px 10px rgba(0,0,0,.45);z-index:12}
 .sh-menu[hidden]{display:none}
 .sh-mgroup{font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:6.5px;font-weight:700;color:#FFE1A0;padding:2px 4px 1px;letter-spacing:.2px}
 .sh-mitem{display:block;width:100%;text-align:left;border:0;border-radius:5px;background:transparent;color:#F4EEFF;font-family:var(--toy-font,'Fredoka',system-ui,sans-serif);font-size:7.5px;font-weight:600;padding:3px 5px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sh-mitem.on{background:rgba(255,225,160,.22);color:#FFF1B8}
-.sh-vibe{flex:none;display:flex;align-items:center;gap:2.5px;padding:3px 5px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,236,180,.25)}
+.sh-vibe{position:absolute;right:4px;top:3px;z-index:6;pointer-events:none;display:flex;align-items:center;gap:2px;padding:3px 3px;border-radius:999px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,236,180,.25)}
 .sh-vibe i{display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.28);transition:background .25s,box-shadow .25s,transform .25s}
 .sh-vibe i.on{background:#FFD98A;box-shadow:0 0 4px rgba(255,214,120,.9)}
 .sh-vibe.hot i.on{background:#FFC15A;box-shadow:0 0 6px rgba(255,180,80,1)}
@@ -319,7 +319,7 @@
 .sh-banner[hidden]{display:none}
 .sh-banner.gold,.sh-banner.encore{background:linear-gradient(#FFF7C8,#FFD166);box-shadow:0 2px 0 #C9942A,0 0 14px rgba(255,214,120,.95);animation:shpulse 1s ease-in-out infinite}
 @keyframes shpulse{50%{transform:translateX(-50%) scale(1.07)}}
-.sh-break{position:absolute;left:0;right:0;bottom:17%;display:flex;justify-content:center;gap:5px;z-index:5;pointer-events:none}
+.sh-break{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;gap:5px;z-index:5;pointer-events:none}
 .sh-break[hidden]{display:none}
 .sh-bn{display:block;width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1.2px rgba(255,236,180,.55)}
 .sh-bn.sung{background:var(--sh);box-shadow:0 0 6px var(--sh)}

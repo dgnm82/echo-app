@@ -62,7 +62,7 @@ async def run(p,w,h,shots):
   tag=f'{w}x{h}';errs=[]
   b,pg=await boot(p,w,h,errs)
   check(await pg.evaluate("!!document.querySelector('#gs.eibgame #eib.sh .sh-canvas')"),f'{tag}: Song Highway opens from Play > Music > Echo It Back')
-  await pg.wait_for_timeout(2600)
+  await pg.wait_for_timeout(500)   # v2: a newer player's song is short, so start watching before its opening notes pass
   g=await pg.evaluate(GEO)
   check(g['pill'] and g['vibe'],f'{tag}: track pill and Stage Vibe meter are shown')
   check(g['sw']<=w,f"{tag}: no horizontal overflow (scrollWidth {g['sw']})")
@@ -76,13 +76,27 @@ async def run(p,w,h,shots):
   check(a and a['lit']>50,f'{tag}: highway canvas is not blank')
   check(a and c and a['h']!=c['h'],f'{tag}: highway canvas is animating (frames change)')
   check(f2>g['frames'],f'{tag}: animation frames advance')
+  # v2: a recognizable classic, named in the pill; the hit band lifted off the bottom and tall
+  info=await pg.evaluate("({kind:EchoBack.cur.track.kind,classic:EchoBack.cur.track.classic&&EchoBack.cur.track.classic.id,title:EchoBack.cur.track.title,pill:document.querySelector('#shpick .sh-ptitle').textContent,band:EchoBack.cur.hitBand,lvl:EchoBack.cur.level,n:EchoBack.cur.chart.length,notes:EchoBack.cur.chart.map(n=>n.s)})")
+  classics=['Mary Had a Little Lamb','Twinkle Twinkle','Ode to Joy','Frère Jacques','Jingle Bells','Row Your Boat','London Bridge','When the Saints','Old MacDonald','Hot Cross Buns','Au Clair de Lune']
+  check(info['kind']=='family' and info['classic'] and info['title'] in classics and info['pill']==info['title'],f"{tag}: opens on a recognizable classic named in the pill ({info['pill']})")
+  if info['classic']=='mary':
+    check(info['notes'][:4]==[2,1,0,1],f"{tag}: Mary Had a Little Lamb keeps its real contour mi re do re ({info['notes'][:4]})")
+  frac=info['band']['hitY']/info['band']['h']
+  check(0.72<=frac<=0.80,f"{tag}: hit band sits clearly off the bottom ({frac:.2f} of canvas height)")
+  check(info['band']['band']>=44,f"{tag}: hit band is tall ({info['band']['band']:.0f}px)")
+  pw=await pg.evaluate("(()=>{const a=document.getElementById('shpick').getBoundingClientRect(),v=document.getElementById('shvibe').getBoundingClientRect(),t=document.querySelector('#shpick .sh-ptitle');const sep=(v.left-a.right>=2)||(v.top>=a.bottom-1)||(a.top>=v.bottom-1);return {gap:v.left-a.right,sep,clip:t.scrollWidth>t.clientWidth+1}})()")
+  check(pw['sep'] and not pw['clip'],f"{tag}: the song pill shows the full title clear of the Stage Vibe ({pw})")
   if shots.get('play'):
     # play along: tap gems as they reach the line, until a few hits land
+    if await pg.evaluate("EchoBack.cur.songTime")>2.0:   # slow machines: replay the song so the opening notes are still ahead
+      await pg.evaluate("EchoBack.cur.loadTrack(EchoBack.cur.track)");await pg.wait_for_timeout(200)
     t0=time.time();shot_mid=False
     while time.time()-t0<14:
-      if not shot_mid and await pg.evaluate("EchoBack.cur.songTime")>3.2:
-        await pg.screenshot(path=OUT+shots['play']);print('shot',OUT+shots['play']);shot_mid=True
       tgt=await pg.evaluate(AUTO)
+      # a slow screenshot must not eat the short opening phrase: take it only when no gem is about to be tapped
+      if not shot_mid and not tgt and await pg.evaluate("EchoBack.cur.songTime")>2.4 and await pg.evaluate("EchoBack.cur.phase")=='highway':
+        await pg.screenshot(path=OUT+shots['play']);print('shot',OUT+shots['play']);shot_mid=True
       if tgt:
         await pg.touchscreen.tap(tgt[0],tgt[1])
         if shots.get('hit') and await pg.evaluate("EchoBack.cur.hits")>=2:
@@ -116,13 +130,18 @@ async def run(p,w,h,shots):
       await pg.wait_for_timeout(100)
     check(back,f'{tag}: after the Echo Break the highway finale starts')
     check(await pg.evaluate("EchoBack.cur.breakResult")=='same',f"{tag}: echoing the hook is matched as same ({await pg.evaluate('EchoBack.cur.breakResult')})")
-    done=False
-    for _ in range(400):
+    done=False;maxenc=0;banners=[]
+    for _ in range(1200):
+      e_=await pg.evaluate("EchoBack.cur?EchoBack.cur.encores:null")
+      if e_ is not None:maxenc=max(maxenc,e_)
+      bt=await pg.evaluate("(()=>{const b=document.getElementById('shbanner');return b&&!b.hidden?b.textContent:''})()")
+      if bt and bt not in banners:banners.append(bt)   # v2: a clean run earns up to 2 encore verses
       if await pg.evaluate("!EchoBack.cur || !!document.querySelector('.musicend, .mend, #mend')"):done=True;break
       tgt=await pg.evaluate(AUTO)
       if tgt:await pg.touchscreen.tap(tgt[0],tgt[1])
       await pg.wait_for_timeout(40)
     check(done,f'{tag}: the song ends and hands back to the end card')
+    check(maxenc>=1 and maxenc<=2,f'{tag}: hitting every note earns encore verses, capped at 2 ({maxenc}; banners {banners})')
     await pg.evaluate("EchoBack.stop()")
     check(await pg.evaluate("!document.getElementById('eib')&&!document.getElementById('eibvoice')&&!document.getElementById('gs').classList.contains('shstage')"),f'{tag}: stop() removes the highway')
   else:
@@ -133,10 +152,34 @@ async def run(p,w,h,shots):
   check(not errs,f'{tag}: no JS or console errors {errs[:3]}')
   await b.close()
 
+
+SETLV="""(lv=>{EchoBack.stop();const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));for(const k in b.progress){const p=b.progress[k];p.ml.level=lv;p.ml.src='warmup';p.roundsDone=0}localStorage.setItem('echo-songbook-v1',JSON.stringify(b));__echo.eib('play')})"""
+CLASSICS=['Mary Had a Little Lamb','Twinkle Twinkle','Ode to Joy','Frère Jacques','Jingle Bells','Row Your Boat','London Bridge','When the Saints','Old MacDonald','Hot Cross Buns','Au Clair de Lune']
+async def levels(p):
+  errs=[]
+  b,pg=await boot(p,390,844,errs)
+  res={}
+  for lv in (1,3,5):
+    await pg.evaluate(SETLV,lv);await pg.wait_for_timeout(900)
+    res[lv]=await pg.evaluate("({lvl:EchoBack.cur.level,n:EchoBack.cur.chart.length,hook:EchoBack.cur.hook.length,title:EchoBack.cur.track.title})")
+  tot={k:v['n']+v['hook'] for k,v in res.items()}
+  check(all(v['lvl']==k for k,v in res.items()),f'levels: music level is applied ({res})')
+  check(10<=tot[1]<=13 and tot[1]<tot[3]<tot[5],f'levels: song grows with the player ({tot})')
+  check(16<=tot[3]<=21 and tot[5]>=24,f'levels: medium at level 3-4, full song at level 5+ ({tot})')
+  await pg.locator('#shpick').tap();await pg.wait_for_timeout(300)
+  items=await pg.evaluate("[...document.querySelectorAll('#shmenu .sh-mitem')].map(b=>b.textContent)")
+  check(sum(1 for t in items if t in CLASSICS)>=8,f'levels: picker lists the classic songs ({items})')
+  await pg.locator('#shmenu .sh-mitem',has_text='Twinkle Twinkle').first.tap();await pg.wait_for_timeout(600)
+  tw=await pg.evaluate("({pill:document.querySelector('#shpick .sh-ptitle').textContent,notes:EchoBack.cur.chart.map(n=>n.s),pads:EchoBack.cur.pads})")
+  check(tw['pill']=='Twinkle Twinkle' and 3 in tw['pads'] and 3 in tw['notes'],f'levels: picking Twinkle Twinkle loads it, with its fa on a pad ({tw})')
+  check(not errs,f'levels: no JS or console errors {errs[:3]}')
+  await b.close()
+
 async def main():
   async with async_playwright() as p:
-    await run(p,390,844,{'play':'highway_gameplay_390.png','hit':'highway_hit_390.png','break':'highway_break_390.png'})
-    await run(p,375,667,{'small':'highway_375.png'})
+    await run(p,390,844,{'play':'highway_v2_gameplay_390.png','hit':'highway_v2_hit_390.png','break':'highway_v2_break_390.png'})
+    await levels(p)
+    await run(p,375,667,{'small':'highway_v2_375.png'})
     await run(p,430,932,{'small':'highway_430.png'})
   print(f'song highway: {ok} passed, {len(bad)} failed')
   if srv:srv.terminate()
