@@ -295,7 +295,7 @@
 #gs.eibgame.shstage > .bubble#b{z-index:20}
 #gs.eibgame.shstage .eibecho{filter:drop-shadow(0 0 7px rgba(255,214,140,.55))}
 #gs.eibgame.shstage .sh-top{background:transparent}
-#gs.eibgame.shstage .eibecho{margin-top:26px;width:26%;max-width:112px;z-index:4}
+#gs.eibgame.shstage .eibecho{margin-top:44px;width:24%;max-width:100px;z-index:4}
 #gs.eibgame .eib.sh{justify-content:flex-start;gap:0;z-index:3}   /* above the twilight wash (::before, z 2) so the song pill and Stage Vibe stay bright */
 #gs.eibgame .eib.sh .sh-top{flex:none;width:100%;display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px 2px;box-sizing:border-box;pointer-events:none;position:relative;z-index:9}
 .sh-pickwrap{position:relative;pointer-events:auto;min-width:0}
@@ -325,6 +325,7 @@
 .sh-bn.sung{background:var(--sh);box-shadow:0 0 6px var(--sh)}
 .sh-bn.got{background:var(--sh);box-shadow:0 0 0 1.5px #FFF6D0,0 0 8px var(--sh);transform:scale(1.15)}
 #gs.eibgame .eib.sh .eibpads{background:linear-gradient(rgba(45,33,82,0),#2a1f4d 40%);padding-top:8px;padding-bottom:calc(6px + var(--px-safe-b,0px))}
+#gs.eibgame .eib.sh.solpads .eibpads{padding-bottom:calc(15px + var(--px-safe-b,0px))}   /* room for the solfege labels under the pads, clear of the bottom edge */
 #gs.eibgame .eib.sh .eibpad{filter:drop-shadow(0 0 2px rgba(255,255,255,.25))}
 #gs.eibgame .eib.sh .eibpad.on{filter:brightness(1.25) drop-shadow(0 0 5px var(--sh,#FFF1B8))}
 #gs.eibgame .eib.sh .eibpad.sh-ripple{animation:shripple .5s ease-out}

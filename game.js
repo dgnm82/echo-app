@@ -1599,7 +1599,7 @@ function echoBackGame(mode,opts){if(!window.EchoBack)return;gameShell(EchoBack.t
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);let done=false;S.eib=S.eib||{};
   $('#quit').onclick=()=>{EchoBack.stop();endGame(done)};
   EchoBack.ready.then(()=>{if($('#gs')!==gs||!EchoBack.data)return;EchoBack.start({gs,fam:FID(),tier:Math.min(4,glowNow()),lowfx:lowFx(),state:S.eib,save,
-    band:S.ageBand||'7-8',kid:kidId(),mode:mode==='invite'?'invite':'play',color:S.g.coat,firstJar:(opts&&opts.firstJar)||null,
+    band:S.ageBand||'7-8',kid:kidId(),mode:mode==='invite'?'invite':'play',color:S.g.coat,firstJar:(opts&&opts.firstJar)||null,tune:(opts&&opts.tune)||null,
     line:(k,x)=>{if(/^eib_ancient/.test(k)&&window.DialogueEngine)DialogueEngine.noteEvent(S,'eib_ancient',now());return B(k,eibVars(x))},talk:(l,ms)=>talk(l,ms),react:e=>react(e),
     hasSticker:t=>S.stickers.includes(t),
     onSticker:(t,tune)=>{stick++;S.stickers.push(t);(S.eibSongs=S.eibSongs||{})[t]=tune;SFX('memory_pair_found');save()},
@@ -1669,7 +1669,7 @@ function duetGame(){if(!window.Duet||!window.EchoBack)return;gameShell(Duet.shor
       return ART.creature(fid,{seed,pal:v.pal,fluff:v.fluff,look:(FAMILIES[fid]||{}).look_base},'happy')},
     talk:(t,ms)=>talk(t,ms),react:e=>react(e),
     onTurn:()=>{turns++;S.needs.play=clamp(S.needs.play+C.restore.play);save()},
-    onDone:()=>{if($('#gs')!==gs)return;Duet.stop();musicEndCard({mode:'duet',did:[turns>1?`We played ${turns} songs with a friend!`:'We made music with a friend!'],onAgain:()=>duetGame()})}});musicLesson('duet');});}
+    onDone:r=>{if($('#gs')!==gs)return;Duet.stop();musicEndCard({mode:'duet',did:[turns>1?`We played ${turns} songs with a friend!`:'We made music with a friend!'],tune:r&&Array.isArray(r.steps)&&r.steps.length>=2?{steps:r.steps,bpm:r.bpm||96,title:r.title||'My Solo',label:'Hear my solo',min:2}:null,onAgain:()=>duetGame()})}});musicLesson('duet');});}
 // Wave 6+: Harmonies. Gentle ear-training (Sing it back) and harmony by ear (Play harmony), in the family's own scale colour.
 function harmoniesGame(){if(!window.Harmonies||!window.EchoBack)return;const mine=jarTunes()[0]||null;gameShell(Harmonies.title);const gs=$('#gs');gs.classList.add('eibgame');$('#toast').classList.remove('on');
   gs.insertAdjacentHTML('beforeend',`<div class="eibecho creature" id="cr">${svg(S.kind,S.g,'happy')}</div>`);
@@ -1789,7 +1789,7 @@ function gameBridge(o,ph){if(sess.afterOneMore)return null;const tune=ph&&Array.
   if(!tune||!window.EchoBack)return null;
   const jam=!!window.JamPad&&((S.bridgeN=(S.bridgeN||0)+1)%3===0);
   return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${jam?'jampad':'eib'}">${jam?'🎹 Drop it in Jam Pad!':'🎤 Sing it back to me?'}</button>`,
-    wire:()=>{const b=$('#g2bridge');if(b)b.onclick=()=>handoff(()=>endGame(true,()=>jam?jamPadGame(null,tune):echoBackGame('play',{firstJar:'jar:'+tune.id})))}}}
+    wire:()=>{const b=$('#g2bridge');if(b)b.onclick=()=>handoff(()=>endGame(true,()=>jam?jamPadGame(null,tune):echoBackGame('play',{tune:{id:'jar:'+tune.id,title:tune.title,steps:tune.steps.slice(),ticks:tune.ticks,bpm:tune.bpm}})))}}}
 // musicBridge: after a music mode, one gentle bridge back to the games that find new tunes
 function musicBridge(){if(sess.afterOneMore)return null;const c=gameOpen('catch');
   return {html:`<button type="button" class="btn g2bridge" id="g2bridge" data-to="${c?'catch':'pairs'}">${c?"🎮 Let's catch more tunes!":"🎮 Let's find more tunes!"}</button>`,go:()=>c?catchGame():memoryGame()}}

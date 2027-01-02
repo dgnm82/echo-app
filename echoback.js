@@ -307,17 +307,18 @@ function start(api){stop();
   // ---- tracks: Family Song (a generated hook in the family key), Ancient Echoes the child has found, My Tunes from the Song Jar
   const seed0=(Math.imul((P.seed||0)+1,2654435761)^Math.imul((P.roundsDone||0)+1,40503))>>>0;
   const famTrack=()=>{const t=gen(fam,ptier,Math.max(4,Math.min(8,P.len||4)),seed0||7);return {kind:'family',label:'Family Song',title:'Family Song',src:shNotesOf(t)}};
-  function ancientTracks(){let H=[];try{H=EB.ancientHeard(kid,fam)||[]}catch(e){H=[]}
+  function ancientTracks(){let H=[];try{H=EB.ancientHeard(kid)||[]}catch(e){H=[]}   // every Ancient Echo this child has found, across families (current family first, like Jam Pad)
+    H=H.filter(t=>t&&t.fam===fam).concat(H.filter(t=>t&&t.fam!==fam));
     return H.map(t=>{const c=sbChild(t,Math.max(6,P.len||6),lvl,LIM)||sbChild(t,8,1,{max_distinct:7,phrases:2});const n=c?c.n:(t.echo&&t.echo.n);const src=shNotesOf({n,bpm:sbBpm(t)});
       return src?{kind:'ancient',label:'Ancient Echoes',title:t.title||'Ancient Echo',src,anc:t}:null}).filter(Boolean)}
   function myTracks(){const out=[];if(!W.SongJar)return out;
     try{(SongJar.myTunes?SongJar.myTunes():[]).forEach(t=>{const src=shNotesOf(t);if(src)out.push({kind:'mine',label:'My Tunes',title:t.title||'My Tune',src})})}catch(e){}
-    try{(SongJar.eibTunes?SongJar.eibTunes(null):[]).forEach(t=>{const src=shNotesOf(t);if(src&&!out.some(o=>o.title===t.title))out.push({kind:'mine',label:'My Tunes',title:t.title||'Found tune',src,jar:t.id})})}catch(e){}
+    try{(SongJar.eibTunes?SongJar.eibTunes(null):[]).forEach(t=>{const src=shNotesOf(t);if(src&&!out.some(o=>o.jar===t.id))out.push({kind:'mine',label:'My Tunes',title:t.title||'Found tune',src,jar:t.id})})}catch(e){}
     return out}
   const tracks=()=>[famTrack()].concat(ancientTracks(),myTracks());
   let track=null;
   const given=shNotesOf(api.tune);
-  if(given)track={kind:'given',label:api.tune&&api.tune.title||'Your Tune',title:api.tune&&api.tune.title||'Your Tune',src:given};
+  if(given)track={kind:'given',label:api.tune&&api.tune.title||'Your Tune',title:api.tune&&api.tune.title||'Your Tune',src:given,jar:api.tune&&typeof api.tune.id==='string'?api.tune.id:null};
   else if(W.SongJar&&api.firstJar){const j=myTracks().find(t=>t.jar===api.firstJar);if(j)track=j}
   api.firstJar=null;
   if(!track)track=famTrack();
@@ -401,7 +402,9 @@ function start(api){stop();
       ctx.fillStyle=g;ctx.fillRect(x0,0,lw,hitY+6);
       ctx.strokeStyle=shimmer?'rgba(255,236,170,'+(0.45+0.25*Math.sin(tn*5+i))+')':'rgba(200,190,255,.28)';ctx.lineWidth=shimmer?1.6:1;ctx.beginPath();ctx.moveTo(x0,0);ctx.lineTo(x0,hitY+6);ctx.moveTo(x0+lw,0);ctx.lineTo(x0+lw,hitY+6);ctx.stroke();
       // lane receiver on the hit line, tinted with the pad colour
-      const c=hexOf(l.s);ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2;rr(l.x-l.w*.55,hitY-l.w*.32,l.w*1.1,l.w*.64,l.w*.3);ctx.stroke();ctx.restore()});
+      const c=hexOf(l.s),gemW=Math.max(9,l.w*.92);let pitch=Infinity;lanes.forEach(o=>{if(o!==l)pitch=Math.min(pitch,Math.abs(o.x-l.x))});
+      const laneW=isFinite(pitch)?pitch:l.w*1.25,rw=Math.min(gemW,laneW*0.78),rh=rw*.58;   // ring stays inside its lane: crisp gaps between neighbours
+      ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2;rr(l.x-rw/2,hitY-rh/2,rw,rh,rh*.47);ctx.stroke();ctx.restore()});
     // beat lines drifting down with the song
     if(beat>0){const t=songT();for(let k=Math.floor(t/beat)-1;k<t/beat+SH_TRAVEL/beat+1;k++){const bt=2.2-beat*4+k*beat;const y=yOf(bt,t);if(y<0||y>hitY)continue;ctx.strokeStyle='rgba(255,255,255,.07)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(Wt,y);ctx.stroke()}}
     // hit line
@@ -505,7 +508,7 @@ function start(api){stop();
     menu.hidden=false;pill.setAttribute('aria-expanded','true')}
   function closeMenu(){menu.hidden=true;pill.setAttribute('aria-expanded','false')}
   pill.onclick=e=>{e.stopPropagation();if(menu.hidden)openMenu();else closeMenu()};
-  const docTap=()=>closeMenu();document.addEventListener('pointerdown',docTap);
+  const docTap=e=>{if(e.target&&e.target.closest&&e.target.closest('.sh-pickwrap'))return;closeMenu()};document.addEventListener('pointerdown',docTap);   // a tap on a song in the picker must reach it
   function loadTrack(t){track=t;paintPill();resetSong()}
   function resetSong(){grooveStop();hideBanner();breakRow.hidden=true;root.classList.remove('sh-inbreak');pauseAt=null;pausedFor=0;wall0=performance.now();aud0=AC();
     fx=[];words=[];ripples=[];retried=false;answer=[];phase='intro';buildChart(track);
@@ -525,7 +528,7 @@ function start(api){stop();
   function cleanup(){timers.forEach(t=>clearTimeout(t));timers.clear();clearTimeout(idleT);clearTimeout(gapT);if(raf)cancelAnimationFrame(raf);raf=0;seqs.splice(0).forEach(h=>{try{h.stop()}catch(e){}});grooveH=null;
     document.removeEventListener('pointerdown',docTap);api.gs.classList.remove('shstage','eibrm');const e=echoEl();if(e)e.classList.remove('sh-beat','sh-dance','eibhit','eibsing')}
 
-  cur={root,input,api,cleanup,highway:true,get pads(){return pads},get phase(){return phase==='echo'?'child':phase},get asked(){return asked},get tune(){return {n:track.src.notes.map(x=>{const [d,o]=fromStep(x.s);return [d,o,x.k]}),bpm:track.src.bpm,id:track.title}},
+  cur={root,input,api,cleanup,highway:true,get pads(){return pads},get phase(){return phase==='echo'?'child':phase},get asked(){return asked},get tune(){return {n:track.src.notes.map(x=>{const [d,o]=fromStep(x.s);return [d,o,x.k]}),bpm:track.src.bpm,id:track.jar||track.title}},
     get round(){return {matches:hits,tunes:1,len:hook.length}},get track(){return track},get chart(){return chart},get hits(){return hits},get streak(){return streak},get frames(){return frames},get songTime(){return songT()},
     get breakResult(){return echoRes},get hook(){return hook},loadTrack,grooveLog:[],get grooveOn(){return !!grooveH},fitRows:()=>{},stage:false,micOn:false,progress:P,phraseIdx:-1,finish:()=>{}};
   paintPill();resetSong();raf=requestAnimationFrame(frame);

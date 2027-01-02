@@ -38,14 +38,14 @@ GEO="""(()=>{const gs=document.getElementById('gs').getBoundingClientRect(),k=gs
   const hit=(a,b)=>!(a.r<=b.l+.5||a.l>=b.r-.5||a.b<=b.t+.5||a.t>=b.b-.5),inside=a=>a.l>=gs.left-.5&&a.r<=gs.right+.5&&a.t>=gs.top-.5&&a.b<=gs.bottom+.5;
   const cv=document.createElement('canvas').getContext('2d');const labels=[...document.querySelectorAll('.eibpad')].map(p=>{const cs=getComputedStyle(p,'::after');if(cs.content==='none'||!p.dataset.sol)return null;
     cv.font=cs.fontSize+' PS2P';const w=cv.measureText(p.dataset.sol).width*k,r=R(p),fs=parseFloat(cs.lineHeight)*k,bt=r.b-parseFloat(cs.bottom)*k;return {l:(r.l+r.r)/2-w/2,r:(r.l+r.r)/2+w/2,t:bt-fs,b:bt}}).filter(Boolean);
-  const pads=[...document.querySelectorAll('.eibpad')].map(R),bub=R(document.getElementById('b')),beads=R(document.querySelector('.eibbeads'));
-  const text=[bub].concat([...document.querySelectorAll('.eibrow .eibn')].map(R));
+  const pads=[...document.querySelectorAll('.eibpad')].map(R),bub=R(document.getElementById('b')),beads=R(document.querySelector('#shvibe'));
+  const text=[bub,R(document.querySelector('#cr'))];
   const g=document.getElementById('gs');
   return {gsScroll:[g.scrollTop,g.scrollLeft],gsOverflow:getComputedStyle(g).overflowY,bubIn:inside(bub)&&document.getElementById('b').style.display!=='none',
     beadsHitText:text.some(t=>hit(beads,t))||labels.some(t=>hit(beads,t)),beadsHitPads:pads.some(p=>hit(beads,p)),
     padTops:[...new Set(pads.map(p=>Math.round(p.t)))],padW:pads.map(p=>Math.round(p.r-p.l)),padsOverlap:pads.some((p,i)=>pads.some((q,j)=>i<j&&hit(p,q))),padsIn:pads.every(inside),
     labels:labels.length,labelsOverlap:labels.some((p,i)=>labels.some((q,j)=>i<j&&hit(p,q))),labelsIn:labels.every(inside),labelsHitPads:labels.some(l=>pads.some(p=>hit(l,p))),
-    n:EchoBack.cur.tune.n.length,rows:document.querySelector('.eibask').classList.contains('two')}})()"""
+    n:EchoBack.cur.tune.n.length,hw:!!document.querySelector('#eib.sh .sh-canvas'),lanesBelow:document.querySelector('.sh-canvas').getBoundingClientRect().top>=document.getElementById('cr').getBoundingClientRect().bottom-40}})()"""
 async def eib_part(b):
   for name,kw in VP:
     ctx,pg,errs=await setup(b,kw)
@@ -54,19 +54,19 @@ async def eib_part(b):
     await pg.evaluate("""(()=>{EchoBack.stop();const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));for(const k in b.progress){const p=b.progress[k];p.len=8;p.ml.level=5;p.ml.src='warmup'}
       localStorage.setItem('echo-songbook-v1',JSON.stringify(b));__echo.state.eib={rounds:1,heard:[0,1,2,3,4,5,6,7]}})()""")
     await pg.evaluate("__echo.eib('invite')")
-    check(await wait(pg,"EchoBack.cur&&EchoBack.cur.phase==='child'",30000),f'{name}: round reaches the child turn')
-    await pg.evaluate("document.querySelectorAll('.eibbeads i').forEach((b,i)=>b.classList.toggle('on',i<2))")
-    asked=await pg.evaluate("EchoBack.cur.asked")
-    for s in asked[:5]:
+    check(await wait(pg,"EchoBack.cur&&EchoBack.cur.highway&&EchoBack.cur.phase==='highway'",30000),f'{name}: Song Highway starts the song')
+    await pg.wait_for_timeout(1500)
+    pads0=await pg.evaluate("[...document.querySelectorAll('#eib .eibpad')].map(p=>+p.dataset.pad)")
+    for s in pads0[:5]:
       await pg.locator(f'.eibpad[data-pad="{s}"]').first.tap();await pg.wait_for_timeout(110)
     await pg.locator('.eibpad').first.focus();await pg.locator('.eibpad').last.focus()
     await pg.evaluate("__echo.talk(%s,60000)"%json.dumps(LONG));await pg.wait_for_timeout(250)
     g=json.loads(json.dumps(await pg.evaluate(GEO)))
     await pg.screenshot(path=f'{SHOT}/01_eib_{name}.png')
-    check(g['n']==8 and g['rows'],f'{name}: a two-row tune ({g["n"]} notes)')
+    check(g['n']==8 and g['hw'] and g['lanesBelow'],f'{name}: an 8-note song on the Song Highway, lanes below the Echo ({g["n"]} notes)')
     check(g['gsScroll']==[0,0] and g['gsOverflow']=='clip',f'{name}: the game scene never scrolls (taps + focus) {g["gsScroll"]} {g["gsOverflow"]}')
     check(g['bubIn'],f'{name}: the speech bubble is fully on screen')
-    check(not g['beadsHitText'] and not g['beadsHitPads'],f'{name}: progress beads overlap no text, no label, no pad')
+    check(not g['beadsHitText'] and not g['beadsHitPads'],f'{name}: Stage Vibe meter overlaps no text, no label, no pad, not the Echo')
     check(len(g['padTops'])==1 and max(g['padW'])-min(g['padW'])<=1 and not g['padsOverlap'] and g['padsIn'],f'{name}: pads = one even row, inside the scene {g["padTops"]} {g["padW"]}')
     check(g['labels']==8 and not g['labelsOverlap'] and g['labelsIn'] and not g['labelsHitPads'],f'{name}: 8 solfège labels, none overlapping, all on screen')
     # past 8 pads (not shipped today): an even 2-row grid, still no overlaps
@@ -151,37 +151,35 @@ async def slow_notes(pg):   # a phone's first fetch of a note sample: 120-420 ms
     u=r.request.url;await asyncio.sleep((120+(sum(map(ord,u))*37)%300)/1000);await r.continue_()
   await pg.route('**/music/notes/**',route)
 async def tempo_part(b):
+  # Song Highway (Jan 1 music overhaul): Ancient Echoes are no longer dropped into a round; a found one is picked from the track picker.
+  # Check a found Ancient Echo loads onto the highway and its notes play, at tempo step 0 and after the speed-up steps.
   for step in (0,4):
     ctx,pg,errs=await setup(b,PH)
     await pg.evaluate("__echo.eib('play')");await wait(pg,"EchoBack.cur",8000);await pg.wait_for_timeout(300)
     await pg.evaluate("""(st=>{EchoBack.stop();const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));for(const k in b.progress){b.progress[k].tempoStep=st}localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})(%d)"""%step)
-    await slow_notes(pg);await pg.evaluate(OSPY);await pg.evaluate("__echo.eib('invite')")
-    t0=time.time();anc=None;shot=0
-    while time.time()-t0<120:
-      c=await pg.evaluate("EchoBack.cur?[EchoBack.cur.phase,EchoBack.cur.tune&&EchoBack.cur.tune.id]:['gone',null]")
-      if c[0] in ('end','done','gone'):break
-      if c[0]=='echo' and c[1] and c[1].startswith('anc:') and not shot:shot=1;await pg.wait_for_timeout(900);await pg.screenshot(path=f'{SHOT}/11_anc_intro_step{step}.png')
-      if c[0]=='child':
-        if c[1] and c[1].startswith('anc:'):anc=c[1];break
-        for s_ in await pg.evaluate("EchoBack.cur.asked"):
-          await pg.locator(f'.eibpad[data-pad="{s_}"]').first.tap();await pg.wait_for_timeout(90)
-        await wait(pg,"EchoBack.cur.phase!=='child'",4000)
-      await pg.wait_for_timeout(100)
-    check(anc is not None,f'tempo step {step}: an Ancient Echo came up ({anc})')
-    if anc:
-      r=await pg.evaluate("""(id=>{const t=EchoBack.sbById(id.slice(4)),V=EchoBack.data.v2.tempo,on=__on.filter(x=>x.id===id),ch=on.filter(x=>x.ask>0),ec=on.filter(x=>x.ask===0);
-        const n=EchoBack.cur.asked.length,cn=EchoBack.cur.tune.n.slice(0,n),dur=(x,bpm)=>Math.max(V.min_note_ms,x[2]*60000/bpm/12);
-        const T=x=>x.st||1e12,exp=cn.slice(0,-1).reduce((a,x)=>a+dur(x,t.bpm),0),got=ch.length>=n?T(ch[n-1])-T(ch[0]):-1;
-        const gaps=(L,ex)=>L.slice(1).map((x,i)=>Math.round(T(x)-T(L[i])));
-        const en=EchoBack.sbEchoNotes(t.echo),ei=en.map((x,i)=>i).filter(i=>en[i][0]),eexp=en.slice(ei[0],ei[ei.length-1]).reduce((a,x)=>a+dur(x,t.echo.bpm),0),egot=ec.length?T(ec[ec.length-1])-T(ec[0]):-1;
-        return {tune:t.id,bpm:t.bpm,echoBpm:t.echo.bpm,curBpm:EchoBack.cur.tune.bpm,child:[Math.round(got),Math.round(exp)],echo:[Math.round(egot),Math.round(eexp)],nc:ch.length,ne:ec.length,echoGaps:gaps(ec),childGaps:gaps(ch.slice(0,n)),
-          echoScore:en.slice(ei[0]).map(x=>Math.round(dur(x,t.echo.bpm)))}})(%s)"""%json.dumps(anc))
-      json.dump(r,open(f'{SHOT}/11_anc_intro_step{step}_timing.json','w'))
-      ok_c=r['child'][1]>0 and abs(r['child'][0]/r['child'][1]-1)<.06;ok_e=r['echo'][1]>0 and abs(r['echo'][0]/r['echo'][1]-1)<.06
-      check(r['curBpm']==r['bpm']==r['echoBpm'],f'tempo step {step}: the intro tune runs at the tune\'s own bpm {r}')
-      check(ok_e,f'tempo step {step}: the Echo version plays at its natural tempo (span {r["echo"][0]} ms, score {r["echo"][1]} ms; gaps {r["echoGaps"][:10]})')
-      check(ok_c,f'tempo step {step}: the child\'s part plays at the tune\'s natural tempo (span {r["child"][0]} ms, score {r["child"][1]} ms)')
+    fam=await pg.evaluate("__echo.state.kind")
+    ids=await pg.evaluate("[...(EchoBack.songbook()[%s]||[])].map(t=>t.id)"%json.dumps({'dog':'slyte','fox':'slyte','cat':'twitchel','owl':'whimber'}.get(fam,fam)))
+    check(bool(ids),f'tempo step {step}: the family has Ancient Echoes ({ids[:3]})')
+    if ids:
+      await pg.evaluate("""(id=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));const k=Object.keys(b.progress)[0],ml=b.progress[k].ml=b.progress[k].ml||{};ml.met=ml.met||{};
+        ml.met[id]={h:1,m:1,o:1,l:1,f:%s};ml.metN=1;localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})(%s)"""%(json.dumps({'dog':'slyte','fox':'slyte','cat':'twitchel','owl':'whimber'}.get(fam,fam)),json.dumps(ids[0])))
+      await pg.evaluate(OSPY);await pg.evaluate("__echo.eib('play')")
+      check(await wait(pg,"EchoBack.cur&&EchoBack.cur.highway",15000),f'tempo step {step}: Song Highway opens')
+      await pg.locator('#shpick').first.tap();await pg.wait_for_timeout(300)
+      items=await pg.evaluate("[...document.querySelectorAll('#shmenu .sh-mgroup')].map(g=>g.textContent)")
+      title=await pg.evaluate("(EchoBack.ancientTunes(%s).find(t=>t.id===%s)||{}).title||null"%(json.dumps({'dog':'slyte','fox':'slyte','cat':'twitchel','owl':'whimber'}.get(fam,fam)),json.dumps(ids[0])))
+      check('Ancient Echoes' in items,f'tempo step {step}: the found Ancient Echo is in the track picker ({items})')
+      if title:await pg.locator('#shmenu .sh-mitem',has_text=title).first.tap()
+      await pg.wait_for_timeout(800)
+      tr=await pg.evaluate("({kind:EchoBack.cur.track.kind,title:EchoBack.cur.track.title,bpm:EchoBack.cur.track.src.bpm,chart:EchoBack.cur.chart.length})")
+      check(tr['kind']=='ancient' and tr['chart']>0,f'tempo step {step}: picking it loads the Ancient Echo onto the highway ({tr})')
+      await pg.wait_for_timeout(3500);await pg.screenshot(path=f'{SHOT}/11_anc_intro_step{step}.png')
+      n=await pg.evaluate("__on.filter(x=>/^notes\//.test(x.n)).length");check(n>=3,f'tempo step {step}: the Ancient Echo song plays its notes ({n})')
+      tb=await pg.evaluate("(EchoBack.ancientTunes(%s).find(t=>t.id===%s)||{})"%(json.dumps({'dog':'slyte','fox':'slyte','cat':'twitchel','owl':'whimber'}.get(fam,fam)),json.dumps(ids[0])))
+      exp=(tb.get('echo') or {}).get('bpm') or tb.get('bpm')
+      check(exp is None or tr['bpm']==max(60,min(140,int(exp))),f'tempo step {step}: the highway runs at the Ancient Echo\'s own tempo ({tr["bpm"]} vs {exp})')
     check(not errs,f'tempo step {step}: no page errors {errs[:2]}');await ctx.close()
+
 # ---------------------------------------------------------------- 3: "Bye for now": wave, one short warm line, curl up asleep; no countdown, no pressure
 BANNED=['bond','see you','come back','miss you','parent','grown-up','minute','second']
 async def bye_part(b):

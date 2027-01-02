@@ -64,61 +64,46 @@ async def main():
       # ---- 7 (Kai): 9-10 starts Standard in every game from game 1 (no Easy warm-up)
       lv=await pg.evaluate("__echo.levels()");check(set(lv.values())=={'standard'},tag+' 9-10 game 1: every game Standard '+str(lv))
       pr=await pg.evaluate(PR);check(pr and pr['len']==6 and pr['band']=='9-10',tag+' age + Echo It Back length in the per-child store '+str(pr))
-      # ---- Echo It Back: first play = no tiles, 6 notes, 5 beads
+      # ---- Echo It Back = Song Highway (Jan 1 music overhaul): opens straight into the song, track picker, pads by music level
+      AUTO="""(()=>{const C=EchoBack.cur;if(!C||C.phase!=='highway')return null;const t=C.songTime;let best=null;
+        C.chart.forEach(n=>{if(n.state!=='wait')return;if(!best||n.t<best.t)best=n});
+        if(!best||best.t-t>0.05)return null;return best.s})()"""
+      async def play_until(js,secs=40):
+        import time as _t;t0=_t.time()
+        while _t.time()-t0<secs:
+          if await pg.evaluate(f"(()=>{{try{{return !!({js})}}catch(e){{return false}}}})()"):return True
+          s_=await pg.evaluate(AUTO)
+          if s_ is not None:await pg.locator(f'#eib .eibpad[data-pad="{s_}"]').first.tap()
+          await pg.wait_for_timeout(30)
+        return False
       await play_eib()
-      check(await pg.evaluate("document.querySelector('.eibtiles').hidden"),tag+' first time: no start tiles')
-      check(await pg.evaluate("document.querySelectorAll('.eibbeads i').length")==5,tag+' 5 progress beads')
-      check(await answer() and len(await pg.evaluate("EchoBack.cur.tune.n"))==6,tag+' 9-10 starts at 6 notes')
+      check(await wait("EchoBack.cur&&EchoBack.cur.highway&&!!document.querySelector('#eib.sh .sh-canvas')",8000),tag+' Song Highway opens straight into the song (no start tiles)')
+      check(not await pg.locator('.eibtiles').count(),tag+' no start tiles')
+      check(await pg.evaluate("!!document.querySelector('#shpick')&&!!document.querySelector('#shvibe')"),tag+' track picker and Stage Vibe are shown')
+      check(await pg.evaluate("document.querySelector('#shpick .sh-ptitle').textContent")=='Family Song',tag+' opens on the Family Song')
+      n0=await pg.evaluate("EchoBack.cur.tune.n.length");check(n0==6,tag+f' 9-10 starts at 6 notes ({n0})')
+      pads=await pg.evaluate("[...document.querySelectorAll('#eib .eibpad')].map(p=>+p.dataset.pad)");check(len(pads)>=5 and pads==sorted(pads),tag+f' pads low to high {pads}')
       if full:
-        for i in range(4):
-          await wait("EchoBack.cur&&EchoBack.cur.round.matches>=%d"%(i+1),15000);check(await answer(),f'{tag} tune {i+2}')
-        check(await wait("EchoBack.cur&&EchoBack.cur.round.matches===5",9000),tag+' 5 matches');bd=await pg.evaluate("[...document.querySelectorAll('.eibbeads i.on')].length");check(bd==5,f'{tag} beads filled {bd}')
-        await pg.screenshot(path=f'{OUT}/{fam}-g1-beads.png')
-        check(await wait("document.querySelector('.eibpads').classList.contains('duet')",6000),tag+' duet: pads + Echo lit')
-        check(await wait(BUB+".includes('Five! We sang five!')",15000) and (await pg.evaluate(BUB)).startswith(pfx),tag+' "Five! We sang five!" with '+pfx+': '+await pg.evaluate(BUB))
-        if await wait("!!document.getElementById('eibdone')",10000):await T('#eibdone',600)   # Wave 5.1A: the round end offers Band Jam + Done; Done goes Home
-        check(await wait("!document.getElementById('eib')",15000),tag+' then Home')
-        st=await pg.evaluate("[__echo.state.stickers,Object.keys(__echo.state.eibSongs||{})]");check('First Echo Tune' in st[0] and 'First Echo Tune' in st[1],tag+' Kai 1: 9-10 first round -> the 4-note sticker '+str(st))
-        pr=await pg.evaluate(PR);check(pr['len']==8 and pr['roundsDone']==1,tag+' perfect round: 6 -> 8 '+str(pr))
-        check(await pg.evaluate("__echo.state.bond")>0 or True,tag+' bond')
-        # the sticker plays its tune in the Memory Book
-        await pg.evaluate(CLEAN+";__echo.home()");await pg.wait_for_timeout(600);await pg.evaluate("__echo.book&&__echo.book()");await pg.wait_for_timeout(400);await pg.evaluate("document.querySelector('[data-bktab=music]')?.click()");await pg.wait_for_timeout(300)
-        if await pg.locator('[data-eibsong]').count():
-          k0=await pg.evaluate("__os.length");await T('[data-eibsong]',2500);check(await pg.evaluate("__os.length")-k0>=4,tag+' Memory Book sticker plays its tune')
-        else:check(False,tag+' sticker chip in the Memory Book')
-        # second play: tiles with dots (never numbers); "A little one" = 6 this round only
+        check(await play_until("EchoBack.cur.hits>=2",30),tag+' tapping each color on the glowing line scores hits')
+        check(await play_until("!document.getElementById('shbanner').hidden&&/Echo it/.test(document.getElementById('shbanner').textContent)",40),tag+' mid-song Echo Break')
+        check(await wait("EchoBack.cur.phase==='child'",15000),tag+' the child gets a turn to echo the hook')
+        hook=await pg.evaluate("EchoBack.cur.hook");check(3<=len(hook)<=5,tag+f' the hook is 3-5 notes ({hook})')
+        await tap(hook,180)
+        check(await wait("EchoBack.cur.breakResult==='same'",6000),tag+' echoing the hook -> matched as same')
+        check(await wait("EchoBack.cur.phase==='highway'",8000),tag+' after the Echo Break the highway finale starts')
+        await pg.screenshot(path=f'{OUT}/{fam}-g1-highway.png')
+        check(await play_until("!!document.querySelector('.g2card.g2music')",60),tag+' the song ends on the shared music end card')
+        pr=await pg.evaluate(PR);check(pr['roundsDone']==1,tag+f' a finished song counts as a finished round ({pr})')
+        await pg.evaluate("EchoBack.stop()");await T('#quit',1200);check(await wait("!document.getElementById('eib')",8000),tag+' Done -> Home')
+        # second play: still straight into the song; the track picker lists the Family Song
         await play_eib()
-        check(not await pg.evaluate("document.querySelector('.eibtiles').hidden"),tag+' start tiles')
-        dots=await pg.evaluate("[...document.querySelectorAll('.eibtile')].map(t=>t.querySelectorAll('.eibdots i').length)");check(dots==[8,6],tag+' tiles show 8 / 6 dots '+str(dots))
-        txt=await pg.evaluate("document.querySelector('.eibtiles').textContent");check(not re.search(r'\d',txt),tag+' no numbers on the tiles '+txt)
-        await pg.screenshot(path=f'{OUT}/{fam}-g2-tiles.png');await T('#eiblittle',300)
-        check(await answer() and len(await pg.evaluate("EchoBack.cur.tune.n"))==6,tag+' "A little one" = 2 shorter')
-        await T('#quit',1200);check((await pg.evaluate(PR))['len']==8,tag+' the saved length is not lowered')
-        # 3 (Kai): two misses in a row = 1 note off this round, floor 3, no streak words
-        await play_eib();await T('#eibsame',300)
-        await answer('new');await wait("EchoBack.cur.round.tunes===2&&EchoBack.cur.phase==='child'",30000);await answer('new')
-        check(await wait("EchoBack.cur.round.len===7",12000),tag+' 2 misses in a row: 8 -> 7 this round')
-        check(await wait(BUB+".toLowerCase().includes('short tune')||"+BUB+".toLowerCase().includes('little one')",15000),tag+' "Let\'s try a short tune." '+await pg.evaluate(BUB))
-        await T('#quit',1200);check((await pg.evaluate(PR))['len']==8,tag+' misses never lower the saved length')
-        await pg.evaluate("__echo.setBand('5-6')");check((await pg.evaluate(PR))['len']==3,tag+' Kai 2: age down -> 3 notes')
-        await play_eib();await T('#eibsame',300) if await pg.locator('#eibsame').count() else None
-        await answer('new');await wait("EchoBack.cur.round.tunes===2&&EchoBack.cur.phase==='child'",30000);await answer('new');await pg.wait_for_timeout(5000)
-        check(await pg.evaluate("EchoBack.cur.round.len")==3,tag+' floor 3 notes')
-        # soft stop at 10 tunes: "Let's rest our ears!", Home, no step up, counts for bond
-        await pg.evaluate("EchoBack.cur.round.tunes=10");await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000);await answer('new')
-        check(await wait(BUB+".toLowerCase().includes('ears')",15000),tag+' soft stop line '+await pg.evaluate(BUB))
-        check(await wait("!document.getElementById('eib')",8000),tag+' soft stop -> Home');check((await pg.evaluate(PR))['len']==3,tag+' no step up')
-        # phrases past 8: 12 notes = ABA, echoed phrase by phrase
-        await pg.evaluate("(()=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));b.progress[__echo.state.kidId].len=12;localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})()")
-        await play_eib();await T('#eibsame',300) if await pg.locator('#eibsame').count() else None
-        check(await wait(BUB+".includes('breath')",9000),tag+' "Big song. I\'ll take a breath." '+await pg.evaluate(BUB))
-        await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000)
-        t=await pg.evaluate("[EchoBack.cur.tune.n.length,EchoBack.cur.tune.labels,EchoBack.cur.asked.length,document.querySelectorAll('.eibslots i').length,document.querySelectorAll('.eibslots i.rep').length]")
-        check(t[0]==12 and t[1]==['A','B','A'] and t[2]==4 and t[3]==3 and t[4]==1,tag+' 12 notes: ABA, a 4-note phrase at a time, repeat outlined '+str(t))
-        await pg.screenshot(path=f'{OUT}/{fam}-g3-phrase.png')
-        check(await answer(),tag+' echoed phrase by phrase');check(await wait("EchoBack.cur.round.matches===1",9000),tag+' a phrased tune counts as one match')
-        check(await pg.evaluate("__echo.state.eib.saidBack===1"),tag+' "This bit comes back!" said')
+        check(await wait("EchoBack.cur&&EchoBack.cur.highway",8000) and not await pg.locator('.eibtiles').count(),tag+' second play: straight into the song, no tiles')
+        await T('#shpick',300)
+        items=await pg.evaluate("[...document.querySelectorAll('#shmenu .sh-mitem')].map(b=>b.textContent)");check('Family Song' in items,tag+f' track picker lists the Family Song {items}')
+        txt=await pg.evaluate("document.querySelector('#shmenu').textContent");check(not re.search(r'\d',txt),tag+' no numbers in the track picker '+txt)
+        await pg.screenshot(path=f'{OUT}/{fam}-g2-picker.png')
         await T('#quit',1200)
+
       # ---- Grown-ups: the age row is 3 direct choices; changing it sets the length up or down (Kai 2) + reset row
       await pg.evaluate(CLEAN+";__echo.home();__echo.pcSettings()");await pg.wait_for_timeout(500)
       ab=await pg.evaluate("[...document.querySelectorAll('.pcagebtn')].map(b=>b.textContent+(b.classList.contains('on')?'*':''))");check(len(ab)==3 and sum(x.endswith('*') for x in ab)==1,tag+' age row = 3 choices '+str(ab))
@@ -137,7 +122,7 @@ async def main():
       await pg.evaluate("__echo.state.stackLevel='auto';__echo.state.runLevel='easy';__echo.setBand('7-8')");s=await pg.evaluate("__echo.state.runLevel");check(s=='easy',tag+' a level set by hand is not touched by the band')
       # reduced motion: beads + puff still, no animation
       await pg.evaluate("__echo.state.lowfx=true");await play_eib()
-      check(await pg.evaluate("document.querySelector('#gs').classList.contains('eibrm')&&getComputedStyle(document.querySelector('.eibbeads i')).animationName==='none'"),tag+' reduced motion: beads still')
+      check(await pg.evaluate("document.querySelector('#gs').classList.contains('eibrm')&&getComputedStyle(document.querySelector('.eibpad')).animationName==='none'"),tag+' reduced motion: pads still')
       await T('#quit',1000)
       await ctx.close()
     await b.close();check(not errs,'no errors/404s '+str(errs[:3]))

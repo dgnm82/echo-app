@@ -44,28 +44,22 @@ async def main():
         await pg.wait_for_timeout(200)
       await pg.wait_for_timeout(1200);await pg.evaluate("CONFIG.ambientMin=999;CONFIG.ambientMax=999");await home()
       tag=f'[{name}]'
-      # ---- #3 Echo It Back: 6 notes = 3 + 3, 8 notes = 4 + 4, both rows of the tune and of the answer on screen and above the Echo
+      # ---- #3 Echo It Back = Song Highway (Jan 1 music overhaul): the lanes carry the song below the Echo, pads in one even row at the bottom
       for ln in (6,8):
         await home()
         if ln==8:await pg.evaluate("(()=>{const b=JSON.parse(localStorage.getItem('echo-songbook-v1'));b.progress[__echo.state.kidId].len=8;localStorage.setItem('echo-songbook-v1',JSON.stringify(b))})()")
         await T('#play',500);await play_pick(pg,'Echo It Back')
-        if await pg.locator('#eibsame').count():await T('#eibsame')
-        check(await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",25000),tag+f' EIB {ln}: your turn')
-        if await pg.locator('#eibsame').count()==0 and await pg.evaluate("!!document.querySelector('.eibtiles:not([hidden])')"):await T('#eibsame')
-        a=await pg.evaluate("EchoBack.cur.asked");check(len(a)==ln,tag+f' EIB asked {len(a)} notes')
-        for s_ in a:await T(f'.eibpad[data-pad="{s_}"]',140)
-        await pg.wait_for_timeout(120)
-        ask=await pg.evaluate(VR,'.eibask .eibn');ans=await pg.evaluate(VR,'.eibans .eibn');echo=(await pg.evaluate(VR,'#cr'))[0]
-        def rows(R):
-          out=[]
-          for t in sorted(r[3] for r in R):
-            if not out or t-out[-1]>6:out.append(t)
-          return out
-        tops=rows(ask);half=ln//2
-        check(len(tops)==2 and sum(1 for r in ask if abs(r[3]-tops[0])<=6)==half,tag+f' EIB {ln}: the tune is two even rows {tops} {ask}')
-        check(len(rows(ans))==2,tag+f' EIB {ln}: the answer is two rows too {rows(ans)}')
-        check(all(r[0]>=0 and r[2]<=180 and r[1]>=0 for r in ask+ans),tag+f' EIB {ln}: every note inside the 180 px screen')
-        check(min(r[1] for r in ask+ans)>=echo[3]-4,tag+f' EIB {ln}: notes start below the Echo, clear of it (Wave 4.1 revamp: the Echo sits above the note rows; {min(r[1] for r in ask+ans)} vs {echo[3]})')
+        check(await wait("EchoBack.cur&&EchoBack.cur.highway&&!!document.querySelector('.sh-canvas')",25000),tag+f' EIB {ln}: Song Highway opens')
+        await pg.wait_for_timeout(3200)
+        n=await pg.evaluate("EchoBack.cur.tune.n.length");check(n==ln,tag+f' EIB asked {n} notes')
+        g=await pg.evaluate("""(()=>{const cv=document.querySelector('.sh-canvas').getBoundingClientRect(),cr=document.getElementById('cr').getBoundingClientRect(),gs=document.getElementById('gs').getBoundingClientRect();
+          const pads=[...document.querySelectorAll('#eib .eibpad')].map(p=>p.getBoundingClientRect());
+          return {cvTop:cv.top,cvBot:cv.bottom,crBot:cr.bottom,crTop:cr.top,padTops:[...new Set(pads.map(p=>Math.round(p.top)))],padTop:Math.min(...pads.map(p=>p.top)),
+            padsIn:pads.every(p=>p.left>=-0.5&&p.right<=innerWidth+0.5&&p.bottom<=innerHeight+0.5),cvIn:cv.left>=-0.5&&cv.right<=innerWidth+0.5,bubBot:document.getElementById('b').getBoundingClientRect().bottom}})()""")
+        check(g['cvTop']>=g['crBot']-40,tag+f' EIB {ln}: the highway starts below the Echo ({g["cvTop"]:.0f} vs {g["crBot"]:.0f})')
+        check(g['crTop']>=g['bubBot']-2,tag+f' EIB {ln}: the speech bubble stays clear of the Echo ({g["crTop"]:.0f} vs {g["bubBot"]:.0f})')
+        check(len(g['padTops'])==1 and g['padsIn'] and g['cvIn'],tag+f' EIB {ln}: pads in one even row, highway and pads inside the screen {g["padTops"]}')
+        check(g['padTop']>=g['cvBot']-2,tag+f' EIB {ln}: pads sit below the highway')
         await pg.screenshot(path=f'{OUT}/item3_eib_{ln}notes_{name}.png')
         await pg.evaluate("EchoBack.stop()")
       # 4 notes stay on one row (pure rule)

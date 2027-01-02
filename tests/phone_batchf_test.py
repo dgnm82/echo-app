@@ -70,59 +70,55 @@ async def main():
     pl=await pg.evaluate("(()=>{for(const o of [window.Music,window.Sound])if(o&&typeof o.playing==='function')return o.playing()||null;return null})()");check(pl is None,'no game loop under the tune '+str(pl))
     pads=await pg.evaluate("[...document.querySelectorAll('.eibpad')].map(p=>p.dataset.pad)");check(pads==['0','1','2','4','5'],'T2: 5 pads do re mi sol la '+str(pads))
     st=await pg.evaluate("[...document.querySelectorAll('.eibpad')].map(p=>Math.round(p.getBoundingClientRect().bottom))");check(len(set(st))==1 and pads==sorted(pads,key=float),'Nov 3 (LIST #1): one even row, low to high left to right (the old staircase is gone) '+str(st))
-    check(await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",12000),'your turn comes');n_echo=await pg.evaluate("__os.filter(x=>/^notes\\/twitchel_/.test(x)).length")
-    asked=await pg.evaluate("EchoBack.cur.asked");check(len(asked)==4 and n_echo>=4,f'v2: age 7-8 starts at 4 notes; the Echo sang {len(asked)} ({n_echo} one-shots)')
+    # Song Highway (Jan 1 music overhaul): notes stream down the lanes; halfway the Echo Break asks the child to echo a hook by ear
+    AUTO="""(()=>{const C=EchoBack.cur;if(!C||C.phase!=='highway')return null;const t=C.songTime;let best=null;
+      C.chart.forEach(n=>{if(n.state!=='wait')return;if(!best||n.t<best.t)best=n});
+      if(!best||best.t-t>0.05)return null;return best.s})()"""
+    async def play_until(js,secs=40):
+      import time as _t;t0=_t.time()
+      while _t.time()-t0<secs:
+        if await pg.evaluate(f"(()=>{{try{{return !!({js})}}catch(e){{return false}}}})()"):return True
+        s_=await pg.evaluate(AUTO)
+        if s_ is not None:await pg.locator(f'#eib .eibpad[data-pad="{s_}"]').first.tap()
+        await pg.wait_for_timeout(30)
+      return False
+    check(await wait("EchoBack.cur&&EchoBack.cur.highway&&document.querySelector('#eib.sh .sh-canvas')",12000),'Song Highway opens')
+    check(await pg.evaluate("!!document.querySelector('#shpick')&&!!document.querySelector('#shvibe')"),'track picker and Stage Vibe are shown')
+    check(await wait("EchoBack.cur.phase==='highway'",8000),'the song starts');n_echo=await pg.evaluate("__os.filter(x=>/^notes\/twitchel_/.test(x)).length")
+    tune=await pg.evaluate("EchoBack.cur.tune");check(len(tune['n'])==4 and n_echo>=1,f'v2: age 7-8 starts at 4 notes; the song has {len(tune["n"])} ({n_echo} one-shots)')
     names=await pg.evaluate("EchoBack.cur.tune.n.map(x=>EchoBack.nameOf('twitchel',EchoBack.step(x)))");check(all(x in ('f4','g4','a4','c5','d5') for x in names),'twitchel F pentatonic '+str(names))
     await pg.screenshot(path=f'{OUT}/f1-your-turn.png')
-    # same
-    await pg.evaluate("window.__spk=[];new MutationObserver(()=>__spk.push(document.querySelector('.eibspark').className)).observe(document.querySelector('.eibspark'),{attributes:true})")
-    for s_ in asked:await T(f'.eibpad[data-pad="{s_}"]',150)
-    check(await wait(BUB+".startsWith('Same')||"+BUB+".startsWith('That matched mine')||"+BUB+".startsWith('You got the same tune')",4000),'same -> "Same! ..." / Phase 2 "That matched mine!" '+await pg.evaluate(BUB))
-    check(await pg.evaluate("__spk.some(c=>c.includes('big')&&c.includes('go'))"),'big sparkle');await pg.screenshot(path=f'{OUT}/f2-same.png')
-    # close (one note off)
-    check(await wait("EchoBack.cur.phase==='child'",12000),'round 2');asked=await pg.evaluate("EchoBack.cur.asked")
-    pads_i=[int(x) for x in pads];alt=[x for x in pads_i if x!=asked[1] and x!=asked[0] and x!=asked[2]][0];ans=[asked[0],alt]+asked[2:]
-    r=await pg.evaluate(f"EchoBack.matchTune({asked},{ans})")
-    for s_ in ans:await T(f'.eibpad[data-pad="{s_}"]',150)
-    check(await wait(BUB+".startsWith('Close')||"+BUB+".startsWith('Ooh, close')",4000),f'close ({r}) -> "Close! Like this:" '+await pg.evaluate(BUB))
-    k0=await pg.evaluate("__os.length");await pg.wait_for_timeout(3500);check(await pg.evaluate("__os.length")-k0>=3,'the Echo plays it again')
-    check(await wait("EchoBack.cur.phase==='child'",8000),'one more go after close');asked=await pg.evaluate("EchoBack.cur.asked")
-    for s_ in asked:await T(f'.eibpad[data-pad="{s_}"]',150)
-    await wait(BUB+".startsWith('Same')||"+BUB+".startsWith('That matched mine')||"+BUB+".startsWith('You got the same tune')",4000)
-    # new -> the Echo copies the child back
-    check(await wait("EchoBack.cur.phase==='child'",12000),'round 3');asked=await pg.evaluate("EchoBack.cur.asked")
-    new=[pads_i[0],pads_i[4],pads_i[0],pads_i[4],pads_i[0]];await pg.evaluate("__os.length=0")
-    for s_ in new:await T(f'.eibpad[data-pad="{s_}"]',120)
-    await wait("/new one|New song|our song/i.test("+BUB+")",4000)   # v2: 4 asked + 2 extra, so 5 taps end on the gap
-    t=await pg.evaluate(BUB);check(any(x in t for x in ('new one','New song','Your song','your song')),'new -> "Ooh, a new one! My turn:" '+t)
-    await pg.wait_for_timeout(4000);cp=await pg.evaluate("EchoBack.cur.lastCopy");check(cp and [EB for EB in cp['n']] and len(cp['n'])==5 and cp['v']==1,'copy-back is a Song v1 of the child\'s 5 notes')
-    played=await pg.evaluate("__os.filter(x=>/^notes\\//.test(x)).slice(5)");check(len(played)>=5,f'the Echo sang the child\'s tune back ({len(played)})')
-    check(await pg.evaluate("__echo.state.bond")==b0,'v2: no bond mid-round (bond comes with a finished round)');check(await pg.evaluate("EchoBack.cur.round.matches")==2,'same + close count, new does not')
+    check(await play_until("EchoBack.cur.hits>=2",30),'tapping each color on the glowing line scores hits')
+    await pg.screenshot(path=f'{OUT}/f2-same.png')
+    check(await play_until("!document.getElementById('shbanner').hidden&&/Echo it/.test(document.getElementById('shbanner').textContent)",40),'mid-song Echo Break: "Your turn! Echo it!"')
+    check(await wait("EchoBack.cur.phase==='child'",15000),'the child gets a turn to echo the hook');hook=await pg.evaluate("EchoBack.cur.hook")
+    check(3<=len(hook)<=5,f'the hook is 3-5 notes ({hook})')
+    for s_ in hook:await T(f'.eibpad[data-pad="{s_}"]',180)
+    check(await wait("EchoBack.cur.breakResult!==null",6000) and await pg.evaluate("EchoBack.cur.breakResult")=='same','echoing the hook -> matched as same')
+    check(await wait("EchoBack.cur.phase==='highway'",8000),'after the Echo Break the highway finale starts')
+    check(await pg.evaluate("__echo.state.bond")==b0,'v2: no bond mid-song (bond comes with a finished round)')
     sb=await pg.evaluate("JSON.parse(localStorage.getItem('echo-songbook-v1'))");check(sb and sb['v']==3 and list(sb['progress'].values())[0]['len']==4 and list(sb['progress'].values())[0]['band']=='7-8','v3 songbook holds per-child progress + age '+str(sb and sb.get('progress')))
     # multi-finger: two pointers at once, and a slide from one pad onto the next
-    check(await wait("EchoBack.cur.phase==='child'",12000),'round 4');await pg.evaluate("__os.length=0")
+    await pg.evaluate("__os.length=0")
     mf=await pg.evaluate("""(()=>{const P=[...document.querySelectorAll('.eibpad')],c=e=>{const r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]};
       const ev=(t,el,id,xy)=>{const [x,y]=xy||c(el);(t==='pointerdown'?el:window).dispatchEvent(new PointerEvent(t,{pointerId:id,clientX:x,clientY:y,bubbles:true,pointerType:'touch',isPrimary:id===1}))};
       ev('pointerdown',P[0],1);ev('pointerdown',P[2],2);const both=P[0].classList.contains('on')&&P[2].classList.contains('on');
       ev('pointermove',P[2],2,c(P[3]));const slid=P[3].classList.contains('on');ev('pointerup',P[0],1);ev('pointerup',P[3],2);
       return {both,slid,live:EchoBack.cur.input.live.size,os:__os.slice()}})()""")
-    check(mf['both'],'two fingers light two pads');check(mf['slid'],'slide onto the next pad plays it');check(mf['live']==0,'all pointers released');check(len(mf['os'])==3,'3 notes (2 fingers + slide) '+str(mf['os']))
-    # idle: one replay, then quiet - no reminders
-    await pg.evaluate("EchoBack.data.timing.answer_wait_ms=1200;EchoBack.data.timing.answer_gap_ms=600");await pg.wait_for_timeout(2500)
-    await wait("EchoBack.cur.phase==='child'&&!EchoBack.cur.input.live.size",15000);await pg.wait_for_timeout(1500)
-    t=await pg.evaluate(BUB);check(any(x in t for x in ('Again. Slow.','Here it is again','listen one more time')),'idle -> the Echo sings it again '+t)
-    await wait("/(listening|just listen)/i.test("+BUB+")",12000);t=await pg.evaluate(BUB);check(bool(__import__('re').search('listening|just listen',t,2)),'second idle -> "Just listening? Nice." '+t)
-    k0=await pg.evaluate("__os.length");await pg.wait_for_timeout(5000);check(await pg.evaluate("__os.length")==k0 and await pg.evaluate("EchoBack.cur.phase")=='child','then it just waits (no reminders)')
-    await T('#quit',1500);check(await pg.evaluate("!document.getElementById('eib')&&!EchoBack.cur"),'Done -> home, stopped')
+    check(mf['both'],'two fingers light two pads');check(mf['slid'],'slide onto the next pad plays it');check(mf['live']==0,'all pointers released');check(len(mf['os'])>=3,'notes from 2 fingers + slide '+str(mf['os']))
+    # no fail state: letting notes pass never ends the song early
+    await play_until("!EchoBack.cur||EchoBack.cur.phase==='done'||!!document.querySelector('.g2card')",60)
+    check(await wait("!!document.querySelector('.g2card.g2music')",8000),'the song reaches its finale and the end card')
+    check(await pg.evaluate("!!document.querySelector('.g2card.g2music')"),'Song Highway ends on the shared music end card')
+    await pg.evaluate("EchoBack.stop()");await T('#quit',1500);check(await pg.evaluate("!document.getElementById('eib')&&!EchoBack.cur"),'Done -> home, stopped')
     check(await pg.evaluate("(__echo.state.gameCounts||{}).eib")>=1,'game counted as eib')
     # T4: 8 pads, long-short rhythm shown; reduced motion
     await pg.evaluate(CLEAN+";__echo.state.bond=400;__echo.glow();__echo.state.lowfx=true;__echo.home()");await pg.wait_for_timeout(900);await pg.evaluate(CLEAN)
     await T('#play',500);await play_pick(pg,'Echo It Back',300)
-    await wait("EchoBack.cur&&EchoBack.cur.phase==='child'",15000)
+    await wait("EchoBack.cur&&EchoBack.cur.highway",15000)
     pads=await pg.evaluate("[...document.querySelectorAll('.eibpad')].map(p=>p.dataset.pad)");check(len(pads)==8,'T4: 8 pads '+str(pads))
     check(await pg.evaluate("document.querySelector('#gs').classList.contains('eibrm')&&getComputedStyle(document.querySelector('.eibpad')).animationName==='none'"),'reduced motion: no pad bob')
     wide=await pg.evaluate("EchoBack.tunesFor('twitchel',4).some(u=>u.n.some(x=>x[2]===18))");check(wide,'T4 tunes carry long-short')
-    await pg.evaluate("(()=>{const u=EchoBack.tunesFor('twitchel',4)[0];document.querySelector('.eibask').innerHTML='';})()")
     fits=await pg.evaluate("(()=>{const r=document.querySelector('.eibpads').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth})()");check(fits,'8 pads fit the phone width')
     await pg.screenshot(path=f'{OUT}/f3-t4-pads.png');await T('#quit',1200)
     # the one Echo-started invite: a note chip, tap = play; never a second one in the session
